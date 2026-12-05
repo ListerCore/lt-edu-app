@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, type JSX } from 'react';
 import { BrandMark } from '@/components/layout/brand-mark';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail } from '@/components/ui/sidebar';
-import { siteConfig } from '@/lib/site';
+import { useSite } from '@/components/providers/site';
 import { DASHBOARD_PATH } from '../data/dashboard-navigation';
 import { useWorkspace } from '../hooks/use-workspace';
 import { DashboardSidebarNav } from './dashboard-sidebar-nav';
@@ -14,6 +14,7 @@ const ActiveSidebarNav = (): JSX.Element => <DashboardSidebarNav pathname={usePa
 
 // Dashboard sidebar: brand with the institution name and the permission-filtered two-level tree (icons when collapsed, sheet on mobile)
 export const DashboardSidebar = (): JSX.Element => {
+  const siteConfig = useSite();
   const { institutionName } = useWorkspace();
   return (
     <Sidebar collapsible="icon" className="border-r-0!">

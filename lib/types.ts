@@ -36,4 +36,23 @@ export interface SiteConfig {
     mapsUrl: string;
   };
   legal: SiteLink[];
+  // Brand of the institution this deployment serves (Configuración › Sitio web). Absent: the platform's own brand
+  brand?: SiteBrand;
+}
+
+// What an institution's saved site adds on top of the platform defaults
+export interface SiteBrand {
+  // https URL of the square logo, usually on Cloudinary; empty keeps public/logo.png
+  logoUrl: string;
+  // Path of the uploaded cover (relayed from lt-edu-api's storage); empty shows the brand colors and the logo
+  heroUrl: string;
+  // #rrggbb; empty keeps the platform palette
+  primaryColor: string;
+  accentColor: string;
+  hero: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    highlights: Array<{ title: string; text: string }>;
+  };
 }

@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { siteConfig } from '@/lib/site';
+import { getSite } from '@/lib/site-server';
 import type { LegalSection } from '../types';
 import { LegalBlock } from './legal-block';
 import { LegalPage } from './legal-page';
@@ -21,7 +21,9 @@ const sections: LegalSection[] = [
 const linkClassName = 'text-foreground underline underline-offset-4 hover:text-brand';
 
 // Privacy policy of the institution under Ley N.° 29733 and its regulation (D.S. 016-2024-JUS)
-export const PrivacyPage = (): JSX.Element => (
+export const PrivacyPage = async (): Promise<JSX.Element> => {
+  const siteConfig = await getSite();
+  return (
   <LegalPage code="LEG/01" eyebrow="Protección de datos personales" title="Política de" highlight="privacidad." summary="Cómo la institución trata los datos personales de postulantes, estudiantes, apoderados, docentes y personal, conforme a la Ley N.° 29733 y su reglamento." updatedAt="4 de noviembre de 2026" sections={sections}>
     <LegalBlock id="responsable" index={1} title="Responsable">
       <p>
@@ -86,3 +88,4 @@ export const PrivacyPage = (): JSX.Element => (
     </LegalBlock>
   </LegalPage>
 );
+};

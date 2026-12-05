@@ -1,0 +1,56 @@
+'use client';
+
+import { useAcademicForm } from '@/features/protected/academic/hooks/use-academic-form';
+import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
+import { saveSiteAction } from '../actions/save-site';
+import type { FormState, Site, SiteValues } from '../types';
+
+const HTTPS = /^https:\/\/[^\s<>"]+$/;
+const COLOR = /^#[0-9a-f]{6}$/i;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const SLOTS = 3;
+
+const initialOf = (s: Site): SiteValues => ({
+  displayName: s.displayName,
+  tagline: s.tagline,
+  description: s.description,
+  logoUrl: s.logoUrl,
+  primaryColor: s.primaryColor,
+  accentColor: s.accentColor,
+  phone: s.phone,
+  whatsappNumber: s.whatsappNumber,
+  whatsappMessage: s.whatsappMessage,
+  emailInfo: s.emailInfo,
+  emailSupport: s.emailSupport,
+  emailPrivacy: s.emailPrivacy,
+  address: s.address,
+  city: s.city,
+  mapsUrl: s.mapsUrl,
+  heroBadge: s.heroBadge,
+  heroTitle: s.heroTitle,
+  heroSubtitle: s.heroSubtitle,
+  highlights: Array.from({ length: SLOTS }, (_, i) => ({ title: s.highlights[i]?.title ?? '', text: s.highlights[i]?.text ?? '' })),
+});
+
+// The API checks all of this again; here it only saves a round trip for the common mistakes
+const validate = (v: SiteValues): Record<string, string> => {
+  const errors: Record<string, string> = {};
+  for (const key of ['logoUrl', 'mapsUrl'] as const) if (v[key].trim() && !HTTPS.test(v[key].trim())) errors[key] = 'Escribe la dirección completa, con https://.';
+  for (const key of ['primaryColor', 'accentColor'] as const) if (v[key].trim() && !COLOR.test(v[key].trim())) errors[key] = 'Usa un color en formato #rrggbb.';
+  for (const key of ['emailInfo', 'emailSupport', 'emailPrivacy'] as const) if (v[key].trim() && !EMAIL.test(v[key].trim())) errors[key] = 'Correo no válido.';
+  if (!/^(\d{8,15})?$/.test(v.whatsappNumber.replace(/[\s+-]/g, ''))) errors.whatsappNumber = 'Solo números, con el código de país (51 y 9 dígitos).';
+  if (v.highlights.some((h) => h.text.trim() && !h.title.trim())) errors.highlights = 'Cada destacado necesita un título.';
+  return errors;
+};
+
+// Configuración › Sitio web form: the whole site is saved at once
+export const useSaveSite = ({ site, onSaved }: { site: Site; onSaved: () => void }): FormState<SiteValues> => {
+  const slug = useInstitutionSlug();
+  return useAcademicForm({
+    initial: initialOf(site),
+    validate,
+    save: (v: SiteValues) => saveSiteAction(slug, { ...v, primaryColor: v.primaryColor.trim().toLowerCase(), accentColor: v.accentColor.trim().toLowerCase() }),
+    onSaved: () => onSaved(),
+    successTitle: 'Sitio web guardado',
+  });
+};

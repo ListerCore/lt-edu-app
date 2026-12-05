@@ -6,19 +6,11 @@ import type { JSX } from 'react';
 import { ArrowUpRight, BookOpen, FileText, LifeBuoy, LogIn, Mail, ShieldCheck } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { siteConfig } from '@/lib/site';
+import { useSite } from '@/components/providers/site';
 import { BrandMark } from './brand-mark';
 import { NavLabel } from './nav-label';
 
 const legalIcons: IconInput[] = [ShieldCheck, FileText, BookOpen];
-
-const contacts: Array<{ label: string; email: string; icon: IconInput }> = [
-  { label: 'Informes y admisión', email: siteConfig.emails.info, icon: Mail },
-  { label: 'Soporte técnico', email: siteConfig.emails.support, icon: LifeBuoy },
-];
-
-// Site sections without Contacto, which has its own column
-const sections = siteConfig.navigation.filter(({ href }) => href !== '/contact');
 
 // Footer column heading; ids tie each list to its heading for screen readers
 const ColumnHeading = ({ id, children }: { id: string; children: string }): JSX.Element => (
@@ -30,6 +22,13 @@ const ColumnHeading = ({ id, children }: { id: string; children: string }): JSX.
 // Public footer of the institution's site: blurb with sign-in, site sections, account access, contact and legal links
 export const Footer = (): JSX.Element => {
   const pathname = usePathname();
+  const siteConfig = useSite();
+  const contacts: Array<{ label: string; email: string; icon: IconInput }> = [
+    { label: 'Informes y admisión', email: siteConfig.emails.info, icon: Mail },
+    { label: 'Soporte técnico', email: siteConfig.emails.support, icon: LifeBuoy },
+  ];
+  // Site sections without Contacto, which has its own column
+  const sections = siteConfig.navigation.filter(({ href }) => href !== '/contact');
   const linkClass = (href: string): string => `group inline-flex items-center gap-2.5 text-sm transition-colors ${pathname === href ? 'text-brand' : 'text-muted-foreground hover:text-brand'}`;
 
   return (

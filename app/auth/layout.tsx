@@ -7,7 +7,7 @@ import { BrandWatermark } from '@/components/layout/brand-watermark';
 import { SiteBackground } from '@/components/layout/site-background';
 import { ThemeSwitcher } from '@/components/layout/theme-switcher';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { siteConfig } from '@/lib/site';
+import { getSite } from '@/lib/site-server';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
@@ -18,7 +18,9 @@ interface AuthLayoutProps {
 }
 
 // Auth screens: site backdrop with the brand watermark, back link and theme switcher around a centered card
-const AuthLayout = ({ children }: AuthLayoutProps): JSX.Element => (
+const AuthLayout = async ({ children }: AuthLayoutProps): Promise<JSX.Element> => {
+  const siteConfig = await getSite();
+  return (
   <div className="relative isolate flex min-h-screen flex-col">
     <SiteBackground />
     <BrandWatermark />
@@ -40,6 +42,7 @@ const AuthLayout = ({ children }: AuthLayoutProps): JSX.Element => (
       </div>
     </main>
   </div>
-);
+  );
+};
 
 export default AuthLayout;

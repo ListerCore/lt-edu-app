@@ -1,7 +1,7 @@
 import 'server-only';
 import type { CallOptions, ClientUnaryCall, Metadata, ServiceError } from '@grpc/grpc-js';
 import { grpcCall, type GrpcCallOptions, type GrpcResult } from './client';
-import { InstitutionServiceClient } from './gen/ltedu/institution/v1/institution';
+import { InstitutionServiceClient, type GetPublicSiteResponse } from './gen/ltedu/institution/v1/institution';
 
 type Unary<Req, Res> = (request: Req, metadata: Metadata, options: Partial<CallOptions>, callback: (error: ServiceError | null, response: Res) => void) => ClientUnaryCall;
 type Call<Req, Res> = (request: Req, options: GrpcCallOptions & { token: string }) => Promise<GrpcResult<Res>>;
@@ -23,4 +23,10 @@ export const institutionRpc = {
   revokeMember: institution((c) => c.revokeMember),
   modules: institution((c) => c.listModules),
   setModule: institution((c) => c.setModule),
+  site: institution((c) => c.getSite),
+  saveSite: institution((c) => c.saveSite),
 };
+
+// Public site and brand of an institution: no session, nothing about the visitor is sent (read inside 'use cache')
+export const publicSiteRpc = (institutionSlug: string, timeoutMs = 5000): Promise<GrpcResult<GetPublicSiteResponse>> =>
+  grpcCall(InstitutionServiceClient, (client, md, opts, cb) => client.getPublicSite({ institutionSlug }, md, opts, cb), { anonymous: true, timeoutMs });

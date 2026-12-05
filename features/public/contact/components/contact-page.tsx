@@ -3,12 +3,15 @@ import type { JSX } from 'react';
 import { ArrowUpRight, ChevronRight, MapPin } from 'lucide';
 import { OfficeMap } from './office-map';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { siteConfig } from '@/lib/site';
-import { contactAssurances, contactChannels } from '../data/contact-data';
+import { getSite } from '@/lib/site-server';
+import { contactAssurances, contactChannelsOf } from '../data/contact-data';
 import { ContactRequestForm } from './contact-request-form';
 
 // /contact: reassurances beside the inquiry form, then direct inboxes beside the campus map
-export const ContactPage = (): JSX.Element => (
+export const ContactPage = async (): Promise<JSX.Element> => {
+  const siteConfig = await getSite();
+  const contactChannels = contactChannelsOf(siteConfig.emails);
+  return (
   <>
     <section aria-labelledby="contact-title">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-6 pt-10 pb-20 md:px-8 md:pt-14 md:pb-28 lg:grid-cols-12">
@@ -99,9 +102,19 @@ export const ContactPage = (): JSX.Element => (
         </div>
 
         <div className="lg:col-span-7">
-          <OfficeMap zoom={16} className="h-80 bg-background md:h-112 lg:h-full lg:min-h-112" />
+          {siteConfig.brand ? (
+            // An institution's own site has its address and Google Maps link, not map coordinates
+            <div className="flex h-full min-h-64 flex-col justify-center gap-3 rounded-2xl border border-border bg-surface p-8">
+              <MorphIcon icon={MapPin} size={28} className="text-brand" />
+              <p className="text-lg font-semibold text-foreground">{siteConfig.office.address}</p>
+              <p className="text-muted-foreground">{siteConfig.office.city}</p>
+            </div>
+          ) : (
+            <OfficeMap zoom={16} className="h-80 bg-background md:h-112 lg:h-full lg:min-h-112" />
+          )}
         </div>
       </div>
     </section>
   </>
 );
+};

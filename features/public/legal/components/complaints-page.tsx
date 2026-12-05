@@ -1,11 +1,13 @@
 import type { JSX } from 'react';
 import { BookOpen } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { siteConfig } from '@/lib/site';
+import { getSite } from '@/lib/site-server';
 import { ComplaintsForm } from './complaints-form';
 
 // Libro de Reclamaciones virtual (Código de Protección y Defensa del Consumidor, Ley N.° 29571)
-export const ComplaintsPage = (): JSX.Element => (
+export const ComplaintsPage = async (): Promise<JSX.Element> => {
+  const siteConfig = await getSite();
+  return (
   <div className="mx-auto max-w-6xl px-6 py-12 md:px-8 md:py-20">
     <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
       <header className="lg:col-span-4">
@@ -51,3 +53,4 @@ export const ComplaintsPage = (): JSX.Element => (
     </div>
   </div>
 );
+};

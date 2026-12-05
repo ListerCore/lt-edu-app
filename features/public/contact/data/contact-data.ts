@@ -1,5 +1,5 @@
 import { CalendarCheck, ClipboardList, Clock3, LifeBuoy, Mail, ShieldCheck } from 'lucide';
-import { siteConfig } from '@/lib/site';
+import type { SiteConfig } from '@/lib/types';
 import type { ContactAssurance, ContactChannel, ContactRelation, ContactTopic, Option } from '../types';
 
 export const relationOptions: Option<ContactRelation>[] = [
@@ -26,8 +26,8 @@ export const contactAssurances: ContactAssurance[] = [
 ];
 
 // Direct inboxes by topic
-export const contactChannels: ContactChannel[] = [
-  { icon: Mail, label: 'Informes y admisión', description: 'Requisitos, vacantes, matrícula y pensiones.', email: siteConfig.emails.info },
-  { icon: LifeBuoy, label: 'Soporte técnico', description: 'Problemas para ingresar o usar tu cuenta.', email: siteConfig.emails.support },
-  { icon: ShieldCheck, label: 'Privacidad', description: 'Datos personales y derechos ARCO.', email: siteConfig.emails.privacy },
+export const contactChannelsOf = (emails: SiteConfig['emails']): ContactChannel[] => [
+  { icon: Mail, label: 'Informes y admisión', description: 'Requisitos, vacantes, matrícula y pensiones.', email: emails.info },
+  { icon: LifeBuoy, label: 'Soporte técnico', description: 'Problemas para ingresar o usar tu cuenta.', email: emails.support },
+  { icon: ShieldCheck, label: 'Privacidad', description: 'Datos personales y derechos ARCO.', email: emails.privacy },
 ];
