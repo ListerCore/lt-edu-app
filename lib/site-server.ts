@@ -23,13 +23,16 @@ const siteHost = (): string | null => {
 // The site this deployment shows: the platform defaults (lib/site.ts) with the saved site of the institution it serves
 // (APP__SITE__INSTITUTION) on top. An institution that never saved its site, or an API that does not answer, leaves
 // the platform defaults, so a deployment without a site looks exactly as before. Cached for minutes; a failure only
-// for seconds, so an outage heals by itself
+// for half a minute, so an outage (or a build without the API) heals by itself
 const fetchSite = async (institution: string): Promise<SiteConfig> => {
   'use cache';
   cacheTag(SITE_TAG);
   const result = await publicSiteRpc(institution);
   if (!result.ok) {
-    cacheLife('seconds');
+    // Short, but still prerenderable: the "seconds" preset (expire under 5 minutes) is left out of prerenders, which
+    // breaks the root layout when the build has no API (Docker). Pages built without it pick the site up ~30 s after
+    // the server starts answering
+    cacheLife({ stale: 30, revalidate: 30, expire: 300 });
     if (result.error.code !== 'not_found') console.warn('[site] lt-edu-api unavailable:', result.error.code);
     return siteConfig;
   }
