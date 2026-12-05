@@ -217,6 +217,77 @@ export interface SetModuleResponse {
   module?: Module | undefined;
 }
 
+/** Every empty field means "keep the platform's own value" */
+export interface Site {
+  displayName: string;
+  tagline: string;
+  description: string;
+  /** https URL of the logo (square, transparent background), usually on a CDN */
+  logoUrl: string;
+  /**
+   * Read-only: file name of the cover uploaded from the panel (POST /api/v1/panel/sites/{slug}/hero), served at
+   * GET /api/v1/sites/{slug}/hero/{hero_image}; empty without one. Saving the site keeps it
+   */
+  heroImage: string;
+  /** #rrggbb */
+  primaryColor: string;
+  accentColor: string;
+  phone: string;
+  /** Digits only, with country code */
+  whatsappNumber: string;
+  whatsappMessage: string;
+  emailInfo: string;
+  emailSupport: string;
+  emailPrivacy: string;
+  address: string;
+  city: string;
+  mapsUrl: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  /** Up to three */
+  highlights: SiteHighlight[];
+  /** Read-only; updated_at empty while the institution has not saved its site */
+  updatedByName: string;
+  updatedAt: string;
+}
+
+export interface SiteHighlight {
+  title: string;
+  text: string;
+}
+
+export interface GetSiteRequest {
+  institutionSlug: string;
+}
+
+export interface GetSiteResponse {
+  site?: Site | undefined;
+  canEdit: boolean;
+}
+
+export interface SaveSiteRequest {
+  institutionSlug: string;
+  site?: Site | undefined;
+}
+
+export interface SaveSiteResponse {
+  site?: Site | undefined;
+}
+
+export interface GetPublicSiteRequest {
+  institutionSlug: string;
+}
+
+export interface GetPublicSiteResponse {
+  site?:
+    | Site
+    | undefined;
+  /** The institution's registered name and kind (ebr | eba | ebe | cepre | institute) */
+  institutionName: string;
+  institutionKind: string;
+}
+
 function createBaseAuthorization(): Authorization {
   return {
     id: "",
@@ -2223,6 +2294,683 @@ export const SetModuleResponse: MessageFns<SetModuleResponse> = {
   },
 };
 
+function createBaseSite(): Site {
+  return {
+    displayName: "",
+    tagline: "",
+    description: "",
+    logoUrl: "",
+    heroImage: "",
+    primaryColor: "",
+    accentColor: "",
+    phone: "",
+    whatsappNumber: "",
+    whatsappMessage: "",
+    emailInfo: "",
+    emailSupport: "",
+    emailPrivacy: "",
+    address: "",
+    city: "",
+    mapsUrl: "",
+    heroBadge: "",
+    heroTitle: "",
+    heroSubtitle: "",
+    highlights: [],
+    updatedByName: "",
+    updatedAt: "",
+  };
+}
+
+export const Site: MessageFns<Site> = {
+  encode(message: Site, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.displayName !== "") {
+      writer.uint32(10).string(message.displayName);
+    }
+    if (message.tagline !== "") {
+      writer.uint32(18).string(message.tagline);
+    }
+    if (message.description !== "") {
+      writer.uint32(26).string(message.description);
+    }
+    if (message.logoUrl !== "") {
+      writer.uint32(34).string(message.logoUrl);
+    }
+    if (message.heroImage !== "") {
+      writer.uint32(42).string(message.heroImage);
+    }
+    if (message.primaryColor !== "") {
+      writer.uint32(50).string(message.primaryColor);
+    }
+    if (message.accentColor !== "") {
+      writer.uint32(58).string(message.accentColor);
+    }
+    if (message.phone !== "") {
+      writer.uint32(66).string(message.phone);
+    }
+    if (message.whatsappNumber !== "") {
+      writer.uint32(74).string(message.whatsappNumber);
+    }
+    if (message.whatsappMessage !== "") {
+      writer.uint32(82).string(message.whatsappMessage);
+    }
+    if (message.emailInfo !== "") {
+      writer.uint32(90).string(message.emailInfo);
+    }
+    if (message.emailSupport !== "") {
+      writer.uint32(98).string(message.emailSupport);
+    }
+    if (message.emailPrivacy !== "") {
+      writer.uint32(106).string(message.emailPrivacy);
+    }
+    if (message.address !== "") {
+      writer.uint32(114).string(message.address);
+    }
+    if (message.city !== "") {
+      writer.uint32(122).string(message.city);
+    }
+    if (message.mapsUrl !== "") {
+      writer.uint32(130).string(message.mapsUrl);
+    }
+    if (message.heroBadge !== "") {
+      writer.uint32(138).string(message.heroBadge);
+    }
+    if (message.heroTitle !== "") {
+      writer.uint32(146).string(message.heroTitle);
+    }
+    if (message.heroSubtitle !== "") {
+      writer.uint32(154).string(message.heroSubtitle);
+    }
+    for (const v of message.highlights) {
+      SiteHighlight.encode(v!, writer.uint32(162).fork()).join();
+    }
+    if (message.updatedByName !== "") {
+      writer.uint32(170).string(message.updatedByName);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(178).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): Site {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSite();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.displayName = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.tagline = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.logoUrl = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.heroImage = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.primaryColor = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.accentColor = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.phone = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.whatsappNumber = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.whatsappMessage = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.emailInfo = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.emailSupport = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.emailPrivacy = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.address = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.city = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.mapsUrl = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.heroBadge = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.heroTitle = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.heroSubtitle = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.highlights.push(SiteHighlight.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.updatedByName = reader.string();
+            continue;
+          }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.updatedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHighlight(): SiteHighlight {
+  return { title: "", text: "" };
+}
+
+export const SiteHighlight: MessageFns<SiteHighlight> = {
+  encode(message: SiteHighlight, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
+    }
+    if (message.text !== "") {
+      writer.uint32(18).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHighlight {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHighlight();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetSiteRequest(): GetSiteRequest {
+  return { institutionSlug: "" };
+}
+
+export const GetSiteRequest: MessageFns<GetSiteRequest> = {
+  encode(message: GetSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetSiteResponse(): GetSiteResponse {
+  return { site: undefined, canEdit: false };
+}
+
+export const GetSiteResponse: MessageFns<GetSiteResponse> = {
+  encode(message: GetSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(16).bool(message.canEdit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteRequest(): SaveSiteRequest {
+  return { institutionSlug: "", site: undefined };
+}
+
+export const SaveSiteRequest: MessageFns<SaveSiteRequest> = {
+  encode(message: SaveSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteResponse(): SaveSiteResponse {
+  return { site: undefined };
+}
+
+export const SaveSiteResponse: MessageFns<SaveSiteResponse> = {
+  encode(message: SaveSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetPublicSiteRequest(): GetPublicSiteRequest {
+  return { institutionSlug: "" };
+}
+
+export const GetPublicSiteRequest: MessageFns<GetPublicSiteRequest> = {
+  encode(message: GetPublicSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetPublicSiteResponse(): GetPublicSiteResponse {
+  return { site: undefined, institutionName: "", institutionKind: "" };
+}
+
+export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
+  encode(message: GetPublicSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    if (message.institutionName !== "") {
+      writer.uint32(18).string(message.institutionName);
+    }
+    if (message.institutionKind !== "") {
+      writer.uint32(26).string(message.institutionKind);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.institutionName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.institutionKind = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
 /**
  * Dirección, coordinación, secretaría and the Responsable técnico read. Dirección records the authorizations;
  * dirección and the Responsable técnico edit the platform sheet. PDFs and evidence go through the attachments API
@@ -2340,6 +3088,38 @@ export const InstitutionServiceService = {
     responseSerialize: (value: SetModuleResponse): Buffer => Buffer.from(SetModuleResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SetModuleResponse => SetModuleResponse.decode(value),
   },
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
+  getSite: {
+    path: "/ltedu.institution.v1.InstitutionService/GetSite" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetSiteRequest): Buffer => Buffer.from(GetSiteRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetSiteRequest => GetSiteRequest.decode(value),
+    responseSerialize: (value: GetSiteResponse): Buffer => Buffer.from(GetSiteResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetSiteResponse => GetSiteResponse.decode(value),
+  },
+  saveSite: {
+    path: "/ltedu.institution.v1.InstitutionService/SaveSite" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SaveSiteRequest): Buffer => Buffer.from(SaveSiteRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SaveSiteRequest => SaveSiteRequest.decode(value),
+    responseSerialize: (value: SaveSiteResponse): Buffer => Buffer.from(SaveSiteResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SaveSiteResponse => SaveSiteResponse.decode(value),
+  },
+  getPublicSite: {
+    path: "/ltedu.institution.v1.InstitutionService/GetPublicSite" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetPublicSiteRequest): Buffer => Buffer.from(GetPublicSiteRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetPublicSiteRequest => GetPublicSiteRequest.decode(value),
+    responseSerialize: (value: GetPublicSiteResponse): Buffer =>
+      Buffer.from(GetPublicSiteResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetPublicSiteResponse => GetPublicSiteResponse.decode(value),
+  },
 } as const;
 
 export interface InstitutionServiceServer extends UntypedServiceImplementation {
@@ -2362,6 +3142,13 @@ export interface InstitutionServiceServer extends UntypedServiceImplementation {
    */
   listModules: handleUnaryCall<ListModulesRequest, ListModulesResponse>;
   setModule: handleUnaryCall<SetModuleRequest, SetModuleResponse>;
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
+  getSite: handleUnaryCall<GetSiteRequest, GetSiteResponse>;
+  saveSite: handleUnaryCall<SaveSiteRequest, SaveSiteResponse>;
+  getPublicSite: handleUnaryCall<GetPublicSiteRequest, GetPublicSiteResponse>;
 }
 
 export interface InstitutionServiceClient extends Client {
@@ -2523,6 +3310,55 @@ export interface InstitutionServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SetModuleResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
+  getSite(
+    request: GetSiteRequest,
+    callback: (error: ServiceError | null, response: GetSiteResponse) => void,
+  ): ClientUnaryCall;
+  getSite(
+    request: GetSiteRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetSiteResponse) => void,
+  ): ClientUnaryCall;
+  getSite(
+    request: GetSiteRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetSiteResponse) => void,
+  ): ClientUnaryCall;
+  saveSite(
+    request: SaveSiteRequest,
+    callback: (error: ServiceError | null, response: SaveSiteResponse) => void,
+  ): ClientUnaryCall;
+  saveSite(
+    request: SaveSiteRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SaveSiteResponse) => void,
+  ): ClientUnaryCall;
+  saveSite(
+    request: SaveSiteRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SaveSiteResponse) => void,
+  ): ClientUnaryCall;
+  getPublicSite(
+    request: GetPublicSiteRequest,
+    callback: (error: ServiceError | null, response: GetPublicSiteResponse) => void,
+  ): ClientUnaryCall;
+  getPublicSite(
+    request: GetPublicSiteRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetPublicSiteResponse) => void,
+  ): ClientUnaryCall;
+  getPublicSite(
+    request: GetPublicSiteRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetPublicSiteResponse) => void,
   ): ClientUnaryCall;
 }
 

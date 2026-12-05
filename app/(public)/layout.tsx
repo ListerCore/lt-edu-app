@@ -3,8 +3,7 @@ import { Footer } from '@/components/layout/footer';
 import { Navbar } from '@/components/layout/navbar';
 import { SectionActivityProvider } from '@/components/providers/section-activity';
 import { SiteBackground } from '@/components/layout/site-background';
-import { WhatsAppButton } from '@/components/layout/whatsapp-button';
-import { siteConfig } from '@/lib/site';
+import { SiteWhatsApp } from '@/components/layout/site-whatsapp';
 import { ScrollReveal } from '@/components/providers/scroll-reveal';
 
 interface PublicLayoutProps {
@@ -20,7 +19,7 @@ const PublicLayout = ({ children }: PublicLayoutProps): JSX.Element => (
       <Navbar />
       <main className="min-h-[calc(100svh-4rem)] flex-1">{children}</main>
       <Footer />
-      {siteConfig.whatsapp.number && <WhatsAppButton number={siteConfig.whatsapp.number} message={siteConfig.whatsapp.message} />}
+      <SiteWhatsApp />
     </div>
   </SectionActivityProvider>
 );

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { SiteConfig } from '@/lib/types';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -20,4 +21,5 @@ export interface ThemeSwitcherProps {
 
 export interface AppProvidersProps {
   children: ReactNode;
+  site: SiteConfig;
 }

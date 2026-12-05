@@ -1,0 +1,135 @@
+import type { SiteBrand } from './types';
+
+// Brand helpers shared by the server (theme style, metadata) and the client (logos). Pure functions: no I/O
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+type Rgb = [number, number, number];
+
+const toRgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+const toHex = (rgb: Rgb): string => `#${rgb.map((c) => Math.round(Math.min(255, Math.max(0, c))).toString(16).padStart(2, '0')).join('')}`;
+// Moves a color toward white (amount > 0) or black (amount < 0); amount in [-1, 1]
+const shade = (hex: string, amount: number): string => {
+  const target = amount > 0 ? 255 : 0;
+  return toHex(toRgb(hex).map((c) => c + (target - c) * Math.abs(amount)) as Rgb);
+};
+const alpha = (hex: string, a: number): string => `rgb(${toRgb(hex).join(' ')} / ${a})`;
+// Relative luminance (WCAG), to pick readable text on a brand-colored button
+const luminance = (hex: string): number => {
+  const [r, g, b] = toRgb(hex).map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const onColor = (hex: string): string => (luminance(hex) > 0.45 ? '#111318' : '#ffffff');
+
+export const isHexColor = (value: string): boolean => HEX.test(value);
+
+// Theme variables of a brand, for both color schemes. The platform palette (globals.css) is warm to go with its
+// orange; a brand of its own gets cool neutral surfaces instead, so a blue or green brand does not sit on brown.
+// Returns '' when the brand sets no primary color: the platform palette stays untouched
+export const brandThemeCss = (brand: SiteBrand | undefined): string => {
+  if (!brand || !isHexColor(brand.primaryColor)) return '';
+  const primary = brand.primaryColor.toLowerCase();
+  const accent = isHexColor(brand.accentColor) ? brand.accentColor.toLowerCase() : shade(primary, 0.35);
+  // In the dark scheme the brand text and rings need a lighter tone to stay readable
+  const primaryDark = luminance(primary) < 0.12 ? shade(primary, 0.45) : primary;
+  const accentDark = luminance(accent) < 0.12 ? shade(accent, 0.4) : accent;
+  const light = {
+    '--primary': primary,
+    '--primary-foreground': onColor(primary),
+    '--ring': accent,
+    '--brand': primary,
+    '--brand-foreground': onColor(primary),
+    '--brand-vivid': accent,
+    '--brand-solid': primary,
+    '--brand-solid-hover': shade(primary, -0.12),
+    '--brand-soft': alpha(accent, 0.14),
+    '--chart-1': accent,
+    '--sidebar-primary': primary,
+    '--sidebar-primary-foreground': onColor(primary),
+    '--sidebar-ring': accent,
+    '--hero-name': `linear-gradient(124deg, ${primary} 30%, ${accent})`,
+    '--hero-glow': `linear-gradient(-45deg, ${shade(accent, 0.6)} 50%, ${accent} 50%)`,
+    '--foreground': '#1c1f27',
+    '--surface': '#f5f6f9',
+    '--card': '#f5f6f9',
+    '--card-foreground': '#1c1f27',
+    '--popover-foreground': '#1c1f27',
+    '--secondary': '#eceef3',
+    '--secondary-foreground': '#1c1f27',
+    '--muted': '#f5f6f9',
+    '--muted-foreground': '#5f6677',
+    '--accent': alpha(primary, 0.08),
+    '--accent-foreground': '#1c1f27',
+    '--border': '#e3e6ec',
+    '--input': '#c9ceda',
+    '--sidebar': '#f5f6f9',
+    '--sidebar-foreground': '#1c1f27',
+    '--sidebar-accent': '#eceef3',
+    '--sidebar-accent-foreground': '#1c1f27',
+    '--sidebar-border': '#e3e6ec',
+  };
+  const dark = {
+    '--primary': primary,
+    '--primary-foreground': onColor(primary),
+    '--ring': primaryDark,
+    '--brand': primaryDark,
+    '--brand-foreground': onColor(primary),
+    '--brand-vivid': accentDark,
+    '--brand-solid': primary,
+    '--brand-solid-hover': shade(primary, 0.12),
+    '--brand-soft': alpha(accentDark, 0.18),
+    '--chart-1': primaryDark,
+    '--sidebar-primary': primary,
+    '--sidebar-primary-foreground': onColor(primary),
+    '--sidebar-ring': primaryDark,
+    '--hero-name': `linear-gradient(124deg, ${primaryDark} 30%, ${shade(accentDark, 0.25)})`,
+    '--hero-glow': `linear-gradient(-45deg, ${shade(accentDark, 0.3)} 50%, ${accentDark} 50%)`,
+    '--background': '#111319',
+    '--foreground': '#e6e8ef',
+    '--surface': '#181b23',
+    '--card': '#181b23',
+    '--card-foreground': '#e6e8ef',
+    '--popover': '#181b23',
+    '--popover-foreground': '#e6e8ef',
+    '--secondary': '#242833',
+    '--secondary-foreground': '#e6e8ef',
+    '--muted': '#0d0f14',
+    '--muted-foreground': '#9aa1b3',
+    '--accent': alpha(primaryDark, 0.16),
+    '--accent-foreground': '#e6e8ef',
+    '--border': '#272b36',
+    '--input': '#3a404e',
+    '--sidebar': '#0d0f14',
+    '--sidebar-foreground': '#e6e8ef',
+    '--sidebar-accent': '#242833',
+    '--sidebar-accent-foreground': '#e6e8ef',
+    '--sidebar-border': '#272b36',
+  };
+  const block = (vars: Record<string, string>): string =>
+    Object.entries(vars)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(';');
+  // html:root and html.dark outrank globals.css's :root and .dark whatever order the stylesheets load in
+  return `html:root{${block(light)}}html.dark{${block(dark)}}`;
+};
+
+// Cloudinary serves any size of an uploaded image by putting transformations after /upload/. A logo asked at the size
+// it is shown keeps the account's bandwidth small (its plan has a monthly limit). Other hosts are returned as they are
+export const cloudinarySized = (url: string, width: number, height = width, fit: 'pad' | 'fill' = 'pad'): string => {
+  const match = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/.exec(url);
+  if (!match) return url;
+  const background = fit === 'pad' ? ',b_transparent' : '';
+  return `${match[1]}c_${fit},w_${width},h_${height}${background},f_auto,q_auto/${match[2]}`;
+};
+
+// The cover image at a width for screens, cropped by the browser (object-cover); no height so it keeps its ratio
+export const cloudinaryWidth = (url: string, width: number): string => {
+  const match = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.+)$/.exec(url);
+  return match ? `${match[1]}c_limit,w_${width},f_auto,q_auto/${match[2]}` : url;
+};
+
+// Path the browser loads a site's cover from: the relay of app/api/files/sites/[slug]/hero/[file]
+export const siteHeroPath = (institution: string, file: string): string => `/api/files/sites/${encodeURIComponent(institution)}/hero/${encodeURIComponent(file)}`;

@@ -5,11 +5,13 @@ import { MapPin } from 'lucide';
 import { useTheme } from '@/components/providers/theme';
 import { Map, MapControls, MapMarker, MarkerContent, MarkerLabel } from '@/components/ui/map';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { siteConfig } from '@/lib/site';
+import { useSite } from '@/components/providers/site';
+import { siteConfig as platformSite } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import type { OfficeMapProps } from '../types';
 
-const { latitude, longitude } = siteConfig.office;
+// The pin is the platform's office: an institution's own site links to its Google Maps page instead (contact page)
+const { latitude, longitude } = platformSite.office;
 
 // Two-finger / modifier+scroll gestures, so the map never traps page scrolling
 const gestureLocale = {
@@ -21,6 +23,7 @@ const gestureLocale = {
 // Office map (mapcn / MapLibre) pinned on the office, following the site theme; the container sets its height
 export const OfficeMap = ({ className, zoom = 15 }: OfficeMapProps): JSX.Element => {
   const { resolvedTheme } = useTheme();
+  const siteConfig = useSite();
 
   return (
     <div className={cn('overflow-hidden rounded-2xl border border-border', className)}>

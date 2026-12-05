@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWorkspace } from '@/features/protected/dashboard/hooks/use-workspace';
 import { DEFAULT_PAGE_SIZE } from '@/lib/api/list';
-import { siteConfig } from '@/lib/site';
+import { useSite } from '@/components/providers/site';
 import { useCardholderPhotos } from '../hooks/use-cardholder-photos';
 import { useGetCardholders } from '../hooks/use-get-cardholders';
 import { useGetOwnCardholder } from '../hooks/use-get-own-cardholder';
@@ -25,6 +25,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 // Cards module: managers page through the roster, pick people and batch-print; everyone else gets their own card
 export const CardsPage = (): JSX.Element => {
+  const siteConfig = useSite();
   const { institutionType, institutionName, role, can } = useWorkspace();
   const canManage = can('cards', 'create');
   const issuer: CardIssuer = { institutionName, institutionType, validity: VALIDITY, address: siteConfig.office.address, phone: siteConfig.phone, website: siteConfig.domain, signatory: 'Dirección' };

@@ -1,7 +1,7 @@
 'use server';
 
 import { apiRequest } from '@/lib/api/server';
-import { siteConfig } from '@/lib/site';
+import { getSite } from '@/lib/site-server';
 import type { ContactRequestPayload, CreateContactRequestResponse } from '../types';
 
 // Server Functions are reachable by direct POST, so required fields are re-checked here (the API validates fully)
@@ -19,7 +19,7 @@ export const createContactRequestAction = async (payload: ContactRequestPayload,
       console.info('[contact-request] APP__API__URL not set, request not persisted', payload);
       return { ok: true, message: 'Mensaje recibido (modo desarrollo).' };
     }
-    return { ok: false, message: `No pudimos enviar tu mensaje. Escríbenos a ${siteConfig.emails.info}.` };
+    return { ok: false, message: `No pudimos enviar tu mensaje. Escríbenos a ${(await getSite()).emails.info}.` };
   }
 
   const result = await apiRequest<{ id: string }>('/contact-requests', { method: 'POST', body: payload, captchaToken });

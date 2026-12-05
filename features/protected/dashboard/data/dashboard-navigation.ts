@@ -1,4 +1,4 @@
-import { Accessibility, Activity, Award, BadgeCheck, Bell, BellRing, BookOpen, Brain, Briefcase, CalendarDays, CalendarRange, ChartColumn, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Clock, FileCheck, FileSearch, FileSpreadsheet, FileText, FileUp, FolderOpen, GraduationCap, HandHeart, Handshake, HeartHandshake, Home, IdCard, Layers, LayoutDashboard, Library, LibraryBig, LifeBuoy, MessagesSquare, MonitorPlay, NotebookText, Scale, School, ScrollText, Settings, Shapes, ShieldAlert, ShieldCheck, Trophy, UserCheck, UserCog, Users, UsersRound, Video, Wallet } from 'lucide';
+import { Accessibility, Activity, Award, BadgeCheck, Bell, BellRing, BookOpen, Brain, Briefcase, CalendarDays, CalendarRange, ChartColumn, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Clock, FileCheck, FileSearch, FileSpreadsheet, FileText, FileUp, FolderOpen, GraduationCap, HandHeart, Handshake, HeartHandshake, Home, IdCard, Layers, LayoutDashboard, Library, LibraryBig, LifeBuoy, MessagesSquare, MonitorPlay, NotebookText, Palette, Scale, School, ScrollText, Settings, Shapes, ShieldAlert, ShieldCheck, Trophy, UserCheck, UserCog, Users, UsersRound, Video, Wallet } from 'lucide';
 import type { InstitutionType, Management, NavLabel, NavSection } from '../types';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -127,6 +127,7 @@ export const dashboardNavigation: NavSection[] = [
         icon: Settings,
         children: [
           { label: 'Institución', icon: School, href: path('settings/institution'), module: 'institution' },
+          { label: 'Sitio web y marca', icon: Palette, href: path('settings/site'), module: 'institution' },
           { label: 'Usuarios y roles', icon: UserCog, href: path('settings/users'), module: 'users' },
           { label: 'Auditoría', icon: ScrollText, href: path('settings/audit'), module: 'audit' },
         ],

@@ -1,7 +1,7 @@
-import type { AuditEvent, Authorization, Member, PlatformSheet } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
+import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
 
-export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState };
+export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
 
 // ---------- institution file ----------
 
@@ -221,4 +221,34 @@ export interface ModulesData {
 export interface UseSetModuleResult {
   setModule: (key: string, enabled: boolean) => void;
   savingKey: string | null;
+}
+
+// ---------- public site and brand ----------
+
+export interface SiteData {
+  site: Site;
+  canEdit: boolean;
+}
+
+// The form keeps three highlight slots; empty ones are dropped on save
+export interface SiteValues {
+  displayName: string;
+  tagline: string;
+  description: string;
+  logoUrl: string;
+  primaryColor: string;
+  accentColor: string;
+  phone: string;
+  whatsappNumber: string;
+  whatsappMessage: string;
+  emailInfo: string;
+  emailSupport: string;
+  emailPrivacy: string;
+  address: string;
+  city: string;
+  mapsUrl: string;
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  highlights: Array<{ title: string; text: string }>;
 }

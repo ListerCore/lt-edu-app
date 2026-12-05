@@ -1,7 +1,7 @@
 'use server';
 
 import { apiRequest } from '@/lib/api/server';
-import { siteConfig } from '@/lib/site';
+import { getSite } from '@/lib/site-server';
 import type { ComplaintPayload, CreateComplaintResponse } from '../types';
 
 // Server Functions are reachable by direct POST, so required fields are re-checked here
@@ -24,7 +24,7 @@ export const createComplaintAction = async (payload: ComplaintPayload, captchaTo
       console.info('[complaint] APP__API__URL not set, complaint not persisted', payload);
       return { ok: true, message: 'Hoja registrada (modo desarrollo).', code: 'DEV-000000' };
     }
-    return { ok: false, message: `No pudimos registrar tu reclamo en línea. Escríbenos a ${siteConfig.emails.support}.` };
+    return { ok: false, message: `No pudimos registrar tu reclamo en línea. Escríbenos a ${(await getSite()).emails.support}.` };
   }
 
   const result = await apiRequest<{ id: string; codigo: string }>('/complaints', { method: 'POST', body: payload, captchaToken });

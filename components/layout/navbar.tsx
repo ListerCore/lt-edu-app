@@ -5,7 +5,7 @@ import { useState, type JSX } from 'react';
 import { LayoutDashboard, LogIn, Menu, X } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { useSession } from '@/features/auth/hooks/use-session';
-import { siteConfig } from '@/lib/site';
+import { useSite } from '@/components/providers/site';
 import { BrandMark } from './brand-mark';
 import { NavLabel } from './nav-label';
 import { ThemeSwitcher } from './theme-switcher';
@@ -17,6 +17,7 @@ export const Navbar = (): JSX.Element => {
   const [open, setOpen] = useState(false);
   const close = (): void => setOpen(false);
   const isActive = useIsActiveLink();
+  const siteConfig = useSite();
   const current = siteConfig.navigation.find(({ href }) => isActive(href));
   // null while hydrating: render neither the CTAs nor the avatar, to avoid a flash of the wrong one
   const signedIn = useSession();
