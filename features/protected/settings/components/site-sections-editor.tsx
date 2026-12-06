@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { controlClassName } from '@/features/protected/academic/components/academic-ui';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, SITE_SECTION_LIMITS, structureLabel, type SiteSectionContent, type SiteSectionItem, type SiteSectionKey, type SiteSectionsContent } from '@/lib/site-sections';
+import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
+import type { SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface EditorProps {
@@ -75,8 +76,8 @@ const ItemList = ({ label, items, max, canEdit, addLabel, onChange, render, blan
 
 const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSectionKey; value: SiteSectionContent; type: InstitutionType; canEdit: boolean; error?: string; onChange: (next: SiteSectionContent) => void }): JSX.Element => {
   const set = (patch: Partial<SiteSectionContent>): void => onChange({ ...value, ...patch });
-  const text = (id: string, label: string, v: string, max: number, onValue: (v: string) => void, placeholder = ''): JSX.Element => (
-    <FormField id={id} label={label}>
+  const text = (id: string, label: string, v: string, max: number, onValue: (v: string) => void, placeholder = '', hint?: string): JSX.Element => (
+    <FormField id={id} label={label} hint={hint}>
       <Input id={id} value={v} maxLength={max} placeholder={placeholder} disabled={!canEdit} onChange={(e): void => onValue(e.target.value)} className={controlClassName} />
     </FormField>
   );
@@ -87,8 +88,9 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
   return (
     <div className="space-y-6">
       <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-        {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : '')}
-        {text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}
+        {text(`sec-${k}-kicker`, 'Etiqueta sobre el título', value.kicker, 60, (v) => set({ kicker: v }), 'Ej.: Matrícula abierta 2027', 'Opcional. Vacía no se muestra.')}
+        {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
+        <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
       </fieldset>
 
       {k === 'benefits' && (

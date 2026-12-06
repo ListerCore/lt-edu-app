@@ -1,8 +1,9 @@
 import type { JSX } from 'react';
 import { getSite } from '@/lib/site-server';
+import type { SiteConfig, SiteOrderedKey } from '@/lib/types';
 import { InstitutionContact } from './institution-contact';
 import { InstitutionHero } from './institution-hero';
-import { InstitutionBenefits, InstitutionEnrollment, InstitutionFaq, InstitutionModalities, InstitutionStructure } from './institution-sections';
+import { InstitutionBenefits, InstitutionEnrollment, InstitutionFaq, InstitutionModalities, InstitutionStructure, type BlockProps } from './institution-sections';
 import { LandingContact } from './landing-contact';
 import { LandingHero } from './landing-hero';
 import { LandingInstitutions } from './landing-institutions';
@@ -10,22 +11,42 @@ import { LandingModules } from './landing-modules';
 import { LandingRoles } from './landing-roles';
 import { LandingSecurity } from './landing-security';
 
+// Blocks of an institution's home that the design can reorder (the closing band always ends the page)
+const institutionBlocks: Record<SiteOrderedKey, (props: BlockProps) => JSX.Element | null> = {
+  benefits: InstitutionBenefits,
+  modalities: InstitutionModalities,
+  structure: InstitutionStructure,
+  enrollment: InstitutionEnrollment,
+  faq: InstitutionFaq,
+};
+
+// Whether a block draws anything, so the backgrounds alternate only among the blocks actually on the page
+const hasContent = (key: SiteOrderedKey, site: SiteConfig): boolean => {
+  const brand = site.brand;
+  if (!brand) return false;
+  const s = brand.sections[key];
+  if (!s.enabled) return false;
+  if (key === 'structure') return brand.levels.length > 0;
+  if (key === 'modalities') return Boolean(s.title.trim()) && brand.attentionModes.length > 0;
+  return Boolean(s.title.trim()) && s.items.length > 0;
+};
+
 // Home. The platform's own deployment presents the management platform (sections match the navbar anchors #modules,
 // #roles, #institutions, #security); an institution with its own site (Configuración › Sitio web) shows its cover, the
-// blocks it keeps on (benefits, forms of attention, structure, enrollment, questions) and its closing band instead
+// blocks it keeps on in the order and style the platform picked for it, and its closing band instead
 export const LandingPage = async (): Promise<JSX.Element> => {
   const site = await getSite();
   if (site.brand) {
+    const blocks = site.brand.design.order.filter((key) => hasContent(key, site));
     return (
-      <>
+      <div data-site-style={site.brand.design.style}>
         <InstitutionHero site={site} />
-        <InstitutionBenefits site={site} />
-        <InstitutionModalities site={site} />
-        <InstitutionStructure site={site} />
-        <InstitutionEnrollment site={site} />
-        <InstitutionFaq site={site} />
+        {blocks.map((key, i): JSX.Element => {
+          const Block = institutionBlocks[key];
+          return <Block key={key} site={site} alt={i % 2 === 1} />;
+        })}
         <InstitutionContact site={site} />
-      </>
+      </div>
     );
   }
   return (

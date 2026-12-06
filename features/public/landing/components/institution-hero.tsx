@@ -6,6 +6,7 @@ import { MorphIcon } from '@/components/ui/morph-icon';
 import { cloudinarySized } from '@/lib/brand';
 import { revealDelay } from '@/lib/reveal';
 import type { SiteConfig } from '@/lib/types';
+import { Highlighted } from './highlighted';
 
 // Cover of an institution's own home, from Configuración › Sitio web: its cover image (or its colors and logo until it
 // uploads one) with the same theme-colored wash as the platform's hero, so the text reads in both schemes.
@@ -41,7 +42,7 @@ export const InstitutionHero = ({ site }: { site: SiteConfig }): JSX.Element => 
             {hero?.badge || site.tagline}
           </p>
           <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 max-w-xl text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-brand">
-            {hero?.title || site.name}
+            <Highlighted text={hero?.title || site.name} />
           </h1>
           {(hero?.subtitle || site.description) && (
             <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium text-foreground/85 md:text-lg">

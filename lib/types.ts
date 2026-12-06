@@ -1,5 +1,4 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import type { SiteSectionsContent } from './site-sections';
 
 export interface SiteLink {
   label: string;
@@ -58,7 +57,46 @@ export interface SiteBrand {
   };
   // Blocks of the home page below the cover: the saved ones, or the suggested ones of the kind
   sections: SiteSectionsContent;
+  // Look chosen by the platform: style, order of the blocks and the variant of each one (defaults filled in)
+  design: SiteDesignChoice;
   // From the academic structure: active levels with their grades, and the forms of attention offered
   levels: Array<{ name: string; description: string; grades: string[] }>;
   attentionModes: string[];
+}
+
+// ---------- home page blocks of an institution's site (lib/site-sections.ts) ----------
+
+export type SiteSectionKey = 'benefits' | 'modalities' | 'structure' | 'enrollment' | 'faq' | 'cta';
+
+// One entry of a block; what key, title and text mean depends on the block (icon, form of attention, requirement…)
+export interface SiteSectionItem {
+  key: string;
+  title: string;
+  text: string;
+}
+
+export interface SiteSectionContent {
+  enabled: boolean;
+  // Small label above the title
+  kicker: string;
+  // Words between *asterisks* are highlighted with the brand gradient
+  title: string;
+  subtitle: string;
+  items: SiteSectionItem[];
+}
+
+export type SiteSectionsContent = Record<SiteSectionKey, SiteSectionContent>;
+
+export type AttentionMode = 'in_person' | 'blended' | 'distance';
+
+export type SiteStyle = 'modern' | 'institutional' | 'minimal';
+
+// Blocks whose order the design sets (the closing call to action always goes last)
+export type SiteOrderedKey = Exclude<SiteSectionKey, 'cta'>;
+
+// The design with every default filled in: what the home page renders
+export interface SiteDesignChoice {
+  style: SiteStyle;
+  order: SiteOrderedKey[];
+  variants: Record<SiteSectionKey, string>;
 }

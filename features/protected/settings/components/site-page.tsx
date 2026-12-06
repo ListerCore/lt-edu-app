@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { Eye, Image as ImageIcon, Layers, Palette, Phone, Sparkles, Type } from 'lucide';
+import { Eye, Image as ImageIcon, Layers, LayoutTemplate, Palette, Phone, Sparkles, Type } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -12,11 +12,12 @@ import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { cloudinarySized, isHexColor } from '@/lib/brand';
 import { useGetSite } from '../hooks/use-get-site';
 import { useSaveSite } from '../hooks/use-save-site';
+import { SiteDesignEditor } from './site-design-editor';
 import { SiteHeroField } from './site-hero-field';
 import { SiteSectionsEditor } from './site-sections-editor';
 import type { Site, SiteValues } from '../types';
 
-type TextKey = Exclude<keyof SiteValues, 'highlights' | 'sections'>;
+type TextKey = Exclude<keyof SiteValues, 'highlights' | 'sections' | 'design'>;
 interface TextField {
   key: TextKey;
   label: string;
@@ -69,8 +70,9 @@ const Section = ({ id, icon, title, description, children }: { id: string; icon:
   </section>
 );
 
-const SiteForm = ({ site, type, canEdit, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; onSaved: () => void }): JSX.Element => {
-  const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, onSaved });
+// canDesign (the platform superadmin) adds the logo, the colors and the design of the site; dirección never sees them
+const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; canDesign: boolean; onSaved: () => void }): JSX.Element => {
+  const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, canDesign, onSaved });
   const field = ({ key, label, placeholder, max, hint, wide, inputMode }: TextField): JSX.Element => (
     <div key={key} className={wide ? 'sm:col-span-2' : undefined}>
       <FormField id={`site-${key}`} label={label} hint={hint} error={errors[key]}>
@@ -104,40 +106,8 @@ const SiteForm = ({ site, type, canEdit, onSaved }: { site: Site; type: Institut
         </fieldset>
       </Section>
 
-      <Section id="site-images" icon={ImageIcon} title="Logo e imagen de portada" description="El logo se sube a Cloudinary (carpeta de la institución) y aquí se pega su URL de «Copy URL». La portada se sube aquí mismo y se guarda en el servidor de la plataforma.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {images.map(field)}
-        </fieldset>
-        <div className="mt-5 grid gap-4 sm:grid-cols-[8rem_1fr]">
-          <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface p-3">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- preview of an external URL being typed
-              <img src={cloudinarySized(logo, 256)} alt="Vista previa del logo" className="size-full object-contain" />
-            ) : (
-              <span className="text-center text-xs text-muted-foreground">Sin logo: se usa el de la plataforma</span>
-            )}
-          </div>
-          <SiteHeroField heroImage={site.heroImage} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
-        </div>
-      </Section>
-
-      <Section id="site-colors" icon={Palette} title="Colores" description="Toma los colores del logo. Del principal salen botones, enlaces y menú activo; el de acento acompaña degradados y resaltados. El tema oscuro se ajusta solo.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {colorField('primaryColor', 'Color principal', 'Vacío: se mantienen los colores de la plataforma.')}
-          {colorField('accentColor', 'Color de acento', 'Opcional: si lo dejas vacío se deriva del principal.')}
-        </fieldset>
-        {primary ? (
-          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface p-4" aria-label="Vista previa de los colores">
-            <span className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white" style={{ background: primary }}>
-              Ingresar a la plataforma
-            </span>
-            <span className="text-2xl font-semibold" style={{ backgroundImage: `linear-gradient(124deg, ${primary} 30%, ${accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-              {values.displayName || 'Nombre de la institución'}
-            </span>
-          </div>
-        ) : (
-          <></>
-        )}
+      <Section id="site-images" icon={ImageIcon} title="Imagen de portada" description="La foto grande del inicio. Se sube aquí mismo y se guarda en el servidor de la plataforma.">
+        <SiteHeroField heroImage={site.heroImage} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
       </Section>
 
       <Section id="site-contact" icon={Phone} title="Contacto" description="Aparece en la página de contacto, el pie de página, el botón de WhatsApp y los carnés.">
@@ -167,6 +137,51 @@ const SiteForm = ({ site, type, canEdit, onSaved }: { site: Site; type: Institut
       <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
         <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
       </Section>
+
+      {canDesign && (
+        <div className="space-y-8 border-t border-dashed border-border pt-8">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Diseño del sitio</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Solo la plataforma lo ve y lo cambia: logo, colores, estilo, orden y diseño de las secciones. Dirección edita el contenido de arriba.</p>
+          </div>
+      <Section id="site-logo" icon={ImageIcon} title="Logo" description="El logo se sube a Cloudinary (carpeta de la institución) y aquí se pega su URL de «Copy URL».">
+        <fieldset className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+          <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface p-3">
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- preview of an external URL being typed
+              <img src={cloudinarySized(logo, 256)} alt="Vista previa del logo" className="size-full object-contain" />
+            ) : (
+              <span className="text-center text-xs text-muted-foreground">Sin logo: se usa el de la plataforma</span>
+            )}
+          </div>
+          <div>{images.map(field)}</div>
+        </fieldset>
+      </Section>
+
+      <Section id="site-colors" icon={Palette} title="Colores" description="Toma los colores del logo. Del principal salen botones, enlaces y menú activo; el de acento acompaña degradados y resaltados. El tema oscuro se ajusta solo.">
+        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+          {colorField('primaryColor', 'Color principal', 'Vacío: se mantienen los colores de la plataforma.')}
+          {colorField('accentColor', 'Color de acento', 'Opcional: si lo dejas vacío se deriva del principal.')}
+        </fieldset>
+        {primary ? (
+          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface p-4" aria-label="Vista previa de los colores">
+            <span className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white" style={{ background: primary }}>
+              Ingresar a la plataforma
+            </span>
+            <span className="text-2xl font-semibold" style={{ backgroundImage: `linear-gradient(124deg, ${primary} 30%, ${accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+              {values.displayName || 'Nombre de la institución'}
+            </span>
+          </div>
+        ) : (
+          <></>
+        )}
+      </Section>
+
+          <Section id="site-design" icon={LayoutTemplate} title="Estilo y secciones" description="El estilo general del sitio, el orden de las secciones y el diseño de cada una. Los colores de la institución se aplican encima.">
+            <SiteDesignEditor design={values.design} type={type} error={errors['design.style'] ?? errors['design.variants']} onChange={(next): void => setField('design', next)} />
+          </Section>
+        </div>
+      )}
 
       {canEdit && (
         <div className="sticky bottom-4 flex justify-end">
@@ -207,6 +222,7 @@ export const SitePage = (): JSX.Element => {
             key={`${data.site.updatedAt}-${institutionType}`}
             site={data.site}
             type={institutionType}
+            canDesign={data.canDesign}
             canEdit={data.canEdit}
             // A full reload: the brand colors live in the root layout's <head>, which a soft refresh does not replace
             onSaved={(): void => window.location.reload()}

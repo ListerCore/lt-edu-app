@@ -251,7 +251,31 @@ export interface Site {
   updatedByName: string;
   updatedAt: string;
   /** Blocks of the home page below the cover. Always set when read; leaving it out on save keeps the stored ones */
-  sections?: SiteSections | undefined;
+  sections?:
+    | SiteSections
+    | undefined;
+  /**
+   * Look of the site. Always set when read. Only the platform superadmin changes it, together with logo_url,
+   * primary_color and accent_color: for anyone else the stored ones stay. Leaving it out on save keeps it
+   */
+  design?: SiteDesign | undefined;
+}
+
+export interface SiteDesign {
+  /** modern | institutional | minimal; empty is modern */
+  style: string;
+  /** Order of benefits, modalities, structure, enrollment and faq (cta always closes); missing blocks keep their place */
+  order: string[];
+  /**
+   * Layout of each block: benefits mosaic | grid · modalities cards | list · structure timeline | cards ·
+   * enrollment timeline | cards · faq split | simple · cta gradient | simple. Missing: the first one
+   */
+  variants: { [key: string]: string };
+}
+
+export interface SiteDesign_VariantsEntry {
+  key: string;
+  value: string;
 }
 
 export interface SiteHighlight {
@@ -295,9 +319,12 @@ export interface SiteSections {
 
 export interface SiteSection {
   enabled: boolean;
+  /** Words between *asterisks* are highlighted */
   title: string;
   subtitle: string;
   items: SiteSectionItem[];
+  /** Small label above the title */
+  kicker: string;
 }
 
 export interface SiteSectionItem {
@@ -320,6 +347,8 @@ export interface GetSiteRequest {
 export interface GetSiteResponse {
   site?: Site | undefined;
   canEdit: boolean;
+  /** Whether this person may change the logo, the colors and the design (the platform superadmin) */
+  canDesign: boolean;
 }
 
 export interface SaveSiteRequest {
@@ -2379,6 +2408,7 @@ function createBaseSite(): Site {
     updatedByName: "",
     updatedAt: "",
     sections: undefined,
+    design: undefined,
   };
 }
 
@@ -2452,6 +2482,9 @@ export const Site: MessageFns<Site> = {
     }
     if (message.sections !== undefined) {
       SiteSections.encode(message.sections, writer.uint32(186).fork()).join();
+    }
+    if (message.design !== undefined) {
+      SiteDesign.encode(message.design, writer.uint32(194).fork()).join();
     }
     return writer;
   },
@@ -2653,6 +2686,142 @@ export const Site: MessageFns<Site> = {
             message.sections = SiteSections.decode(reader, reader.uint32());
             continue;
           }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.design = SiteDesign.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteDesign(): SiteDesign {
+  return { style: "", order: [], variants: {} };
+}
+
+export const SiteDesign: MessageFns<SiteDesign> = {
+  encode(message: SiteDesign, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.style !== "") {
+      writer.uint32(10).string(message.style);
+    }
+    for (const v of message.order) {
+      writer.uint32(18).string(v!);
+    }
+    globalThis.Object.entries(message.variants).forEach(([key, value]: [string, string]) => {
+      SiteDesign_VariantsEntry.encode({ key: key as any, value }, writer.uint32(26).fork()).join();
+    });
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteDesign {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteDesign();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.style = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.order.push(reader.string());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            const entry3 = SiteDesign_VariantsEntry.decode(reader, reader.uint32());
+            if (entry3.value !== undefined) {
+              message.variants[entry3.key] = entry3.value;
+            }
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteDesign_VariantsEntry(): SiteDesign_VariantsEntry {
+  return { key: "", value: "" };
+}
+
+export const SiteDesign_VariantsEntry: MessageFns<SiteDesign_VariantsEntry> = {
+  encode(message: SiteDesign_VariantsEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.value !== "") {
+      writer.uint32(18).string(message.value);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteDesign_VariantsEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteDesign_VariantsEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.value = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2844,7 +3013,7 @@ export const SiteSections: MessageFns<SiteSections> = {
 };
 
 function createBaseSiteSection(): SiteSection {
-  return { enabled: false, title: "", subtitle: "", items: [] };
+  return { enabled: false, title: "", subtitle: "", items: [], kicker: "" };
 }
 
 export const SiteSection: MessageFns<SiteSection> = {
@@ -2860,6 +3029,9 @@ export const SiteSection: MessageFns<SiteSection> = {
     }
     for (const v of message.items) {
       SiteSectionItem.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.kicker !== "") {
+      writer.uint32(42).string(message.kicker);
     }
     return writer;
   },
@@ -2907,6 +3079,14 @@ export const SiteSection: MessageFns<SiteSection> = {
             }
 
             message.items.push(SiteSectionItem.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.kicker = reader.string();
             continue;
           }
         }
@@ -3105,7 +3285,7 @@ export const GetSiteRequest: MessageFns<GetSiteRequest> = {
 };
 
 function createBaseGetSiteResponse(): GetSiteResponse {
-  return { site: undefined, canEdit: false };
+  return { site: undefined, canEdit: false, canDesign: false };
 }
 
 export const GetSiteResponse: MessageFns<GetSiteResponse> = {
@@ -3115,6 +3295,9 @@ export const GetSiteResponse: MessageFns<GetSiteResponse> = {
     }
     if (message.canEdit !== false) {
       writer.uint32(16).bool(message.canEdit);
+    }
+    if (message.canDesign !== false) {
+      writer.uint32(24).bool(message.canDesign);
     }
     return writer;
   },
@@ -3146,6 +3329,14 @@ export const GetSiteResponse: MessageFns<GetSiteResponse> = {
             }
 
             message.canEdit = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.canDesign = reader.bool();
             continue;
           }
         }

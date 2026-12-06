@@ -4,9 +4,9 @@ import { publicSiteRpc } from './api/grpc/institution';
 import { siteHeroPath } from './brand';
 import { siteConfig } from './site';
 import { siteInstitution } from './site-institution';
-import { institutionTypeOf, resolveSiteSections, structureLabel, type SiteSectionsContent } from './site-sections';
+import { institutionTypeOf, resolveSiteDesign, resolveSiteSections, structureLabel } from './site-sections';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import type { SiteConfig } from './types';
+import type { SiteConfig, SiteDesignChoice, SiteOrderedKey, SiteSectionsContent } from './types';
 
 // Cache tag of the public site: Configuración › Sitio web refreshes it on save (updateTag)
 export const SITE_TAG = 'site';
@@ -22,16 +22,20 @@ const siteHost = (): string | null => {
   }
 };
 
-// Menu links to the blocks of an institution's home that are on and have something to show (ids of their sections)
-const institutionNavigation = (sections: SiteSectionsContent, type: InstitutionType, hasLevels: boolean, hasModes: boolean): SiteConfig['navigation'] =>
-  [
-    { show: sections.modalities.enabled && hasModes, label: 'Modalidades', href: '/#modalidades' },
-    { show: sections.structure.enabled && hasLevels, label: structureLabel[type].nav, href: '/#estructura' },
-    { show: sections.enrollment.enabled && sections.enrollment.items.length > 0, label: sections.enrollment.title || 'Matrícula', href: '/#matricula' },
-    { show: sections.faq.enabled && sections.faq.items.length > 0, label: 'Preguntas', href: '/#preguntas' },
-  ]
-    .filter(({ show }) => show)
-    .map(({ label, href }) => ({ label, href }));
+// Menu name of the enrollment block for each kind
+const enrollmentNav: Record<InstitutionType, string> = { EBR: 'Matrícula', EBA: 'Matrícula', EBE: 'Matrícula', CEPRE: 'Inscripción', IEST: 'Admisión' };
+
+// Menu links to the blocks of an institution's home that are on and have something to show, in the order the design
+// puts them (ids of their sections)
+const institutionNavigation = (sections: SiteSectionsContent, design: SiteDesignChoice, type: InstitutionType, hasLevels: boolean, hasModes: boolean): SiteConfig['navigation'] => {
+  const links: Partial<Record<SiteOrderedKey, { label: string; href: string }>> = {
+    modalities: sections.modalities.enabled && hasModes ? { label: 'Modalidades', href: '/#modalidades' } : undefined,
+    structure: sections.structure.enabled && hasLevels ? { label: structureLabel[type].nav, href: '/#estructura' } : undefined,
+    enrollment: sections.enrollment.enabled && sections.enrollment.items.length > 0 ? { label: enrollmentNav[type], href: '/#matricula' } : undefined,
+    faq: sections.faq.enabled && sections.faq.items.length > 0 ? { label: 'Preguntas', href: '/#preguntas' } : undefined,
+  };
+  return design.order.flatMap((key) => (links[key] ? [links[key]] : []));
+};
 
 // The site this deployment shows: the platform defaults (lib/site.ts) with the saved site of the institution it serves
 // (APP__SITE__INSTITUTION) on top. An institution that never saved its site, or an API that does not answer, leaves
@@ -55,6 +59,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
   if (!s?.updatedAt) return siteConfig;
   const institutionType = institutionTypeOf(result.data.institutionKind);
   const sections = resolveSiteSections(s.sections, institutionType);
+  const design = resolveSiteDesign(s.design);
   const levels = result.data.levels.map(({ name, description, grades }) => ({ name, description, grades }));
   const attentionModes = result.data.attentionModes;
   return {
@@ -62,7 +67,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
     institutionType,
     // The platform's home sections (#modules, #roles…) present ListerCore itself: an institution's menu links to the
     // blocks its own home shows, then to the pages it has
-    navigation: [...institutionNavigation(sections, institutionType, levels.length > 0, attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
+    navigation: [...institutionNavigation(sections, design, institutionType, levels.length > 0, attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
     domain: siteHost() ?? siteConfig.domain,
     name: pick(s.displayName, siteConfig.name),
     tagline: pick(s.tagline, siteConfig.tagline),
@@ -91,6 +96,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
       accentColor: s.accentColor,
       hero: { badge: s.heroBadge, title: s.heroTitle, subtitle: s.heroSubtitle, highlights: s.highlights.map(({ title, text }) => ({ title, text })) },
       sections,
+      design,
       levels,
       attentionModes,
     },

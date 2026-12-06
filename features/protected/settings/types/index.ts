@@ -1,6 +1,6 @@
 import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
-import type { SiteSectionsContent } from '@/lib/site-sections';
+import type { SiteDesignChoice, SiteSectionsContent } from '@/lib/types';
 
 export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
 
@@ -229,6 +229,8 @@ export interface UseSetModuleResult {
 export interface SiteData {
   site: Site;
   canEdit: boolean;
+  // The platform superadmin: logo, colors and the design of the site
+  canDesign: boolean;
 }
 
 // The form keeps three highlight slots; empty ones are dropped on save
@@ -254,4 +256,6 @@ export interface SiteValues {
   highlights: Array<{ title: string; text: string }>;
   // Blocks of the home page below the cover; they start from the suggested texts of the kind until saved
   sections: SiteSectionsContent;
+  // Style, order and variants; sent only by the platform superadmin (the API keeps them for anyone else)
+  design: SiteDesignChoice;
 }

@@ -3,7 +3,7 @@
 import { useAcademicForm } from '@/features/protected/academic/hooks/use-academic-form';
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import { resolveSiteSections, SITE_SECTION_KEYS } from '@/lib/site-sections';
+import { resolveSiteDesign, resolveSiteSections, SITE_SECTION_KEYS } from '@/lib/site-sections';
 import { saveSiteAction } from '../actions/save-site';
 import type { FormState, Site, SiteValues } from '../types';
 
@@ -33,6 +33,7 @@ const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
   heroSubtitle: s.heroSubtitle,
   highlights: Array.from({ length: SLOTS }, (_, i) => ({ title: s.highlights[i]?.title ?? '', text: s.highlights[i]?.text ?? '' })),
   sections: resolveSiteSections(s.sections, type),
+  design: resolveSiteDesign(s.design),
 });
 
 // The API checks all of this again; here it only saves a round trip for the common mistakes
@@ -52,12 +53,12 @@ const validate = (v: SiteValues): Record<string, string> => {
 };
 
 // Configuración › Sitio web form: the whole site is saved at once
-export const useSaveSite = ({ site, type, onSaved }: { site: Site; type: InstitutionType; onSaved: () => void }): FormState<SiteValues> => {
+export const useSaveSite = ({ site, type, canDesign, onSaved }: { site: Site; type: InstitutionType; canDesign: boolean; onSaved: () => void }): FormState<SiteValues> => {
   const slug = useInstitutionSlug();
   return useAcademicForm({
     initial: initialOf(site, type),
     validate,
-    save: (v: SiteValues) => saveSiteAction(slug, { ...v, primaryColor: v.primaryColor.trim().toLowerCase(), accentColor: v.accentColor.trim().toLowerCase() }),
+    save: (v: SiteValues) => saveSiteAction(slug, { ...v, primaryColor: v.primaryColor.trim().toLowerCase(), accentColor: v.accentColor.trim().toLowerCase() }, canDesign),
     onSaved: () => onSaved(),
     successTitle: 'Sitio web guardado',
   });
