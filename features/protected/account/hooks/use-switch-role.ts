@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { sileo } from 'sileo';
+import { reloadSessionWorkspace } from '@/features/protected/dashboard/hooks/use-session-workspace';
 import { setActiveRoleAction } from '../actions/account-actions';
 import type { UseSwitchRoleResult } from '../types';
 
@@ -19,6 +20,7 @@ export const useSwitchRole = (onSwitched: () => void): UseSwitchRoleResult => {
           return;
         }
         sileo.success({ title: 'Rol actualizado', description: 'Ahora trabajas con este rol.' });
+        reloadSessionWorkspace();
         onSwitched();
       });
     },

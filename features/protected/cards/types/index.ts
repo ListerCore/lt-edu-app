@@ -57,6 +57,8 @@ export interface CardholdersFilter extends Record<string, string> {
 
 export interface GetCardholdersParams {
   institutionType: InstitutionType;
+  // Institution the real rosters come from (useWorkspace().institutionSlug)
+  institutionSlug: string;
   group: CardholderGroup;
   search: string;
   page: number;
