@@ -256,6 +256,49 @@
   -webkit-text-fill-color: transparent;
 }
 
+/* Looks of an institution's home (Configuración › Sitio web › Diseño, set by the platform). The blocks read these
+   variables, so switching the style changes no markup: modern (rounded, brand gradients, soft shadows), institutional
+   (square corners, solid brand color, thin lines) and minimal (no fills nor shadows, lots of space) */
+[data-site-style] {
+  --site-radius: 1.25rem;
+  --site-radius-sm: 0.875rem;
+  --site-shadow: 0 18px 40px -28px rgb(15 23 42 / 0.45);
+  --site-card: var(--surface);
+  --site-card-border: var(--border);
+  --site-alt: color-mix(in oklab, var(--brand) 6%, var(--background));
+  --site-tile: var(--hero-name);
+  --site-tile-fg: #ffffff;
+  --site-feature: var(--hero-name);
+  --site-feature-fg: #ffffff;
+  --site-band: var(--hero-name);
+  --site-band-fg: #ffffff;
+  --site-gap: 1rem;
+}
+[data-site-style='institutional'] {
+  --site-radius: 0.25rem;
+  --site-radius-sm: 0.125rem;
+  --site-shadow: none;
+  --site-card: var(--background);
+  --site-alt: var(--surface);
+  --site-tile: var(--brand-solid);
+  --site-feature: var(--brand-solid);
+  --site-band: var(--brand-solid);
+}
+[data-site-style='minimal'] {
+  --site-radius: 0.75rem;
+  --site-radius-sm: 0.5rem;
+  --site-shadow: none;
+  --site-card: transparent;
+  --site-alt: var(--background);
+  --site-tile: var(--brand-soft);
+  --site-tile-fg: var(--brand);
+  --site-feature: var(--surface);
+  --site-feature-fg: var(--foreground);
+  --site-band: var(--surface);
+  --site-band-fg: var(--foreground);
+  --site-gap: 1.5rem;
+}
+
 /* Blurred two-tone glow placed behind the hero preview */
 .hero-glow {
   position: absolute;

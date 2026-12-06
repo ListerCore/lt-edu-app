@@ -9,5 +9,5 @@ export const getSiteAction = async (slug: string): Promise<AcademicResult<SiteDa
   runRpc(
     slug,
     (token) => institutionRpc.site({ institutionSlug: slug }, { token }),
-    (d) => (d.site ? { site: d.site, canEdit: d.canEdit } : undefined),
+    (d) => (d.site ? { site: d.site, canEdit: d.canEdit, canDesign: d.canDesign } : undefined),
   );
