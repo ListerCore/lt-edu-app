@@ -1,5 +1,6 @@
 import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
+import type { SiteSectionsContent } from '@/lib/site-sections';
 
 export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
 
@@ -251,4 +252,6 @@ export interface SiteValues {
   heroTitle: string;
   heroSubtitle: string;
   highlights: Array<{ title: string; text: string }>;
+  // Blocks of the home page below the cover; they start from the suggested texts of the kind until saved
+  sections: SiteSectionsContent;
 }

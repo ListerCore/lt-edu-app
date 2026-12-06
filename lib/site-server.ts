@@ -4,6 +4,8 @@ import { publicSiteRpc } from './api/grpc/institution';
 import { siteHeroPath } from './brand';
 import { siteConfig } from './site';
 import { siteInstitution } from './site-institution';
+import { institutionTypeOf, resolveSiteSections, structureLabel, type SiteSectionsContent } from './site-sections';
+import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SiteConfig } from './types';
 
 // Cache tag of the public site: Configuración › Sitio web refreshes it on save (updateTag)
@@ -19,6 +21,17 @@ const siteHost = (): string | null => {
     return null;
   }
 };
+
+// Menu links to the blocks of an institution's home that are on and have something to show (ids of their sections)
+const institutionNavigation = (sections: SiteSectionsContent, type: InstitutionType, hasLevels: boolean, hasModes: boolean): SiteConfig['navigation'] =>
+  [
+    { show: sections.modalities.enabled && hasModes, label: 'Modalidades', href: '/#modalidades' },
+    { show: sections.structure.enabled && hasLevels, label: structureLabel[type].nav, href: '/#estructura' },
+    { show: sections.enrollment.enabled && sections.enrollment.items.length > 0, label: sections.enrollment.title || 'Matrícula', href: '/#matricula' },
+    { show: sections.faq.enabled && sections.faq.items.length > 0, label: 'Preguntas', href: '/#preguntas' },
+  ]
+    .filter(({ show }) => show)
+    .map(({ label, href }) => ({ label, href }));
 
 // The site this deployment shows: the platform defaults (lib/site.ts) with the saved site of the institution it serves
 // (APP__SITE__INSTITUTION) on top. An institution that never saved its site, or an API that does not answer, leaves
@@ -40,11 +53,16 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
   const s = result.data.site;
   // updatedAt is empty until dirección saves the site: nothing to apply
   if (!s?.updatedAt) return siteConfig;
+  const institutionType = institutionTypeOf(result.data.institutionKind);
+  const sections = resolveSiteSections(s.sections, institutionType);
+  const levels = result.data.levels.map(({ name, description, grades }) => ({ name, description, grades }));
+  const attentionModes = result.data.attentionModes;
   return {
     ...siteConfig,
-    // The platform's home sections (#modules, #roles…) present ListerCore itself: an institution's home has the cover
-    // and its contact band only, so its menu links to the pages it does have
-    navigation: siteConfig.navigation.filter(({ href }) => !href.includes('#')),
+    institutionType,
+    // The platform's home sections (#modules, #roles…) present ListerCore itself: an institution's menu links to the
+    // blocks its own home shows, then to the pages it has
+    navigation: [...institutionNavigation(sections, institutionType, levels.length > 0, attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
     domain: siteHost() ?? siteConfig.domain,
     name: pick(s.displayName, siteConfig.name),
     tagline: pick(s.tagline, siteConfig.tagline),
@@ -72,6 +90,9 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
       primaryColor: s.primaryColor,
       accentColor: s.accentColor,
       hero: { badge: s.heroBadge, title: s.heroTitle, subtitle: s.heroSubtitle, highlights: s.highlights.map(({ title, text }) => ({ title, text })) },
+      sections,
+      levels,
+      attentionModes,
     },
   };
 };

@@ -11,7 +11,7 @@ import type { AcademicResult, Site, SiteValues } from '../types';
 export const saveSiteAction = async (slug: string, v: SiteValues): Promise<AcademicResult<Site>> => {
   const result = await runRpc(
     slug,
-    (token) => institutionRpc.saveSite({ institutionSlug: slug, site: { ...v, highlights: v.highlights.filter((h) => h.title.trim() || h.text.trim()), heroImage: '', updatedByName: '', updatedAt: '' } }, { token }),
+    (token) => institutionRpc.saveSite({ institutionSlug: slug, site: { ...v, highlights: v.highlights.filter((h) => h.title.trim() || h.text.trim()), sections: { ...v.sections, saved: true }, heroImage: '', updatedByName: '', updatedAt: '' } }, { token }),
     (d) => d.site,
     'Sitio web guardado.',
   );

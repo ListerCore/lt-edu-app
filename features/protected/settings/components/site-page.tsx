@@ -1,19 +1,22 @@
 'use client';
 
 import type { JSX } from 'react';
-import { Eye, Image as ImageIcon, Palette, Phone, Sparkles, Type } from 'lucide';
+import { Eye, Image as ImageIcon, Layers, Palette, Phone, Sparkles, Type } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { AcademicPage, LoadError, PageSkeleton, controlClassName } from '@/features/protected/academic/components/academic-ui';
+import { useWorkspace } from '@/features/protected/dashboard/hooks/use-workspace';
+import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { cloudinarySized, isHexColor } from '@/lib/brand';
 import { useGetSite } from '../hooks/use-get-site';
 import { useSaveSite } from '../hooks/use-save-site';
 import { SiteHeroField } from './site-hero-field';
+import { SiteSectionsEditor } from './site-sections-editor';
 import type { Site, SiteValues } from '../types';
 
-type TextKey = Exclude<keyof SiteValues, 'highlights'>;
+type TextKey = Exclude<keyof SiteValues, 'highlights' | 'sections'>;
 interface TextField {
   key: TextKey;
   label: string;
@@ -66,8 +69,8 @@ const Section = ({ id, icon, title, description, children }: { id: string; icon:
   </section>
 );
 
-const SiteForm = ({ site, canEdit, onSaved }: { site: Site; canEdit: boolean; onSaved: () => void }): JSX.Element => {
-  const { values, errors, isPending, setField, submit } = useSaveSite({ site, onSaved });
+const SiteForm = ({ site, type, canEdit, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; onSaved: () => void }): JSX.Element => {
+  const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, onSaved });
   const field = ({ key, label, placeholder, max, hint, wide, inputMode }: TextField): JSX.Element => (
     <div key={key} className={wide ? 'sm:col-span-2' : undefined}>
       <FormField id={`site-${key}`} label={label} hint={hint} error={errors[key]}>
@@ -161,6 +164,10 @@ const SiteForm = ({ site, canEdit, onSaved }: { site: Site; canEdit: boolean; on
         </fieldset>
       </Section>
 
+      <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
+        <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+      </Section>
+
       {canEdit && (
         <div className="sticky bottom-4 flex justify-end">
           <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
@@ -178,6 +185,8 @@ const HTTPS_URL = /^https:\/\/[^\s<>"]+$/;
 // refreshes the cached site and the page around it, so the panel takes the new brand at once
 export const SitePage = (): JSX.Element => {
   const page = useGetSite();
+  // The suggested texts depend on the kind; the form starts again once the session tells it
+  const { institutionType } = useWorkspace();
   const data = page.data;
   return (
     <AcademicPage context={null} titleId="site-title" title="Sitio web y marca" description="El nombre, logo, colores y datos de contacto que ven estudiantes, familias y visitantes. Mientras no guardes nada, el sitio usa la marca de la plataforma.">
@@ -195,8 +204,9 @@ export const SitePage = (): JSX.Element => {
           )}
           {data.site.updatedByName && <p className="text-xs text-muted-foreground">Última edición: {data.site.updatedByName}</p>}
           <SiteForm
-            key={data.site.updatedAt}
+            key={`${data.site.updatedAt}-${institutionType}`}
             site={data.site}
+            type={institutionType}
             canEdit={data.canEdit}
             // A full reload: the brand colors live in the root layout's <head>, which a soft refresh does not replace
             onSaved={(): void => window.location.reload()}

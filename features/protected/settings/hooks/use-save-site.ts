@@ -2,6 +2,8 @@
 
 import { useAcademicForm } from '@/features/protected/academic/hooks/use-academic-form';
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
+import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { resolveSiteSections, SITE_SECTION_KEYS } from '@/lib/site-sections';
 import { saveSiteAction } from '../actions/save-site';
 import type { FormState, Site, SiteValues } from '../types';
 
@@ -10,7 +12,7 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SLOTS = 3;
 
-const initialOf = (s: Site): SiteValues => ({
+const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
   displayName: s.displayName,
   tagline: s.tagline,
   description: s.description,
@@ -30,6 +32,7 @@ const initialOf = (s: Site): SiteValues => ({
   heroTitle: s.heroTitle,
   heroSubtitle: s.heroSubtitle,
   highlights: Array.from({ length: SLOTS }, (_, i) => ({ title: s.highlights[i]?.title ?? '', text: s.highlights[i]?.text ?? '' })),
+  sections: resolveSiteSections(s.sections, type),
 });
 
 // The API checks all of this again; here it only saves a round trip for the common mistakes
@@ -40,14 +43,19 @@ const validate = (v: SiteValues): Record<string, string> => {
   for (const key of ['emailInfo', 'emailSupport', 'emailPrivacy'] as const) if (v[key].trim() && !EMAIL.test(v[key].trim())) errors[key] = 'Correo no válido.';
   if (!/^(\d{8,15})?$/.test(v.whatsappNumber.replace(/[\s+-]/g, ''))) errors.whatsappNumber = 'Solo números, con el código de país (51 y 9 dígitos).';
   if (v.highlights.some((h) => h.text.trim() && !h.title.trim())) errors.highlights = 'Cada destacado necesita un título.';
+  for (const key of SITE_SECTION_KEYS) {
+    const items = v.sections[key].items.filter((it) => it.title.trim() || it.text.trim());
+    if (key === 'faq' && items.some((it) => !it.title.trim() || !it.text.trim())) errors['sections.faq'] = 'Cada pregunta necesita su respuesta.';
+    if ((key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
+  }
   return errors;
 };
 
 // Configuración › Sitio web form: the whole site is saved at once
-export const useSaveSite = ({ site, onSaved }: { site: Site; onSaved: () => void }): FormState<SiteValues> => {
+export const useSaveSite = ({ site, type, onSaved }: { site: Site; type: InstitutionType; onSaved: () => void }): FormState<SiteValues> => {
   const slug = useInstitutionSlug();
   return useAcademicForm({
-    initial: initialOf(site),
+    initial: initialOf(site, type),
     validate,
     save: (v: SiteValues) => saveSiteAction(slug, { ...v, primaryColor: v.primaryColor.trim().toLowerCase(), accentColor: v.accentColor.trim().toLowerCase() }),
     onSaved: () => onSaved(),

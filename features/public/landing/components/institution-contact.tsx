@@ -4,19 +4,26 @@ import { LogIn, MessageCircle, Send } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import type { SiteConfig } from '@/lib/types';
 
-// Closing band of an institution's home: ask for information (form or WhatsApp) or go straight to the platform
-export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element => {
+// Closing band of an institution's home (its "Llamado final" block): ask for information (form or WhatsApp) or go
+// straight to the platform. Turned off, the home ends with the block before it
+export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element | null => {
+  const cta = site.brand?.sections.cta;
+  if (cta && !cta.enabled) return null;
   const whatsapp = site.whatsapp.number ? `https://wa.me/${site.whatsapp.number}?text=${encodeURIComponent(site.whatsapp.message)}` : '';
   return (
     <section aria-labelledby="landing-contact-title" className="bg-brand-solid text-white">
       <div data-reveal="scale" className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-16 md:flex-row md:items-center md:justify-between md:px-8 md:py-20">
         <div className="max-w-xl">
           <h2 id="landing-contact-title" className="text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
-            ¿Quieres estudiar con nosotros?
+            {cta?.title || '¿Quieres estudiar con nosotros?'}
           </h2>
           <p className="mt-4 text-white/85">
-            Escríbenos y te contamos cómo matricularte en {site.name}
-            {site.office.city ? `, ${site.office.city}` : ''}.
+            {cta?.subtitle || (
+              <>
+                Escríbenos y te contamos cómo matricularte en {site.name}
+                {site.office.city ? `, ${site.office.city}` : ''}.
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">

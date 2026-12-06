@@ -250,11 +250,67 @@ export interface Site {
   /** Read-only; updated_at empty while the institution has not saved its site */
   updatedByName: string;
   updatedAt: string;
+  /** Blocks of the home page below the cover. Always set when read; leaving it out on save keeps the stored ones */
+  sections?: SiteSections | undefined;
 }
 
 export interface SiteHighlight {
   title: string;
   text: string;
+}
+
+/** Blocks of the home page below the cover, in the order the page shows them */
+export interface SiteSections {
+  /** Read-only: false while the institution never saved them (the site then shows the suggested texts of its kind) */
+  saved: boolean;
+  /**
+   * Cards with an icon (key: award | clock | smartphone | video | users | book | shield | graduation | map | heart |
+   * star | calendar), a title and a text; up to six
+   */
+  benefits?:
+    | SiteSection
+    | undefined;
+  /**
+   * Forms of attention the institution offers, from its academic profile; items (key: in_person | blended |
+   * distance) describe each one
+   */
+  modalities?:
+    | SiteSection
+    | undefined;
+  /** Levels and grades, from the academic structure; no items */
+  structure?:
+    | SiteSection
+    | undefined;
+  /** Requirements (key: requirement, title) and steps (key: step, title and text; up to six); up to sixteen items */
+  enrollment?:
+    | SiteSection
+    | undefined;
+  /** Questions (title) and answers (text); up to twelve */
+  faq?:
+    | SiteSection
+    | undefined;
+  /** Closing call to action; no items */
+  cta?: SiteSection | undefined;
+}
+
+export interface SiteSection {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  items: SiteSectionItem[];
+}
+
+export interface SiteSectionItem {
+  key: string;
+  title: string;
+  text: string;
+}
+
+/** A level of the structure as the home page lists it (EBA cycle, EBR level, CEPRE area, IEST program) */
+export interface PublicLevel {
+  name: string;
+  description: string;
+  grades: string[];
 }
 
 export interface GetSiteRequest {
@@ -286,6 +342,10 @@ export interface GetPublicSiteResponse {
   /** The institution's registered name and kind (ebr | eba | ebe | cepre | institute) */
   institutionName: string;
   institutionKind: string;
+  /** Active levels in order, with their grades */
+  levels: PublicLevel[];
+  /** Forms of attention offered (in_person | blended | distance); empty while the academic profile was never opened */
+  attentionModes: string[];
 }
 
 function createBaseAuthorization(): Authorization {
@@ -2318,6 +2378,7 @@ function createBaseSite(): Site {
     highlights: [],
     updatedByName: "",
     updatedAt: "",
+    sections: undefined,
   };
 }
 
@@ -2388,6 +2449,9 @@ export const Site: MessageFns<Site> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(178).string(message.updatedAt);
+    }
+    if (message.sections !== undefined) {
+      SiteSections.encode(message.sections, writer.uint32(186).fork()).join();
     }
     return writer;
   },
@@ -2581,6 +2645,14 @@ export const Site: MessageFns<Site> = {
             message.updatedAt = reader.string();
             continue;
           }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.sections = SiteSections.decode(reader, reader.uint32());
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2636,6 +2708,341 @@ export const SiteHighlight: MessageFns<SiteHighlight> = {
             }
 
             message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSections(): SiteSections {
+  return {
+    saved: false,
+    benefits: undefined,
+    modalities: undefined,
+    structure: undefined,
+    enrollment: undefined,
+    faq: undefined,
+    cta: undefined,
+  };
+}
+
+export const SiteSections: MessageFns<SiteSections> = {
+  encode(message: SiteSections, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.saved !== false) {
+      writer.uint32(8).bool(message.saved);
+    }
+    if (message.benefits !== undefined) {
+      SiteSection.encode(message.benefits, writer.uint32(18).fork()).join();
+    }
+    if (message.modalities !== undefined) {
+      SiteSection.encode(message.modalities, writer.uint32(26).fork()).join();
+    }
+    if (message.structure !== undefined) {
+      SiteSection.encode(message.structure, writer.uint32(34).fork()).join();
+    }
+    if (message.enrollment !== undefined) {
+      SiteSection.encode(message.enrollment, writer.uint32(42).fork()).join();
+    }
+    if (message.faq !== undefined) {
+      SiteSection.encode(message.faq, writer.uint32(50).fork()).join();
+    }
+    if (message.cta !== undefined) {
+      SiteSection.encode(message.cta, writer.uint32(58).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSections {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSections();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.saved = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.benefits = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.modalities = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.structure = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.enrollment = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.faq = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.cta = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSection(): SiteSection {
+  return { enabled: false, title: "", subtitle: "", items: [] };
+}
+
+export const SiteSection: MessageFns<SiteSection> = {
+  encode(message: SiteSection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.subtitle !== "") {
+      writer.uint32(26).string(message.subtitle);
+    }
+    for (const v of message.items) {
+      SiteSectionItem.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.subtitle = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.items.push(SiteSectionItem.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSectionItem(): SiteSectionItem {
+  return { key: "", title: "", text: "" };
+}
+
+export const SiteSectionItem: MessageFns<SiteSectionItem> = {
+  encode(message: SiteSectionItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSectionItem {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSectionItem();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBasePublicLevel(): PublicLevel {
+  return { name: "", description: "", grades: [] };
+}
+
+export const PublicLevel: MessageFns<PublicLevel> = {
+  encode(message: PublicLevel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
+    }
+    if (message.description !== "") {
+      writer.uint32(18).string(message.description);
+    }
+    for (const v of message.grades) {
+      writer.uint32(26).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): PublicLevel {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBasePublicLevel();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.grades.push(reader.string());
             continue;
           }
         }
@@ -2904,7 +3311,7 @@ export const GetPublicSiteRequest: MessageFns<GetPublicSiteRequest> = {
 };
 
 function createBaseGetPublicSiteResponse(): GetPublicSiteResponse {
-  return { site: undefined, institutionName: "", institutionKind: "" };
+  return { site: undefined, institutionName: "", institutionKind: "", levels: [], attentionModes: [] };
 }
 
 export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
@@ -2917,6 +3324,12 @@ export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
     }
     if (message.institutionKind !== "") {
       writer.uint32(26).string(message.institutionKind);
+    }
+    for (const v of message.levels) {
+      PublicLevel.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.attentionModes) {
+      writer.uint32(42).string(v!);
     }
     return writer;
   },
@@ -2956,6 +3369,22 @@ export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
             }
 
             message.institutionKind = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levels.push(PublicLevel.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.attentionModes.push(reader.string());
             continue;
           }
         }

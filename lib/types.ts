@@ -1,4 +1,5 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import type { SiteSectionsContent } from './site-sections';
 
 export interface SiteLink {
   label: string;
@@ -55,4 +56,9 @@ export interface SiteBrand {
     subtitle: string;
     highlights: Array<{ title: string; text: string }>;
   };
+  // Blocks of the home page below the cover: the saved ones, or the suggested ones of the kind
+  sections: SiteSectionsContent;
+  // From the academic structure: active levels with their grades, and the forms of attention offered
+  levels: Array<{ name: string; description: string; grades: string[] }>;
+  attentionModes: string[];
 }
