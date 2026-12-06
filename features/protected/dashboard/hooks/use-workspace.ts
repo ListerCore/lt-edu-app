@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
+import { demoInstitutionSlugs } from '@/features/protected/academic/data/academic-data';
 import { canAccess, canSeeTab, demoAvatarUrls, demoInstitutionNames, demoUserNames, institutionRoles, institutionTypeLabels, roleLabel } from '../data/permissions';
 import type { InstitutionType, ModuleKey, PermissionAction, Role, UseWorkspaceResult, Workspace } from '../types';
 import type { TabPage } from '../data/permissions';
 import { useInstitutionManagement } from './use-institution-management';
+import { useSessionWorkspace } from './use-session-workspace';
 
 const STORAGE_KEY = 'lt-edu-workspace';
 const DEFAULT_WORKSPACE: Workspace = { institutionType: 'EBR', role: 'director' };
@@ -18,7 +20,7 @@ const isWorkspace = (value: unknown): value is Workspace => {
   return Boolean(candidate?.institutionType && candidate.role && candidate.institutionType in institutionRoles && institutionRoles[candidate.institutionType].includes(candidate.role));
 };
 
-// Simulated session in localStorage; a module-level cache keeps the snapshot stable between renders
+// The superadmin's preview choice in localStorage; a module-level cache keeps the snapshot stable between renders
 const read = (): Workspace => {
   if (cached) return cached;
   try {
@@ -45,39 +47,58 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-// Current institution type + role (simulated until lt-edu-api provides the session), the institution's management
-// type (from lt-edu-api) and the permission check, which hides modules the management type does not have
+// A role of the type, or the type's first one
+const roleIn = (type: InstitutionType, role: Role): Role => (institutionRoles[type].includes(role) ? role : institutionRoles[type][0]);
+
+// Institution type + role the panel shows, the institution it works on, its management type (from lt-edu-api) and
+// the permission check, which hides modules the management type does not have.
+// An institution role sees its own institution and role (the real session); the platform superadmin previews any
+// role: over the deployment's institution in a client deployment, over the five demo institutions in the demo
 export const useWorkspace = (): UseWorkspaceResult => {
-  const workspace = useSyncExternalStore(subscribe, read, () => DEFAULT_WORKSPACE);
-  const { management, disabledModules, isPublic, reload: reloadManagement } = useInstitutionManagement(workspace.institutionType);
+  const stored = useSyncExternalStore(subscribe, read, () => DEFAULT_WORKSPACE);
+  const { loaded, session } = useSessionWorkspace();
+
+  const pinned = session?.scope === 'institution' ? session : null;
+  const site = session?.scope === 'platform' ? session.institution : null;
+  const institutionType = pinned?.institution.type ?? site?.type ?? stored.institutionType;
+  const role = pinned ? pinned.role : roleIn(institutionType, stored.role);
+  const institutionSlug = pinned?.institution.slug ?? site?.slug ?? demoInstitutionSlugs[institutionType];
+  // The demo shows its sample people; a real deployment, the person signed in
+  const real = Boolean(pinned ?? site);
+
+  const { management, disabledModules, isPublic, reload: reloadManagement } = useInstitutionManagement(institutionType, institutionSlug);
 
   // Changing the type keeps the role when that type has it; otherwise falls back to the type's first role
-  const setInstitutionType = useCallback((institutionType: InstitutionType): void => {
-    const roles = institutionRoles[institutionType];
-    const { role } = read();
-    write({ institutionType, role: roles.includes(role) ? role : roles[0] });
+  const setInstitutionType = useCallback((type: InstitutionType): void => {
+    write({ institutionType: type, role: roleIn(type, read().role) });
   }, []);
 
-  const setRole = useCallback((role: Role): void => {
-    const current = read();
-    if (institutionRoles[current.institutionType].includes(role)) write({ ...current, role });
-  }, []);
+  const setRole = useCallback(
+    (next: Role): void => {
+      if (institutionRoles[institutionType].includes(next)) write({ institutionType, role: next });
+    },
+    [institutionType],
+  );
 
-  const can = useCallback((module: ModuleKey, action: PermissionAction = 'view'): boolean => canAccess(workspace.institutionType, workspace.role, module, action, management, disabledModules), [workspace, management, disabledModules]);
+  const can = useCallback((module: ModuleKey, action: PermissionAction = 'view'): boolean => canAccess(institutionType, role, module, action, management, disabledModules), [institutionType, role, management, disabledModules]);
 
-  const canTab = useCallback((page: TabPage, tab: string): boolean => canSeeTab(workspace.role, page, tab), [workspace]);
+  const canTab = useCallback((page: TabPage, tab: string): boolean => canSeeTab(role, page, tab), [role]);
 
   return {
-    ...workspace,
+    institutionType,
+    role,
+    institutionSlug,
+    canChooseType: loaded && session?.scope !== 'institution' && !site,
+    canChooseRole: loaded && session?.scope !== 'institution',
     management,
     isPublic,
     reloadManagement,
-    institutionName: demoInstitutionNames[workspace.institutionType],
-    institutionTypeLabel: institutionTypeLabels[workspace.institutionType],
-    userName: demoUserNames[workspace.role],
-    avatarUrl: demoAvatarUrls[workspace.role] ?? null,
-    roleLabel: roleLabel(workspace.role, workspace.institutionType),
-    availableRoles: institutionRoles[workspace.institutionType],
+    institutionName: pinned?.institution.name ?? site?.name ?? demoInstitutionNames[institutionType],
+    institutionTypeLabel: institutionTypeLabels[institutionType],
+    userName: real && session ? session.userName : demoUserNames[role],
+    avatarUrl: real && session ? session.avatarUrl : (demoAvatarUrls[role] ?? null),
+    roleLabel: roleLabel(role, institutionType),
+    availableRoles: institutionRoles[institutionType],
     setInstitutionType,
     setRole,
     can,

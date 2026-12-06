@@ -132,7 +132,24 @@ export interface UseInstitutionManagementResult {
   reload: () => void;
 }
 
+// The institution a session works on
+export interface SessionInstitution {
+  slug: string;
+  name: string;
+  type: InstitutionType;
+}
+
+// Who works in the panel, from the real session: an institution role is pinned to its institution and role; the
+// platform superadmin previews roles, over the deployment's institution (null in the demo: the five demo ones)
+export type SessionWorkspace = { scope: 'institution'; institution: SessionInstitution; role: Role; userName: string; avatarUrl: string | null } | { scope: 'platform'; institution: SessionInstitution | null; userName: string; avatarUrl: string | null };
+
 export interface UseWorkspaceResult extends Workspace, WorkspaceProfile {
+  // Institution the panel's calls work on
+  institutionSlug: string;
+  // Header selectors: the demo superadmin picks type and role, a client deployment's superadmin only the role,
+  // an institution role neither. Both false until the session is read
+  canChooseType: boolean;
+  canChooseRole: boolean;
   management: Management;
   isPublic: boolean;
   reloadManagement: () => void;

@@ -1,7 +1,6 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { demoInstitutionSlugs } from '@/features/protected/academic/data/academic-data';
 import type { InstitutionType, Role } from '@/features/protected/dashboard/types';
 import { placeLine } from '@/features/protected/people/data/people-data';
 import { peopleRpc } from '@/lib/api/grpc/people';
@@ -28,10 +27,10 @@ const withQr = async (slug: string, kind: 'student' | 'staff', token: string, da
 };
 
 // Students come from lt-edu-api (people.students with their enrollment in the running period and main guardian)
-const realStudents = async ({ institutionType, search, page, pageSize }: GetCardholdersParams): Promise<CardActionResult<CardholdersResponse>> => {
+const realStudents = async ({ institutionSlug, search, page, pageSize }: GetCardholdersParams): Promise<CardActionResult<CardholdersResponse>> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return { ok: false, message: 'Tu sesión venció. Ingresa de nuevo.' };
-  const slug = demoInstitutionSlugs[institutionType];
+  const slug = institutionSlug;
   const query = search.trim().slice(0, 80);
   const context = await peopleRpc.context({ institutionSlug: slug }, { token });
   if (!context.ok) return { ok: false, message: context.error.message };
@@ -57,12 +56,12 @@ const realStudents = async ({ institutionType, search, page, pageSize }: GetCard
 };
 
 // Staff come from lt-edu-api too (people.staff), with their job as the card detail
-const realStaff = async ({ institutionType, search, page, pageSize }: GetCardholdersParams): Promise<CardActionResult<CardholdersResponse>> => {
+const realStaff = async ({ institutionSlug, search, page, pageSize }: GetCardholdersParams): Promise<CardActionResult<CardholdersResponse>> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return { ok: false, message: 'Tu sesión venció. Ingresa de nuevo.' };
   const query = search.trim().slice(0, 80);
   const current = Math.max(1, page);
-  const result = await staffRpc.list({ institutionSlug: demoInstitutionSlugs[institutionType], query, status: 'active', teachersOnly: false, limit: pageSize, offset: (current - 1) * pageSize }, { token });
+  const result = await staffRpc.list({ institutionSlug, query, status: 'active', teachersOnly: false, limit: pageSize, offset: (current - 1) * pageSize }, { token });
   if (!result.ok) return { ok: false, message: result.error.message };
   const data: Cardholder[] = result.data.staff.map((s) => ({
     id: s.id,
@@ -77,7 +76,7 @@ const realStaff = async ({ institutionType, search, page, pageSize }: GetCardhol
   }));
   const totalPages = Math.max(1, Math.ceil(result.data.total / pageSize));
   const pagination: Pagination = { has_prev_page: current > 1, has_next_page: current < totalPages, page_size: pageSize, current_page: current, total_items: result.data.total, total_pages: totalPages };
-  return { ok: true, message: 'ok', data: { data: await withQr(demoInstitutionSlugs[institutionType], 'staff', token, data), meta: { search_query: query, filter: { group: 'staff' }, pagination } } };
+  return { ok: true, message: 'ok', data: { data: await withQr(institutionSlug, 'staff', token, data), meta: { search_query: query, filter: { group: 'staff' }, pagination } } };
 };
 
 // GET /cardholders?group=&search=&page=&page_size= : one page plus meta { search_query, filter, pagination }

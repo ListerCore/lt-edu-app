@@ -26,7 +26,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 // Cards module: managers page through the roster, pick people and batch-print; everyone else gets their own card
 export const CardsPage = (): JSX.Element => {
   const siteConfig = useSite();
-  const { institutionType, institutionName, role, can } = useWorkspace();
+  const { institutionType, institutionSlug, institutionName, role, can } = useWorkspace();
   const canManage = can('cards', 'create');
   const issuer: CardIssuer = { institutionName, institutionType, validity: VALIDITY, address: siteConfig.office.address, phone: siteConfig.phone, website: siteConfig.domain, signatory: 'Dirección' };
 
@@ -49,7 +49,7 @@ export const CardsPage = (): JSX.Element => {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const { cardholders, meta, isLoading, isFetching } = useGetCardholders({ institutionType, group, search, page, pageSize });
+  const { cardholders, meta, isLoading, isFetching } = useGetCardholders({ institutionType, institutionSlug, group, search, page, pageSize });
   const own = useGetOwnCardholder(institutionType, role, !canManage);
   const photos = useCardholderPhotos();
   const { setPhoto, error: photoError, isPending: isPhotoPending } = useUpdateCardholderPhoto();

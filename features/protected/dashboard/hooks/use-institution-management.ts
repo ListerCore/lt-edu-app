@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { demoInstitutionSlugs } from '@/features/protected/academic/data/academic-data';
 import { useLiveRefresh, type LiveEvent } from '@/hooks/use-live';
 import { getInstitutionManagementAction } from '../actions/get-institution-management';
 import { demoManagement } from '../data/permissions';
@@ -35,8 +34,7 @@ const load = (slug: string): void => {
 const isSettingsChange = (event: LiveEvent): boolean => (event.type === 'academic.changed' && event.data.area === 'settings') || (event.type === 'institution.changed' && event.data.area === 'modules');
 
 // Management type of the workspace institution: the API's answer, or the demo default of the type before it arrives
-export const useInstitutionManagement = (institutionType: InstitutionType): UseInstitutionManagementResult => {
-  const slug = demoInstitutionSlugs[institutionType];
+export const useInstitutionManagement = (institutionType: InstitutionType, slug: string): UseInstitutionManagementResult => {
   const answer = useSyncExternalStore(
     subscribe,
     () => known.get(slug) ?? null,
