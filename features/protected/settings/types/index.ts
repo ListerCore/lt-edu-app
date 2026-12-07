@@ -250,6 +250,11 @@ export interface SiteValues {
   address: string;
   city: string;
   mapsUrl: string;
+  // Social profiles; an empty one shows no button
+  facebookUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  tiktokUrl: string;
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;

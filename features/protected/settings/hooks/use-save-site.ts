@@ -4,6 +4,7 @@ import { useAcademicForm } from '@/features/protected/academic/hooks/use-academi
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { resolveSiteDesign, resolveSiteSections, SITE_SECTION_KEYS } from '@/lib/site-sections';
+import { isSocialUrl, SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { saveSiteAction } from '../actions/save-site';
 import type { FormState, Site, SiteValues } from '../types';
 
@@ -28,6 +29,10 @@ const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
   address: s.address,
   city: s.city,
   mapsUrl: s.mapsUrl,
+  facebookUrl: s.facebookUrl,
+  instagramUrl: s.instagramUrl,
+  youtubeUrl: s.youtubeUrl,
+  tiktokUrl: s.tiktokUrl,
   heroBadge: s.heroBadge,
   heroTitle: s.heroTitle,
   heroSubtitle: s.heroSubtitle,
@@ -40,6 +45,7 @@ const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
 const validate = (v: SiteValues): Record<string, string> => {
   const errors: Record<string, string> = {};
   for (const key of ['logoUrl', 'mapsUrl'] as const) if (v[key].trim() && !HTTPS.test(v[key].trim())) errors[key] = 'Escribe la dirección completa, con https://.';
+  for (const network of SOCIAL_NETWORKS) if (v[network.key].trim() && !isSocialUrl(network, v[network.key].trim())) errors[network.key] = `Pega el enlace completo de ${network.label}, con https://.`;
   for (const key of ['primaryColor', 'accentColor'] as const) if (v[key].trim() && !COLOR.test(v[key].trim())) errors[key] = 'Usa un color en formato #rrggbb.';
   for (const key of ['emailInfo', 'emailSupport', 'emailPrivacy'] as const) if (v[key].trim() && !EMAIL.test(v[key].trim())) errors[key] = 'Correo no válido.';
   if (!/^(\d{8,15})?$/.test(v.whatsappNumber.replace(/[\s+-]/g, ''))) errors.whatsappNumber = 'Solo números, con el código de país (51 y 9 dígitos).';
@@ -47,7 +53,7 @@ const validate = (v: SiteValues): Record<string, string> => {
   for (const key of SITE_SECTION_KEYS) {
     const items = v.sections[key].items.filter((it) => it.title.trim() || it.text.trim());
     if (key === 'faq' && items.some((it) => !it.title.trim() || !it.text.trim())) errors['sections.faq'] = 'Cada pregunta necesita su respuesta.';
-    if ((key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
+    if ((key === 'platform' || key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
   }
   return errors;
 };

@@ -34,3 +34,25 @@ export const removeSiteHeroAction = async (slug: string): Promise<AcademicResult
   updateTag(SITE_TAG);
   return { ok: true, data: null, message: 'Portada quitada.' };
 };
+
+// Uploads the cover video (multipart "file", MP4); same path and rules as the image
+export const uploadSiteVideoAction = async (slug: string, form: FormData): Promise<AcademicResult<string>> => {
+  const token = await sessionToken();
+  if (!token) return signedOut;
+  if (!SLUG_PATTERN.test(slug)) return { ok: false, message: 'No encontramos la institución.' };
+  const result = await apiUpload<{ hero_video: string }>(`/panel/sites/${slug}/video`, form, { token });
+  if (!result.ok) return { ok: false, message: result.error.message };
+  updateTag(SITE_TAG);
+  return { ok: true, data: result.data.hero_video, message: 'Video de portada actualizado.' };
+};
+
+// Takes the cover video away: the home keeps its photo
+export const removeSiteVideoAction = async (slug: string): Promise<AcademicResult<null>> => {
+  const token = await sessionToken();
+  if (!token) return signedOut;
+  if (!SLUG_PATTERN.test(slug)) return { ok: false, message: 'No encontramos la institución.' };
+  const result = await apiRequest(`/panel/sites/${slug}/video`, { method: 'DELETE', token });
+  if (!result.ok) return { ok: false, message: result.error.message };
+  updateTag(SITE_TAG);
+  return { ok: true, data: null, message: 'Video de portada quitado.' };
+};

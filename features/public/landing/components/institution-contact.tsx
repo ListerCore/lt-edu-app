@@ -69,7 +69,7 @@ export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element 
       <div data-reveal="scale" className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-16 md:flex-row md:items-center md:justify-between md:px-8 md:py-24">
         <div className="max-w-xl">
           {cta?.kicker && <p className="text-sm font-semibold tracking-[0.14em] uppercase opacity-80">{cta.kicker}</p>}
-          <h2 id="landing-contact-title" className="mt-2 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
+          <h2 id="landing-contact-title" className="site-title mt-2 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
             <Highlighted text={title} markClassName="underline decoration-current/50 decoration-4 underline-offset-8" />
           </h2>
           <p className="mt-4 opacity-85">{text}</p>
