@@ -9,6 +9,7 @@ import { MorphIcon } from '@/components/ui/morph-icon';
 import { useSite } from '@/components/providers/site';
 import { BrandMark } from './brand-mark';
 import { NavLabel } from './nav-label';
+import { SocialLinks } from './social-links';
 
 const legalIcons: IconInput[] = [ShieldCheck, FileText, BookOpen];
 
@@ -23,6 +24,7 @@ const ColumnHeading = ({ id, children }: { id: string; children: string }): JSX.
 export const Footer = (): JSX.Element => {
   const pathname = usePathname();
   const siteConfig = useSite();
+  const social = siteConfig.brand?.social ?? [];
   const contacts: Array<{ label: string; email: string; icon: IconInput }> = [
     { label: 'Informes y admisión', email: siteConfig.emails.info, icon: Mail },
     { label: 'Soporte técnico', email: siteConfig.emails.support, icon: LifeBuoy },
@@ -46,6 +48,7 @@ export const Footer = (): JSX.Element => {
               <MorphIcon icon={LogIn} size={16} />
               Ingresar a mi cuenta
             </Link>
+            {social.length > 0 && <SocialLinks links={social} className="flex flex-wrap pt-2" />}
           </div>
 
           <nav aria-labelledby="footer-sections">

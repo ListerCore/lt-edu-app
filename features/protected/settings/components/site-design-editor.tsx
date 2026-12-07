@@ -25,7 +25,7 @@ export const SiteDesignEditor = ({ design, type, error, onChange }: { design: Si
     <div className="space-y-8">
       <fieldset>
         <legend className="mb-3 text-sm font-semibold text-foreground">Estilo general</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SITE_STYLES.map(({ key, label, hint }) => (
             <label key={key} className={cn('flex cursor-pointer flex-col gap-1 rounded-xl border p-4 transition-colors', design.style === key ? 'border-brand bg-brand-soft' : 'border-border hover:bg-secondary')}>
               <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -45,7 +45,7 @@ export const SiteDesignEditor = ({ design, type, error, onChange }: { design: Si
             {design.order.map((key, i) => (
               <li key={key} className="flex items-center gap-3 px-3 py-2">
                 <span className="w-5 text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-                <span className="flex-1 text-sm font-medium text-foreground">{sectionLabel(key, type)}</span>
+                <span className="flex-1 text-sm font-medium text-foreground">{sectionLabel(key, type)}{key === 'platform' && design.style !== 'vivid' && <span className="font-normal text-muted-foreground"> (solo en Vistoso)</span>}</span>
                 <button type="button" aria-label={`Subir ${sectionLabel(key, type)}`} disabled={i === 0} onClick={(): void => move(i, i - 1)} className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30">
                   <MorphIcon icon={ArrowUp} size={15} />
                 </button>
@@ -61,7 +61,7 @@ export const SiteDesignEditor = ({ design, type, error, onChange }: { design: Si
         <fieldset>
           <legend className="mb-3 text-sm font-semibold text-foreground">Diseño de cada sección</legend>
           <div className="divide-y divide-border rounded-xl border border-border">
-            {SITE_SECTION_KEYS.map((key) => (
+            {SITE_SECTION_KEYS.filter((key) => SITE_VARIANTS[key].length > 1).map((key) => (
               <div key={key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                 <span className="text-sm font-medium text-foreground">{sectionLabel(key, type)}</span>
                 <div role="radiogroup" aria-label={`Diseño de ${sectionLabel(key, type)}`} className="flex gap-1 rounded-lg bg-secondary p-1">

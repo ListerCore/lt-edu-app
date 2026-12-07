@@ -258,13 +258,25 @@ export interface Site {
    * Look of the site. Always set when read. Only the platform superadmin changes it, together with logo_url,
    * primary_color and accent_color: for anyone else the stored ones stay. Leaving it out on save keeps it
    */
-  design?: SiteDesign | undefined;
+  design?:
+    | SiteDesign
+    | undefined;
+  /**
+   * Read-only: file name of the cover video (MP4) uploaded with POST /api/v1/panel/sites/{slug}/video, served at
+   * GET /api/v1/sites/{slug}/video/{hero_video}; empty without one. Saving the site keeps it
+   */
+  heroVideo: string;
+  /** https address of each social profile, on that network's own domain; empty shows no button */
+  facebookUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  tiktokUrl: string;
 }
 
 export interface SiteDesign {
-  /** modern | institutional | minimal; empty is modern */
+  /** modern | institutional | minimal | vivid; empty is modern */
   style: string;
-  /** Order of benefits, modalities, structure, enrollment and faq (cta always closes); missing blocks keep their place */
+  /** Order of platform, benefits, modalities, structure, enrollment and faq (cta always closes); missing blocks keep their place */
   order: string[];
   /**
    * Layout of each block: benefits mosaic | grid · modalities cards | list · structure timeline | cards ·
@@ -314,7 +326,14 @@ export interface SiteSections {
     | SiteSection
     | undefined;
   /** Closing call to action; no items */
-  cta?: SiteSection | undefined;
+  cta?:
+    | SiteSection
+    | undefined;
+  /**
+   * What the platform looks like, only in the vivid style: up to four cards, each with a sample screen (key: class |
+   * assignments | grades | attendance), a title and a text
+   */
+  platform?: SiteSection | undefined;
 }
 
 export interface SiteSection {
@@ -2409,6 +2428,11 @@ function createBaseSite(): Site {
     updatedAt: "",
     sections: undefined,
     design: undefined,
+    heroVideo: "",
+    facebookUrl: "",
+    instagramUrl: "",
+    youtubeUrl: "",
+    tiktokUrl: "",
   };
 }
 
@@ -2485,6 +2509,21 @@ export const Site: MessageFns<Site> = {
     }
     if (message.design !== undefined) {
       SiteDesign.encode(message.design, writer.uint32(194).fork()).join();
+    }
+    if (message.heroVideo !== "") {
+      writer.uint32(202).string(message.heroVideo);
+    }
+    if (message.facebookUrl !== "") {
+      writer.uint32(210).string(message.facebookUrl);
+    }
+    if (message.instagramUrl !== "") {
+      writer.uint32(218).string(message.instagramUrl);
+    }
+    if (message.youtubeUrl !== "") {
+      writer.uint32(226).string(message.youtubeUrl);
+    }
+    if (message.tiktokUrl !== "") {
+      writer.uint32(234).string(message.tiktokUrl);
     }
     return writer;
   },
@@ -2694,6 +2733,46 @@ export const Site: MessageFns<Site> = {
             message.design = SiteDesign.decode(reader, reader.uint32());
             continue;
           }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.heroVideo = reader.string();
+            continue;
+          }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.facebookUrl = reader.string();
+            continue;
+          }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.instagramUrl = reader.string();
+            continue;
+          }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.youtubeUrl = reader.string();
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.tiktokUrl = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2901,6 +2980,7 @@ function createBaseSiteSections(): SiteSections {
     enrollment: undefined,
     faq: undefined,
     cta: undefined,
+    platform: undefined,
   };
 }
 
@@ -2926,6 +3006,9 @@ export const SiteSections: MessageFns<SiteSections> = {
     }
     if (message.cta !== undefined) {
       SiteSection.encode(message.cta, writer.uint32(58).fork()).join();
+    }
+    if (message.platform !== undefined) {
+      SiteSection.encode(message.platform, writer.uint32(66).fork()).join();
     }
     return writer;
   },
@@ -2997,6 +3080,14 @@ export const SiteSections: MessageFns<SiteSections> = {
             }
 
             message.cta = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.platform = SiteSection.decode(reader, reader.uint32());
             continue;
           }
         }

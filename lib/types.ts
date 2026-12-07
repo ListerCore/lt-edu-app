@@ -46,6 +46,10 @@ export interface SiteBrand {
   logoUrl: string;
   // Path of the uploaded cover (relayed from lt-edu-api's storage); empty shows the brand colors and the logo
   heroUrl: string;
+  // Path of the cover video (MP4), played by the vivid style on wide screens; empty without one
+  heroVideoUrl: string;
+  // Social profiles with a saved link, in the order their buttons show
+  social: SocialLink[];
   // #rrggbb; empty keeps the platform palette
   primaryColor: string;
   accentColor: string;
@@ -64,9 +68,29 @@ export interface SiteBrand {
   attentionModes: string[];
 }
 
+// Social networks an institution may link (lib/social-networks.ts); the field of the saved site that holds each address
+export type SocialKey = 'facebookUrl' | 'instagramUrl' | 'youtubeUrl' | 'tiktokUrl';
+
+export interface SocialNetwork {
+  key: SocialKey;
+  label: string;
+  // Icon in public/icons, drawn on a dark circle
+  icon: string;
+  // Domains the address may belong to, subdomains included
+  hosts: string[];
+  placeholder: string;
+}
+
+export interface SocialLink {
+  label: string;
+  icon: string;
+  url: string;
+}
+
 // ---------- home page blocks of an institution's site (lib/site-sections.ts) ----------
 
-export type SiteSectionKey = 'benefits' | 'modalities' | 'structure' | 'enrollment' | 'faq' | 'cta';
+// platform (what the virtual classroom looks like) only shows in the vivid style
+export type SiteSectionKey = 'platform' | 'benefits' | 'modalities' | 'structure' | 'enrollment' | 'faq' | 'cta';
 
 // One entry of a block; what key, title and text mean depends on the block (icon, form of attention, requirement…)
 export interface SiteSectionItem {
@@ -89,7 +113,10 @@ export type SiteSectionsContent = Record<SiteSectionKey, SiteSectionContent>;
 
 export type AttentionMode = 'in_person' | 'blended' | 'distance';
 
-export type SiteStyle = 'modern' | 'institutional' | 'minimal';
+export type SiteStyle = 'modern' | 'institutional' | 'minimal' | 'vivid';
+
+// Sample screens the platform block draws
+export type PlatformScreen = 'class' | 'assignments' | 'grades' | 'attendance';
 
 // Blocks whose order the design sets (the closing call to action always goes last)
 export type SiteOrderedKey = Exclude<SiteSectionKey, 'cta'>;

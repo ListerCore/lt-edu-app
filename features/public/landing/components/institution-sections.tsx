@@ -36,7 +36,7 @@ const benefitIcons: Record<string, IconInput> = {
 
 const modeIcons: Record<AttentionMode, IconInput> = { in_person: Building2, blended: Users, distance: Laptop };
 
-const card = 'rounded-(--site-radius) border border-(--site-card-border) bg-(--site-card) shadow-(--site-shadow) transition-transform duration-300 motion-safe:hover:-translate-y-1';
+export const card = 'site-card rounded-(--site-radius) border border-(--site-card-border) bg-(--site-card) shadow-(--site-shadow) transition-transform duration-300 motion-safe:hover:-translate-y-1';
 
 // Icon on the style's tile (brand gradient, solid color or a soft wash)
 const Tile = ({ icon, size = 20, className }: { icon: IconInput; size?: number; className?: string }): JSX.Element => (
@@ -46,13 +46,13 @@ const Tile = ({ icon, size = 20, className }: { icon: IconInput; size?: number; 
 );
 
 export const Heading = ({ id, block, align = 'left' }: { id: string; block: SiteSectionContent; align?: 'left' | 'center' }): JSX.Element => (
-  <div className={cn('max-w-2xl', align === 'center' && 'mx-auto text-center')}>
+  <div className={cn('site-heading max-w-2xl', align === 'center' && 'mx-auto text-center')}>
     {block.kicker && (
-      <p data-reveal className="text-sm font-semibold tracking-[0.14em] text-brand uppercase">
+      <p data-reveal className="site-kicker text-sm font-semibold tracking-[0.14em] text-brand uppercase">
         {block.kicker}
       </p>
     )}
-    <h2 id={id} data-reveal style={revealDelay(40)} className="mt-3 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.03em] text-balance text-foreground">
+    <h2 id={id} data-reveal style={revealDelay(40)} className="site-title mt-3 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.03em] text-balance text-foreground">
       <Highlighted text={block.title} />
     </h2>
     {block.subtitle && (
@@ -63,13 +63,13 @@ export const Heading = ({ id, block, align = 'left' }: { id: string; block: Site
   </div>
 );
 
-const Section = ({ id, alt, children }: { id: string; alt: boolean; children: ReactNode }): JSX.Element => (
-  <section id={id} aria-labelledby={`${id}-title`} className={cn('scroll-mt-16', alt ? 'bg-(--site-alt)' : 'bg-background')}>
+export const Section = ({ id, alt, children }: { id: string; alt: boolean; children: ReactNode }): JSX.Element => (
+  <section id={id} aria-labelledby={`${id}-title`} className={cn('site-section scroll-mt-16', alt ? 'bg-(--site-alt)' : 'bg-background')}>
     <div className="mx-auto max-w-7xl px-6 py-20 md:px-8 md:py-28">{children}</div>
   </section>
 );
 
-const shown = (s: SiteSectionContent | undefined): s is SiteSectionContent => Boolean(s?.enabled && s.title.trim());
+export const shown = (s: SiteSectionContent | undefined): s is SiteSectionContent => Boolean(s?.enabled && s.title.trim());
 
 // Rows the large first card spans in the mosaic: the rest go two per row beside it
 const mosaicRows: Record<number, string> = { 1: 'lg:row-span-1', 2: 'lg:row-span-2', 3: 'lg:row-span-3' };
