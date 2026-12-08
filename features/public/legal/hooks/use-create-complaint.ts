@@ -4,7 +4,7 @@ import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { useCallback, useRef, useState, useTransition } from 'react';
 import { sileo } from 'sileo';
 import { createComplaintAction } from '../actions/create-complaint';
-import type { ComplaintErrors, ComplaintField, ComplaintFormValues, ComplaintPayload, UseCreateComplaintResult } from '../types';
+import type { ComplaintDocumentType, ComplaintErrors, ComplaintField, ComplaintFormValues, ComplaintKindValue, ComplaintPayload, DocumentType, ComplaintKind, SubmittedComplaint, UseCreateComplaintResult } from '../types';
 
 const initialValues: ComplaintFormValues = {
   fullName: '',
@@ -32,6 +32,8 @@ const validate = (values: ComplaintFormValues): ComplaintErrors => {
   if (values.documentType === 'DNI' && !/^\d{8}$/.test(values.documentNumber.trim())) errors.documentNumber = 'El DNI debe tener 8 dígitos.';
   if (values.documentType === 'RUC' && !/^\d{11}$/.test(values.documentNumber.trim())) errors.documentNumber = 'El RUC debe tener 11 dígitos.';
   if (values.documentNumber.trim().length < 6) errors.documentNumber ??= 'Ingresa tu número de documento.';
+  if (values.documentType === 'CE' && !/^[A-Za-z0-9]{9,12}$/.test(values.documentNumber.trim())) errors.documentNumber ??= 'El carné de extranjería tiene de 9 a 12 caracteres.';
+  if (values.documentType === 'PASAPORTE' && !/^[A-Za-z0-9]{6,12}$/.test(values.documentNumber.trim())) errors.documentNumber ??= 'El pasaporte tiene de 6 a 12 letras o números.';
   if (clean(values.address).length < 5) errors.address = 'Ingresa tu domicilio.';
   if (values.phone.replace(/\D/g, '').length < 9) errors.phone = 'Ingresa un teléfono de al menos 9 dígitos.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = 'Ingresa un correo válido.';
@@ -44,27 +46,35 @@ const validate = (values: ComplaintFormValues): ComplaintErrors => {
   return errors;
 };
 
+// Form values (Spanish labels) -> lt-edu-api values
+const documentTypes: Record<DocumentType, ComplaintDocumentType> = { DNI: 'dni', CE: 'ce', PASAPORTE: 'passport', RUC: 'ruc' };
+const kinds: Record<ComplaintKind, ComplaintKindValue> = { RECLAMO: 'claim', QUEJA: 'complaint' };
+
 const buildPayload = (values: ComplaintFormValues): ComplaintPayload => ({
-  nombre: clean(values.fullName).toUpperCase(),
-  tipo_documento: values.documentType,
-  numero_documento: values.documentNumber.trim().toUpperCase(),
-  domicilio: clean(values.address).toUpperCase(),
-  telefono: values.phone.trim().replace(/(?!^\+)[^\d]/g, ''),
+  full_name: clean(values.fullName).toUpperCase(),
+  document_type: documentTypes[values.documentType],
+  document_number: values.documentNumber.trim().toUpperCase(),
+  address: clean(values.address).toUpperCase(),
+  phone: values.phone.trim().replace(/(?!^\+)[^\d]/g, ''),
   email: values.email.trim().toLowerCase(),
-  apoderado: values.isMinor ? clean(values.guardianName).toUpperCase() : null,
-  bien_contratado: clean(values.serviceDescription),
-  monto_reclamado: values.amount ? Number(values.amount.replace(',', '.')) : null,
-  tipo: values.kind,
-  detalle: values.detail.trim(),
-  pedido: values.request.trim(),
-  aceptado_at: new Date().toISOString(),
+  guardian_name: values.isMinor ? clean(values.guardianName).toUpperCase() : null,
+  service_description: clean(values.serviceDescription),
+  amount: values.amount ? Number(values.amount.replace(',', '.')) : null,
+  kind: kinds[values.kind],
+  detail: values.detail.trim(),
+  request: values.request.trim(),
+  accepted_at: new Date().toISOString(),
 });
+
+// "2026-12-31" -> "jueves, 31 de diciembre de 2026" (a civil date: no time zone shift)
+const dueFormat = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const formatDue = (dueOn?: string): string | null => (dueOn && /^\d{4}-\d{2}-\d{2}$/.test(dueOn) ? dueFormat.format(new Date(`${dueOn}T00:00:00Z`)) : null);
 
 // Owns the complaint sheet state and submission; the API returns the correlative code
 export const useCreateComplaint = (): UseCreateComplaintResult => {
   const [values, setValues] = useState<ComplaintFormValues>(initialValues);
   const [errors, setErrors] = useState<ComplaintErrors>({});
-  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<SubmittedComplaint | null>(null);
   const [isPending, startTransition] = useTransition();
   const turnstileRef = useRef<TurnstileInstance>(null);
   const [captchaToken, setCaptchaTokenState] = useState<string | null>(null);
@@ -98,15 +108,15 @@ export const useCreateComplaint = (): UseCreateComplaintResult => {
         return;
       }
       sileo.success({ title: 'Hoja registrada', description: 'Te enviaremos una copia por correo y responderemos dentro del plazo de ley.' });
-      setSubmittedCode(result.code ?? 'Pendiente de asignación');
+      setSubmitted({ code: result.code ?? 'Pendiente de asignación', dueOn: formatDue(result.dueOn) });
     });
   }, [values, captchaToken]);
 
   const reset = useCallback((): void => {
     setValues(initialValues);
     setErrors({});
-    setSubmittedCode(null);
+    setSubmitted(null);
   }, []);
 
-  return { values, errors, isPending, submittedCode, turnstileRef, setCaptchaToken, setField, submit, reset };
+  return { values, errors, isPending, submitted, turnstileRef, setCaptchaToken, setField, submit, reset };
 };

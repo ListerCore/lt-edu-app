@@ -45,6 +45,8 @@ export const auditModuleLabels: Record<string, string> = {
   users: 'Usuarios y roles',
   structure: 'Estructura académica',
   periods: 'Periodos',
+  contact: 'Consultas',
+  complaints: 'Libro de Reclamaciones',
 };
 
 export const auditActionLabels: Record<string, string> = {
