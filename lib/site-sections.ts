@@ -1,5 +1,38 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import type { AttentionMode, SiteDesignChoice, SiteOrderedKey, SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteStyle } from './types';
+import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
+import type {
+  AttentionMode,
+  SiteBackgroundStyle,
+  SiteDesignChoice,
+  SiteHeroAlign,
+  SiteHeroContent,
+  SiteHeroCtaIcon,
+  SiteHeroCtaSize,
+  SiteHeroFontStyle,
+  SiteHeroHighlightStyle,
+  SiteHeroLogoPosition,
+  SiteHeroMediaControlsMode,
+  SiteHeroMediaRadius,
+  SiteHeroPromoIcon,
+  SiteHeroPromoNoteStyle,
+  SiteHeroPromoTone,
+  SiteHeroSecondaryKind,
+  SiteHeroSecondaryStyle,
+  SiteHeroSlide,
+  SiteHeroSubtitleSize,
+  SiteHeroTitleGradient,
+  SiteHeroTitleSize,
+  SiteHeroVariant,
+  SiteHighlight,
+  SiteOrderedKey,
+  SiteSectionContent,
+  SiteSectionItem,
+  SiteSectionKey,
+  SiteSectionsContent,
+  SiteSectionRadius,
+  SiteStyle,
+  SiteVariantKey,
+} from './types';
 
 // Blocks of an institution's home page below the cover (Configuración › Sitio web › Secciones de la portada) and the
 // look the platform picks for them. Until dirección saves the blocks, the home page shows the suggested texts of the
@@ -14,17 +47,22 @@ export const SITE_SECTION_LIMITS = { benefits: 6, faq: 12, enrollment: 16, steps
 export const ATTENTION_MODES: AttentionMode[] = ['in_person', 'blended', 'distance'];
 export const attentionModeLabel: Record<AttentionMode, string> = { in_person: 'Presencial', blended: 'Semipresencial', distance: 'A distancia' };
 
-// Icons a benefit card may use (the API accepts these keys only)
+// Icons a benefit card or structured hero line may use (the API accepts these keys only)
 export const BENEFIT_ICONS = [
   { key: 'award', label: 'Medalla' },
   { key: 'graduation', label: 'Birrete' },
   { key: 'clock', label: 'Reloj' },
   { key: 'calendar', label: 'Calendario' },
   { key: 'smartphone', label: 'Celular' },
+  { key: 'laptop', label: 'Laptop / Virtual' },
   { key: 'video', label: 'Video' },
+  { key: 'globe', label: 'Mundo' },
+  { key: 'landmark', label: 'Institución / MINEDU' },
   { key: 'users', label: 'Personas' },
   { key: 'book', label: 'Libro' },
   { key: 'shield', label: 'Escudo' },
+  { key: 'badge-check', label: 'Verificado' },
+  { key: 'sparkles', label: 'Destello' },
   { key: 'map', label: 'Ubicación' },
   { key: 'heart', label: 'Corazón' },
   { key: 'star', label: 'Estrella' },
@@ -54,6 +92,70 @@ export const SITE_STYLES: Array<{ key: SiteStyle; label: string; hint: string }>
   { key: 'institutional', label: 'Institucional', hint: 'Esquinas rectas y líneas finas: sobrio, para colegios tradicionales.' },
   { key: 'minimal', label: 'Minimalista', hint: 'Sin sombras ni fondos de color, mucho espacio y títulos grandes.' },
 ];
+
+export const SITE_SECTION_RADII: Array<{ key: SiteSectionRadius; label: string }> = [
+  { key: '', label: 'Según estilo' },
+  { key: 'none', label: 'Recto' },
+  { key: 'sm', label: 'Suave' },
+  { key: 'md', label: 'Medio' },
+  { key: 'lg', label: 'Redondeado' },
+  { key: 'xl', label: 'Muy redondo' },
+];
+
+export const SITE_BACKGROUND_STYLES: Array<{ key: SiteBackgroundStyle; label: string; hint: string }> = [
+  { key: 'grid', label: 'Cuadrícula técnica', hint: 'Cuadrícula sutil con halo de marca (actual).' },
+  { key: 'none', label: 'Sin fondo (limpio)', hint: 'Fondo liso del tema sin cuadrícula ni halos.' },
+  { key: 'glow', label: 'Halo suave', hint: 'Resplandor ambiental con los colores de marca.' },
+  { key: 'dots', label: 'Puntos sutiles', hint: 'Trama minimalista de puntos con desvanecido.' },
+  { key: 'mesh', label: 'Prisma diagonal', hint: 'Trazos geométricos suaves con doble acento.' },
+];
+
+export const DEFAULT_STYLE_RADIUS_PX: Record<SiteStyle, number> = {
+  modern: 20,
+  institutional: 4,
+  minimal: 12,
+};
+
+export const SECTION_RADIUS_PX_RE = /^([0-9]|[1-3][0-9]|40)px$/;
+export const HERO_MEDIA_RADIUS_PX_RE = /^([0-9]|[1-3][0-9]|4[0-8])px$/;
+
+export const isValidSectionRadius = (val: string | undefined): val is SiteSectionRadius =>
+  !val || SITE_SECTION_RADII.some(({ key }) => key === val) || SECTION_RADIUS_PX_RE.test(val);
+
+export const isValidHeroMediaRadius = (val: string | undefined): val is SiteHeroMediaRadius =>
+  Boolean(val && (HERO_MEDIA_RADII.some(({ key }) => key === val) || HERO_MEDIA_RADIUS_PX_RE.test(val)));
+
+export const parseSectionRadiusPx = (val: string | undefined, style: SiteStyle = 'modern'): number => {
+  if (!val) return DEFAULT_STYLE_RADIUS_PX[style];
+  if (val === 'none') return 0;
+  if (val === 'sm') return 8;
+  if (val === 'md') return 16;
+  if (val === 'lg') return 24;
+  if (val === 'xl') return 32;
+  const parsed = Number.parseInt(val, 10);
+  return Number.isFinite(parsed) ? Math.min(40, Math.max(0, parsed)) : DEFAULT_STYLE_RADIUS_PX[style];
+};
+
+export const resolveSectionRadiusVars = (val: SiteSectionRadius): Record<string, string> | undefined => {
+  if (!val) return undefined;
+  const px = parseSectionRadiusPx(val);
+  return {
+    '--site-radius': `${px}px`,
+    '--site-radius-sm': `${Math.round(px * 0.68)}px`,
+  };
+};
+
+export const parseHeroMediaRadiusPx = (val: string | undefined): number => {
+  if (!val || val === 'md') return 20;
+  if (val === 'none') return 0;
+  if (val === 'sm') return 8;
+  if (val === 'lg') return 24;
+  if (val === 'xl') return 32;
+  const parsed = Number.parseInt(val, 10);
+  return Number.isFinite(parsed) ? Math.min(48, Math.max(0, parsed)) : 20;
+};
+
+export const resolveHeroMediaRadiusCss = (val: SiteHeroMediaRadius | undefined): string => `${parseHeroMediaRadiusPx(val)}px`;
 
 export const SITE_ORDERED_KEYS: SiteOrderedKey[] = ['benefits', 'modalities', 'structure', 'enrollment', 'faq'];
 
@@ -85,14 +187,275 @@ export const SITE_VARIANTS: Record<SiteSectionKey, Array<{ key: string; label: s
   ],
 };
 
-// The stored design with every gap filled: known style, every block once in the order, a known variant per block
-export const resolveSiteDesign = (remote: { style: string; order: string[]; variants: Record<string, string> } | undefined): SiteDesignChoice => {
+// Layouts of the cover (design.variants.hero); the first one is the default, so every site saved before the choice
+// existed keeps its full-screen cover (the API accepts these keys only)
+export const SITE_HERO_VARIANTS: Array<{ key: SiteHeroVariant; label: string; hint: string }> = [
+  { key: 'cover', label: 'Fondo completo', hint: 'La foto de portada ocupa la pantalla y los textos van encima. Es la portada de siempre.' },
+  { key: 'split_showcase', label: 'Dividido con multimedia', hint: 'Textos, destacados y botones a la izquierda; fotos o videos con controles a la derecha. Se arma solo con los datos del sitio.' },
+];
+
+// The stored design with every gap filled: known style, optional section rounding, every block once in order, variants
+export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown } | undefined): SiteDesignChoice => {
   const style = SITE_STYLES.some(({ key }) => key === remote?.style) ? (remote?.style as SiteStyle) : 'modern';
+  const sectionRadius: SiteSectionRadius = isValidSectionRadius(remote?.sectionRadius) ? (remote?.sectionRadius ?? '') : '';
   const order = [...new Set((remote?.order ?? []).filter((k): k is SiteOrderedKey => SITE_ORDERED_KEYS.includes(k as SiteOrderedKey)))];
   for (const k of SITE_ORDERED_KEYS) if (!order.includes(k)) order.push(k);
-  const variants = Object.fromEntries(SITE_SECTION_KEYS.map((k) => [k, SITE_VARIANTS[k].some(({ key }) => key === remote?.variants?.[k]) ? (remote?.variants[k] as string) : SITE_VARIANTS[k][0].key])) as Record<SiteSectionKey, string>;
-  return { style, order, variants };
+  const sectionVariants = Object.fromEntries(SITE_SECTION_KEYS.map((k) => [k, SITE_VARIANTS[k].some(({ key }) => key === remote?.variants?.[k]) ? (remote?.variants[k] as string) : SITE_VARIANTS[k][0].key])) as Record<SiteSectionKey, string>;
+  const hero = SITE_HERO_VARIANTS.some(({ key }) => key === remote?.variants?.hero) ? (remote?.variants.hero as SiteHeroVariant) : SITE_HERO_VARIANTS[0].key;
+  const background = SITE_BACKGROUND_STYLES.some(({ key }) => key === remote?.variants?.background) ? (remote?.variants.background as SiteBackgroundStyle) : SITE_BACKGROUND_STYLES[0].key;
+  const variants: Record<SiteVariantKey, string> = { ...sectionVariants, hero, background };
+  const announcementBar = resolveSiteAnnouncementBar(remote?.announcementBar as Parameters<typeof resolveSiteAnnouncementBar>[0]);
+  return { style, sectionRadius, order, variants, announcementBar };
 };
+
+// ---------- split cover content (dirección) ----------
+
+// Limits the API enforces (see lt-edu-api validateHero and validateSite)
+export const SITE_HERO_LIMITS = { highlights: 4, coverHighlights: 3, slides: 3, promoLabel: 40, promoValue: 30, promoNote: 60, ctaLabel: 40, ctaHref: 300, lineText: 140, slideCaption: 80, url: 500, alt: 120 } as const;
+
+// Icons the split cover's buttons may use (the API accepts these keys only)
+export const HERO_CTA_ICONS: Array<{ key: SiteHeroCtaIcon; label: string }> = [
+  { key: 'graduation', label: 'Birrete (matrícula)' },
+  { key: 'pen', label: 'Lápiz (matrícula)' },
+  { key: 'send', label: 'Enviar' },
+  { key: 'arrow-right', label: 'Flecha →' },
+  { key: 'sparkles', label: 'Destello' },
+  { key: 'message', label: 'Mensaje' },
+  { key: 'log-in', label: 'Ingresar' },
+  { key: 'calendar', label: 'Calendario' },
+  { key: 'phone', label: 'Teléfono' },
+];
+
+export const HERO_PROMO_ICONS: Array<{ key: SiteHeroPromoIcon; label: string }> = [
+  { key: 'tag', label: 'Etiqueta' },
+  { key: 'flame', label: 'Oferta / Fuego' },
+  { key: 'sparkles', label: 'Destello' },
+  { key: 'award', label: 'Medalla' },
+  { key: 'percent', label: 'Descuento %' },
+  { key: 'clock', label: 'Tiempo limitado' },
+];
+
+export const HERO_PROMO_TONES: Array<{ key: SiteHeroPromoTone; label: string; hint: string }> = [
+  { key: 'warm', label: 'Cálido promocional', hint: 'Fondo crema/ámbar suave con borde dorado.' },
+  { key: 'brand', label: 'Color de marca', hint: 'Tono suave derivado del color principal.' },
+  { key: 'accent', label: 'Acento', hint: 'Resaltado cálido del color secundario.' },
+];
+
+export const HERO_PROMO_NOTE_STYLES: Array<{ key: SiteHeroPromoNoteStyle; label: string }> = [
+  { key: 'pill', label: 'Píldora sólida' },
+  { key: 'text', label: 'Texto destacado' },
+];
+
+export const HERO_ALIGNMENTS: Array<{ key: SiteHeroAlign; label: string }> = [
+  { key: 'left', label: 'Izquierda clásica' },
+  { key: 'center', label: 'Centrado Showcase' },
+];
+
+export const HERO_TITLE_GRADIENTS: Array<{ key: SiteHeroTitleGradient; label: string }> = [
+  { key: 'asterisks', label: 'Solo *asteriscos*' },
+  { key: 'full', label: 'Todo el título' },
+];
+
+export const HERO_HIGHLIGHT_STYLES: Array<{ key: SiteHeroHighlightStyle; label: string }> = [
+  { key: 'soft', label: 'Fondo suave' },
+  { key: 'solid', label: 'Ícono sólido de marca' },
+];
+
+export const HERO_TITLE_SIZES: Array<{ key: SiteHeroTitleSize; label: string; sample: string }> = [
+  { key: 'compact', label: 'Compacto', sample: '1.75–2.6rem' },
+  { key: 'default', label: 'Estándar', sample: '2.1–3.4rem' },
+  { key: 'large', label: 'Grande', sample: '2.4–4.0rem' },
+  { key: 'display', label: 'Extra', sample: '2.7–4.6rem' },
+];
+
+export const HERO_SUBTITLE_SIZES: Array<{ key: SiteHeroSubtitleSize; label: string }> = [
+  { key: 'sm', label: 'Compacto' },
+  { key: 'md', label: 'Estándar' },
+  { key: 'lg', label: 'Amplio' },
+];
+
+export const HERO_FONT_STYLES: Array<{ key: SiteHeroFontStyle; label: string; hint: string; fontFamily: string }> = [
+  { key: 'modern', label: 'Moderna Sans', hint: 'Inter limpia y equilibrada.', fontFamily: 'var(--font-sans)' },
+  { key: 'editorial', label: 'Clásica Serif', hint: 'Títulos con remate académico clásico.', fontFamily: 'Georgia, "Times New Roman", serif' },
+  { key: 'geometric', label: 'Geométrica', hint: 'Trazos rectos de impacto visual.', fontFamily: '"Trebuchet MS", "Segoe UI", var(--font-sans)' },
+  { key: 'humanist', label: 'Humanista', hint: 'Lectura amigable de cuerpo abierto.', fontFamily: 'Verdana, Tahoma, var(--font-sans)' },
+  { key: 'tech', label: 'Técnica / Mono', hint: 'Estilo digital con acentos monoespaciados.', fontFamily: 'var(--font-mono)' },
+];
+
+export const HERO_CTA_SIZES: Array<{ key: SiteHeroCtaSize; label: string }> = [
+  { key: 'md', label: 'Estándar' },
+  { key: 'lg', label: 'Destacado' },
+];
+
+export const splitHeroFontStyle = (style: SiteHeroFontStyle | undefined): { headingFont?: string; accentFont?: string } => {
+  const chosen = style ?? 'modern';
+  if (chosen === 'editorial') return { headingFont: 'Georgia, "Times New Roman", serif' };
+  if (chosen === 'geometric') return { headingFont: '"Trebuchet MS", "Segoe UI", var(--font-sans)', accentFont: '"Trebuchet MS", "Segoe UI", var(--font-sans)' };
+  if (chosen === 'humanist') return { headingFont: 'Verdana, Tahoma, var(--font-sans)', accentFont: 'Verdana, Tahoma, var(--font-sans)' };
+  if (chosen === 'tech') return { accentFont: 'var(--font-mono)' };
+  return {};
+};
+
+export const splitHeroTitleClass: Record<SiteHeroTitleSize, string> = {
+  compact: 'text-[clamp(1.75rem,3vw,2.6rem)]',
+  default: 'text-[clamp(2.1rem,4.1vw,3.4rem)]',
+  large: 'text-[clamp(2.4rem,4.7vw,4rem)]',
+  display: 'text-[clamp(2.75rem,5.4vw,4.55rem)]',
+};
+
+export const splitHeroSubtitleClass: Record<SiteHeroSubtitleSize, string> = {
+  sm: 'text-sm leading-6 md:text-base',
+  md: 'text-base leading-7 md:text-lg',
+  lg: 'text-lg leading-7 md:text-xl',
+};
+
+export const HERO_SECONDARY_KINDS: Array<{ key: SiteHeroSecondaryKind; label: string }> = [
+  { key: 'whatsapp', label: 'WhatsApp de la institución' },
+  { key: 'custom', label: 'Enlace personalizado' },
+];
+
+export const HERO_SECONDARY_STYLES: Array<{ key: SiteHeroSecondaryStyle; label: string }> = [
+  { key: 'whatsapp', label: 'Verde WhatsApp' },
+  { key: 'outline', label: 'Contorno neutro' },
+  { key: 'soft', label: 'Suave de marca' },
+];
+
+export const HERO_MEDIA_CONTROLS: Array<{ key: SiteHeroMediaControlsMode; label: string; hint: string }> = [
+  { key: 'dock', label: 'Barra inferior (Dock)', hint: 'Panel redondeado debajo del video con botones de color.' },
+  { key: 'overlay', label: 'Sobre multimedia', hint: 'Controles translúcidos en la parte inferior del marco.' },
+  { key: 'minimal', label: 'Mínimo', hint: 'Solo flechas y puntos cuando hay más de un elemento.' },
+];
+
+export const HERO_LOGO_POSITIONS: Array<{ key: SiteHeroLogoPosition; label: string }> = [
+  { key: 'top_right', label: 'Arriba derecha' },
+  { key: 'top_left', label: 'Arriba izquierda' },
+  { key: 'none', label: 'Oculto' },
+];
+
+export const HERO_MEDIA_RADII: Array<{ key: SiteHeroMediaRadius; label: string }> = [
+  { key: 'none', label: 'Recto' },
+  { key: 'sm', label: 'Suave' },
+  { key: 'md', label: 'Medio' },
+  { key: 'lg', label: 'Redondeado' },
+  { key: 'xl', label: 'Muy redondo' },
+];
+
+export const splitHeroMediaRadiusClass: Record<SiteHeroMediaRadius, string> = {
+  none: 'rounded-none',
+  sm: 'rounded-lg',
+  md: 'rounded-(--site-radius)',
+  lg: 'rounded-3xl',
+  xl: 'rounded-[2rem]',
+};
+
+// Label of the split cover's main button until dirección writes its own
+export const heroCtaLabel: Record<InstitutionType, string> = { EBR: 'Matricúlate hoy', EBA: 'Matricúlate hoy', EBE: 'Matricúlate hoy', CEPRE: 'Inscríbete hoy', IEST: 'Postula hoy' };
+
+// Where a button may lead: a full https address, a path of the site itself (never //host nor a backslash) or an anchor.
+// Same rule as the API's siteHrefPattern
+export const SITE_HREF = /^(https:\/\/[^\s<>"\\]+|\/|\/[^/\s<>"\\][^\s<>"\\]*|#[A-Za-z0-9_-]+)$/;
+export const HTTPS_URL = /^https:\/\/[^\s<>"]+$/;
+const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+
+// Strict parser for https YouTube URLs (watch, youtu.be, shorts, embed, live); returns 11-char ID or ''.
+export const extractYouTubeId = (raw: string): string => {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== 'https:') return '';
+    const host = u.hostname.toLowerCase();
+    let id = '';
+    if (host === 'youtu.be') {
+      id = u.pathname.split('/').filter(Boolean)[0] ?? '';
+    } else if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'www.youtube-nocookie.com') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      if (parts.length === 1 && parts[0] === 'watch') id = u.searchParams.get('v') ?? '';
+      else if (parts.length >= 2 && (parts[0] === 'embed' || parts[0] === 'shorts' || parts[0] === 'live')) id = parts[1];
+    }
+    return YOUTUBE_ID_RE.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+};
+
+export const youTubeThumbnailUrl = (id: string): string => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+
+export const emptySiteHero = (): SiteHeroContent => ({
+  promo: { enabled: false, label: '', oldValue: '', value: '', note: '', icon: 'tag', tone: 'warm', noteStyle: 'pill' },
+  primaryCta: { label: '', href: '', icon: '' },
+  slides: [],
+  layout: { align: 'left', titleGradient: 'asterisks', hideBadge: false, hideSubtitle: false, hideHighlights: false, highlightStyle: 'soft', hidePrimaryCta: false, titleSize: 'default', subtitleSize: 'md', fontStyle: 'modern', ctaSize: 'md' },
+  featureLine: { enabled: false, icon: 'laptop', text: '' },
+  trustLine: { enabled: false, icon: 'landmark', text: '' },
+  secondaryCta: { hide: false, kind: 'whatsapp', label: '', href: '', icon: '', style: 'whatsapp' },
+  media: { controlsMode: 'dock', logoPosition: 'top_right', hideCounter: false, hideCenterPlay: false, disableAutoplay: false, radius: 'md' },
+});
+
+const pickKey = <T extends string>(val: string | undefined, allowed: ReadonlyArray<{ key: T }>, fallback: T): T => (allowed.some(({ key }) => key === val) ? (val as T) : fallback);
+
+// The stored split-cover content with every gap filled (absent before it existed, or in an older API)
+export const resolveSiteHero = (
+  remote:
+    | {
+        promo?: Partial<{ enabled: boolean; label: string; oldValue: string; value: string; note: string; icon: string; tone: string; noteStyle: string }>;
+        primaryCta?: Partial<{ label: string; href: string; icon: string }>;
+        slides?: Array<Partial<{ kind: string; url: string; alt: string; posterUrl: string; caption: string }>>;
+        layout?: Partial<{ align: string; titleGradient: string; hideBadge: boolean; hideSubtitle: boolean; hideHighlights: boolean; highlightStyle: string; hidePrimaryCta: boolean; titleSize: string; subtitleSize: string; fontStyle: string; ctaSize: string }>;
+        featureLine?: Partial<{ enabled: boolean; icon: string; text: string }>;
+        trustLine?: Partial<{ enabled: boolean; icon: string; text: string }>;
+        secondaryCta?: Partial<{ hide: boolean; kind: string; label: string; href: string; icon: string; style: string }>;
+        media?: Partial<{ controlsMode: string; logoPosition: string; hideCounter: boolean; hideCenterPlay: boolean; disableAutoplay: boolean; radius: string }>;
+      }
+    | undefined,
+): SiteHeroContent => {
+  const base = emptySiteHero();
+  const promoIcon = remote?.promo?.icon && HERO_PROMO_ICONS.some(({ key }) => key === remote.promo?.icon) ? (remote.promo.icon as SiteHeroPromoIcon) : remote?.promo?.icon === '' ? '' : base.promo.icon;
+  return {
+    promo: {
+      ...base.promo,
+      ...remote?.promo,
+      icon: promoIcon,
+      tone: pickKey(remote?.promo?.tone, HERO_PROMO_TONES, base.promo.tone),
+      noteStyle: pickKey(remote?.promo?.noteStyle, HERO_PROMO_NOTE_STYLES, base.promo.noteStyle),
+    },
+    primaryCta: { ...base.primaryCta, ...remote?.primaryCta },
+    slides: (remote?.slides ?? [])
+      .filter((s) => s.url)
+      .map((s): SiteHeroSlide => {
+        const yt = extractYouTubeId(s.url ?? '');
+        const kind: SiteHeroSlide['kind'] = s.kind === 'youtube' || (s.kind === 'video' && yt) ? 'youtube' : s.kind === 'video' ? 'video' : 'image';
+        return { kind, url: s.url ?? '', alt: s.alt ?? '', posterUrl: s.posterUrl ?? '', caption: s.caption ?? '' };
+      }),
+    layout: {
+      ...base.layout,
+      ...remote?.layout,
+      align: pickKey(remote?.layout?.align, HERO_ALIGNMENTS, base.layout.align),
+      titleGradient: pickKey(remote?.layout?.titleGradient, HERO_TITLE_GRADIENTS, base.layout.titleGradient),
+      highlightStyle: pickKey(remote?.layout?.highlightStyle, HERO_HIGHLIGHT_STYLES, base.layout.highlightStyle),
+      titleSize: pickKey(remote?.layout?.titleSize, HERO_TITLE_SIZES, base.layout.titleSize),
+      subtitleSize: pickKey(remote?.layout?.subtitleSize, HERO_SUBTITLE_SIZES, base.layout.subtitleSize),
+      fontStyle: pickKey(remote?.layout?.fontStyle, HERO_FONT_STYLES, base.layout.fontStyle),
+      ctaSize: pickKey(remote?.layout?.ctaSize, HERO_CTA_SIZES, base.layout.ctaSize),
+    },
+    featureLine: { ...base.featureLine, ...remote?.featureLine },
+    trustLine: { ...base.trustLine, ...remote?.trustLine },
+    secondaryCta: {
+      ...base.secondaryCta,
+      ...remote?.secondaryCta,
+      kind: pickKey(remote?.secondaryCta?.kind, HERO_SECONDARY_KINDS, base.secondaryCta.kind),
+      style: pickKey(remote?.secondaryCta?.style, HERO_SECONDARY_STYLES, base.secondaryCta.style),
+    },
+    media: {
+      ...base.media,
+      ...remote?.media,
+      controlsMode: pickKey(remote?.media?.controlsMode, HERO_MEDIA_CONTROLS, base.media.controlsMode),
+      logoPosition: pickKey(remote?.media?.logoPosition, HERO_LOGO_POSITIONS, base.media.logoPosition),
+      radius: isValidHeroMediaRadius(remote?.media?.radius) ? remote.media.radius : base.media.radius,
+    },
+  };
+};
+
+// Highlights as the site keeps them (icon empty for the ones saved before icons existed)
+export const resolveHighlights = (remote: Array<{ title: string; text: string; icon?: string }> | undefined): SiteHighlight[] => (remote ?? []).map(({ title, text, icon }) => ({ title, text, icon: icon ?? '' }));
 
 // ---------- suggested texts per kind ----------
 
@@ -239,3 +602,137 @@ export const plainTitle = (text: string): string =>
   highlightRuns(text)
     .map(({ text: t }) => t)
     .join('');
+
+const LETTER_RE = /\p{L}/u;
+const ALNUM_RE = /[\p{L}\p{N}]/u;
+
+// Enforces readable headlines matching the backend rule: rejects 5+ consecutive identical letters (e.g. "aaaaa")
+// and unbroken 25+ character alphanumeric strings without spaces/hyphens/slashes that overflow hero columns.
+export const validateHeroHeadlinePattern = (raw: string): string | null => {
+  const s = raw.trim();
+  if (!s) return null;
+  const err = 'Usa palabras reales separadas por espacios (sin repetir la misma letra seguida ni cadenas largas sin espacios).';
+  let prev = '';
+  let run = 0;
+  for (const ch of s) {
+    if (LETTER_RE.test(ch)) {
+      const low = ch.toLowerCase();
+      if (low === prev) {
+        run += 1;
+        if (run >= 5) return err;
+      } else {
+        prev = low;
+        run = 1;
+      }
+    } else {
+      prev = '';
+      run = 0;
+    }
+  }
+  const plain = s.replace(/\*/g, '');
+  for (const token of plain.split(/\s+/).filter(Boolean)) {
+    if (token.startsWith('https://')) continue;
+    for (const part of token.split(/[-/]/)) {
+      let alnum = 0;
+      for (const ch of part) if (ALNUM_RE.test(ch)) alnum += 1;
+      if (alnum > 24) return err;
+    }
+  }
+  return null;
+};
+
+// Automatically steps down oversized headings when a headline contains very long words or exceeds 75 chars
+export const clampHeroTitleSize = (text: string, chosen: SiteHeroTitleSize): SiteHeroTitleSize => {
+  const plain = text.replace(/\*/g, '').trim();
+  if (!plain) return chosen;
+  const longestWord = plain.split(/\s+/).reduce((max, w) => Math.max(max, w.length), 0);
+  if (longestWord > 22) return 'compact';
+  if (longestWord > 18 || plain.length > 75) {
+    if (chosen === 'display' || chosen === 'large') return 'default';
+  }
+  return chosen;
+};
+
+// Complete realistic demo configuration so admins can preview every landing section, button, map & radius immediately
+export const buildDemoSiteShowcasePreset = (current: { logoUrl: string; primaryColor: string; accentColor: string; type: InstitutionType }) => {
+  const baseSections = defaultSiteSections(current.type);
+  const sectionVariants = Object.fromEntries(SITE_SECTION_KEYS.map((k) => [k, SITE_VARIANTS[k][0].key])) as Record<SiteSectionKey, string>;
+  return {
+    displayName: 'Colegio San Martín de Porres',
+    tagline: 'Excelencia educativa · Inicial, Primaria y Secundaria',
+    description: 'Formación integral con acompañamiento cercano, aulas modernas y plataforma digital para familias y estudiantes.',
+    logoUrl: HTTPS_URL.test(current.logoUrl) ? current.logoUrl : '',
+    primaryColor: current.primaryColor || '#1d4ed8',
+    accentColor: current.accentColor || '#0ea5e9',
+    phone: '(066) 31-4820',
+    whatsappNumber: '51987654321',
+    whatsappMessage: 'Hola, quisiera información sobre vacantes y matrícula 2026.',
+    emailInfo: 'admision@sanmartin.edu.pe',
+    emailSupport: 'soporte@sanmartin.edu.pe',
+    emailPrivacy: 'privacidad@sanmartin.edu.pe',
+    address: 'Av. Mariscal Cáceres 420, Huamanga',
+    city: 'Ayacucho, Perú',
+    mapsUrl: 'https://maps.google.com/?q=-13.1631,-74.2236',
+    heroBadge: 'ADMISIÓN 2026 · VACANTES ABIERTAS',
+    heroTitle: 'Educación que *transforma* el futuro de tus hijos',
+    heroSubtitle: 'Aprendizaje activo, inglés intensivo y seguimiento diario en nuestra *plataforma escolar*.\nInicial, Primaria y Secundaria en un solo campus.',
+    highlights: [
+      { title: '100% conectado', text: 'Notas y asistencia en vivo', icon: 'laptop' },
+      { title: 'Ambiente seguro', text: 'Ingreso y tutoría continua', icon: 'shield' },
+      { title: 'Respaldo oficial', text: 'Currículo Nacional MINEDU', icon: 'landmark' },
+      { title: 'Docentes guía', text: 'Acompañamiento personalizado', icon: 'graduation' },
+    ] satisfies SiteHighlight[],
+    hero: {
+      promo: { enabled: true, label: 'MATRÍCULA 2026', oldValue: 'S/ 350', value: 'S/ 250', note: 'Sin cuota de ingreso', icon: 'sparkles', tone: 'warm', noteStyle: 'pill' },
+      primaryCta: { label: 'Matricúlate hoy', href: '#matricula', icon: 'graduation' },
+      slides: [
+        { kind: 'youtube', url: 'https://www.youtube.com/watch?v=SXcFYnHSG08', alt: 'Presentación institucional', posterUrl: '', caption: 'Conoce nuestro campus' },
+        { kind: 'image', url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1280&q=80', alt: 'Estudiantes trabajando en aula moderna', posterUrl: '', caption: 'Aulas equipadas' },
+      ],
+      layout: {
+        align: 'left',
+        titleGradient: 'asterisks',
+        hideBadge: false,
+        hideSubtitle: false,
+        hideHighlights: false,
+        highlightStyle: 'soft',
+        hidePrimaryCta: false,
+        titleSize: 'default',
+        subtitleSize: 'md',
+        fontStyle: 'modern',
+        ctaSize: 'md',
+      },
+      featureLine: { enabled: true, icon: 'laptop', text: 'Plataforma *ListerCore* para familias y estudiantes' },
+      trustLine: { enabled: true, icon: 'landmark', text: 'Autorizado por el *Ministerio de Educación*' },
+      secondaryCta: { hide: false, kind: 'whatsapp', label: 'Consultar por WhatsApp', href: '', icon: '', style: 'whatsapp' },
+      media: { controlsMode: 'dock', logoPosition: 'top_right', hideCounter: false, hideCenterPlay: false, disableAutoplay: true, radius: '24px' },
+    } satisfies SiteHeroContent,
+    sections: {
+      ...baseSections,
+      modalities: { ...baseSections.modalities, enabled: true },
+    } satisfies SiteSectionsContent,
+    design: {
+      style: 'modern',
+      sectionRadius: '20px',
+      order: [...SITE_ORDERED_KEYS],
+      variants: { ...sectionVariants, hero: 'split_showcase', background: 'grid' },
+      announcementBar: {
+        enabled: true,
+        items: [
+          {
+            ...createDefaultAnnouncementItem(),
+            id: 'admision-2026',
+            kind: 'cta',
+            source: 'manual',
+            badge: 'ADMISIÓN 2026',
+            icon: 'megaphone',
+            text: 'Vacantes abiertas para Inicial, Primaria y Secundaria · Separa tu entrevista hoy.',
+            mobileText: 'Vacantes abiertas 2026',
+            cta: { label: 'Ver pasos', href: '#matricula', openInNewTab: false, style: 'pill' },
+            status: 'active',
+          },
+        ],
+      },
+    } satisfies SiteDesignChoice,
+  };
+};

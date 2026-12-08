@@ -1,5 +1,6 @@
-import type { JSX } from 'react';
+import type { CSSProperties, JSX } from 'react';
 import { getSite } from '@/lib/site-server';
+import { resolveSectionRadiusVars } from '@/lib/site-sections';
 import type { SiteConfig, SiteOrderedKey } from '@/lib/types';
 import { InstitutionContact } from './institution-contact';
 import { InstitutionHero } from './institution-hero';
@@ -39,7 +40,10 @@ export const LandingPage = async (): Promise<JSX.Element> => {
   if (site.brand) {
     const blocks = site.brand.design.order.filter((key) => hasContent(key, site));
     return (
-      <div data-site-style={site.brand.design.style}>
+      <div
+        data-site-style={site.brand.design.style}
+        style={resolveSectionRadiusVars(site.brand.design.sectionRadius) as CSSProperties | undefined}
+      >
         <InstitutionHero site={site} />
         {blocks.map((key, i): JSX.Element => {
           const Block = institutionBlocks[key];

@@ -21,10 +21,14 @@ export const useAcademicForm = <V, T>({ initial, validate, save, onSaved, succes
 
   const setField = useCallback(<K extends keyof V>(key: K, value: V[K]): void => {
     setValues((current) => ({ ...current, [key]: value }));
+    const prefix = `${String(key)}.`;
     setErrors((current) => {
-      if (!(key as string in current)) return current;
-      const next = { ...current };
-      delete next[key as string];
+      const hasMatch = String(key) in current || Object.keys(current).some((k) => k.startsWith(prefix));
+      if (!hasMatch) return current;
+      const next: Record<string, string> = {};
+      for (const [k, msg] of Object.entries(current)) {
+        if (k !== String(key) && !k.startsWith(prefix)) next[k] = msg;
+      }
       return next;
     });
   }, []);
@@ -33,6 +37,7 @@ export const useAcademicForm = <V, T>({ initial, validate, save, onSaved, succes
     const local = validate?.(values) ?? {};
     if (Object.keys(local).length > 0) {
       setErrors(local);
+      sileo.error({ title: 'Revisa los campos marcados', description: Object.values(local)[0] });
       return;
     }
     startTransition(async (): Promise<void> => {

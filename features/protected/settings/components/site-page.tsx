@@ -1,23 +1,32 @@
 'use client';
 
-import type { JSX } from 'react';
-import { Eye, Image as ImageIcon, Layers, LayoutTemplate, Palette, Phone, Sparkles, Type } from 'lucide';
+import { useState, type JSX, type ReactNode } from 'react';
+import { Blocks, ChevronDown, Compass, Eye, Grid2x2, Image as ImageIcon, Layers, LayoutTemplate, Megaphone, Palette, PanelTop, Phone, Sparkles, Type, WandSparkles } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
+import { Textarea } from '@/components/ui/textarea';
 import { AcademicPage, LoadError, PageSkeleton, controlClassName } from '@/features/protected/academic/components/academic-ui';
+import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import { useWorkspace } from '@/features/protected/dashboard/hooks/use-workspace';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { cloudinarySized, isHexColor } from '@/lib/brand';
+import { BENEFIT_ICONS, buildDemoSiteShowcasePreset, parseSectionRadiusPx, SITE_BACKGROUND_STYLES, SITE_HERO_LIMITS, SITE_SECTION_KEYS, SITE_STYLES } from '@/lib/site-sections';
+import type { SiteBackgroundStyle } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { useGetSite } from '../hooks/use-get-site';
 import { useSaveSite } from '../hooks/use-save-site';
-import { SiteDesignEditor } from './site-design-editor';
+import { SiteAnnouncementBarEditor } from './site-announcement-bar-editor';
+import { SiteHeroTypeEditor, SiteSectionsLayoutBar, SiteStyleAndBackgroundEditor } from './site-design-editor';
+import { ComingSoonBadge, SiteFutureHeroLibrary, SiteFutureLandingTypes, SiteFutureTokensStrip } from './site-future-architecture';
+import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSectionLibrary } from './site-future-libraries';
 import { SiteHeroField } from './site-hero-field';
+import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
 import { SiteSectionsEditor } from './site-sections-editor';
 import type { Site, SiteValues } from '../types';
 
-type TextKey = Exclude<keyof SiteValues, 'highlights' | 'sections' | 'design'>;
+type TextKey = Exclude<keyof SiteValues, 'highlights' | 'hero' | 'sections' | 'design'>;
 interface TextField {
   key: TextKey;
   label: string;
@@ -26,6 +35,8 @@ interface TextField {
   hint?: string;
   wide?: boolean;
   inputMode?: 'url' | 'email' | 'tel' | 'numeric';
+  // A compact textarea that keeps line breaks (the API keeps them too)
+  multiline?: boolean;
 }
 
 const identity: TextField[] = [
@@ -45,24 +56,35 @@ const contact: TextField[] = [
   { key: 'emailPrivacy', label: 'Correo de privacidad (datos personales)', placeholder: 'privacidad@…', max: 160, inputMode: 'email' },
   { key: 'address', label: 'Dirección', placeholder: 'Ej.: Asoc. Señor de los Milagros Mz. L Lt. 1, Carmen Alto', max: 200 },
   { key: 'city', label: 'Ciudad', placeholder: 'Ej.: Ayacucho, Perú', max: 120 },
-  { key: 'mapsUrl', label: 'Enlace de Google Maps', placeholder: 'https://maps.app.goo.gl/…', max: 500, inputMode: 'url' },
+  { key: 'mapsUrl', label: 'Enlace de Google Maps', placeholder: 'https://maps.app.goo.gl/…', max: 500, inputMode: 'url', hint: 'Activa el botón «Ver en Google Maps» en el pie de página y en Contacto.' },
 ];
 const cover: TextField[] = [
   { key: 'heroBadge', label: 'Etiqueta', placeholder: 'Ej.: CEBA Privado Virtual · Ayacucho', max: 80 },
-  { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu secundaria, a tu ritmo y desde casa.', max: 120 },
-  { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true },
+  { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu secundaria, a tu ritmo y desde casa.', max: 120, hint: 'Palabras reales separadas por espacios (sin repetir letras seguidas).' },
+  { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true, multiline: true, hint: 'Puedes usar saltos de línea para separar ideas cortas (la portada dividida los respeta).' },
 ];
 
-const Section = ({ id, icon, title, description, children }: { id: string; icon: IconInput; title: string; description: string; children: JSX.Element | JSX.Element[] }): JSX.Element => (
+type SiteTab = 'content' | 'design';
+
+const isCoverErrorKey = (key: string): boolean => key === 'heroBadge' || key === 'heroTitle' || key === 'heroSubtitle' || key === 'highlights' || key.startsWith('hero.');
+
+const isDesignOnlyErrorKey = (key: string): boolean => key === 'logoUrl' || key === 'primaryColor' || key === 'accentColor' || key === 'design' || key.startsWith('design.') || key.startsWith('sections.') || isCoverErrorKey(key);
+
+const isVisibleInTab = (key: string, tab: SiteTab): boolean => (tab === 'design' ? isDesignOnlyErrorKey(key) : !isDesignOnlyErrorKey(key));
+
+const Section = ({ id, icon, title, description, badge, children }: { id: string; icon: IconInput; title: string; description: string; badge?: JSX.Element; children: ReactNode }): JSX.Element => (
   <section aria-labelledby={id} className="rounded-2xl border border-border bg-background p-5 md:p-6">
     <header className="flex items-start gap-3">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand" aria-hidden="true">
         <MorphIcon icon={icon} size={16} />
       </span>
-      <div>
-        <h2 id={id} className="text-base font-semibold text-foreground">
-          {title}
-        </h2>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id={id} className="text-base font-semibold text-foreground">
+            {title}
+          </h2>
+          {badge}
+        </div>
         <p className="mt-0.5 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
       </div>
     </header>
@@ -70,13 +92,97 @@ const Section = ({ id, icon, title, description, children }: { id: string; icon:
   </section>
 );
 
+const CollapsibleSection = ({
+  id,
+  icon,
+  title,
+  description,
+  summaryTag,
+  badge,
+  hasError = false,
+  isOpen,
+  onToggle,
+  children,
+}: {
+  id: string;
+  icon: IconInput;
+  title: string;
+  description: string;
+  summaryTag?: string;
+  badge?: JSX.Element;
+  hasError?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}): JSX.Element => {
+  const expanded = isOpen || hasError;
+  return (
+    <section aria-labelledby={id} className={cn('rounded-2xl border bg-background transition-colors', hasError ? 'border-destructive/50' : 'border-border')}>
+      <button
+        type="button"
+        id={id}
+        aria-expanded={expanded}
+        aria-controls={`${id}-body`}
+        onClick={onToggle}
+        className="flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors hover:bg-surface/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:px-5"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand" aria-hidden="true">
+          <MorphIcon icon={icon} size={16} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-foreground md:text-base">{title}</span>
+            {summaryTag && <span className="pill bg-secondary text-muted-foreground">{summaryTag}</span>}
+            {badge}
+            {hasError && <span className="size-2 rounded-full bg-destructive" aria-label="con errores" />}
+          </span>
+          <span className="mt-0.5 line-clamp-1 block text-xs text-muted-foreground">{description}</span>
+        </span>
+        <MorphIcon icon={ChevronDown} size={17} className={cn('shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-180')} />
+      </button>
+      {expanded && (
+        <div id={`${id}-body`} className="border-t border-border p-4 md:p-6">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+};
+
+const DESIGN_SECTION_IDS = ['site-brand', 'site-design', 'site-hero-design', 'site-sections-design', 'site-announcement-bar', 'site-landing-types', 'site-hero-library', 'site-layout-library', 'site-section-library', 'site-builder-platform'] as const;
+
 // canDesign (the platform superadmin) adds the logo, the colors and the design of the site; dirección never sees them
 const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; canDesign: boolean; onSaved: () => void }): JSX.Element => {
   const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, canDesign, onSaved });
-  const field = ({ key, label, placeholder, max, hint, wide, inputMode }: TextField): JSX.Element => (
+  const [activeTab, setActiveTab] = useState<SiteTab>('content');
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [demoLoadedNotice, setDemoLoadedNotice] = useState(false);
+
+  const toggleSection = (id: string): void => setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+  const allDesignOpen = DESIGN_SECTION_IDS.every((id) => openSections[id]);
+  const setAllDesignOpen = (open: boolean): void =>
+    setOpenSections(Object.fromEntries(DESIGN_SECTION_IDS.map((id) => [id, open])));
+
+  const loadDemoData = (): void => {
+    const preset = buildDemoSiteShowcasePreset({
+      logoUrl: values.logoUrl,
+      primaryColor: values.primaryColor,
+      accentColor: values.accentColor,
+      type,
+    });
+    (Object.keys(preset) as Array<keyof typeof preset>).forEach((k) => {
+      setField(k, preset[k] as never);
+    });
+    setDemoLoadedNotice(true);
+  };
+  const field = ({ key, label, placeholder, max, hint, wide, inputMode, multiline }: TextField): JSX.Element => (
     <div key={key} className={wide ? 'sm:col-span-2' : undefined}>
       <FormField id={`site-${key}`} label={label} hint={hint} error={errors[key]}>
-        <Input id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} disabled={!canEdit} inputMode={inputMode} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={controlClassName} />
+        {multiline ? (
+          <Textarea id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} rows={3} disabled={!canEdit} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={cn(controlClassName, 'min-h-0 resize-y')} />
+        ) : (
+          <Input id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} disabled={!canEdit} inputMode={inputMode} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={controlClassName} />
+        )}
       </FormField>
     </div>
   );
@@ -88,9 +194,48 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
       </div>
     </FormField>
   );
+  const coverBasicFields: JSX.Element = (
+    <>
+      <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+        {cover.map(field)}
+      </fieldset>
+      <fieldset className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" disabled={!canEdit}>
+        <legend className="mb-1 text-sm font-semibold text-foreground">Destacados (hasta {SITE_HERO_LIMITS.highlights})</legend>
+        <p className="-mt-1 mb-1 text-xs text-muted-foreground sm:col-span-2 xl:col-span-4">La portada de fondo completo muestra los tres primeros; la dividida los muestra como tarjetas con su ícono (opcional).</p>
+        {values.highlights.map(
+          (h, i): JSX.Element => (
+            <div key={i} className="space-y-2 rounded-xl border border-border p-3">
+              <Input aria-label={`Destacado ${i + 1}: título`} value={h.title} placeholder="Ej.: 100 % virtual" maxLength={40} disabled={!canEdit} onChange={(e): void => setField('highlights', values.highlights.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className={controlClassName} />
+              <Input aria-label={`Destacado ${i + 1}: texto`} value={h.text} placeholder="Ej.: clases en vivo desde el celular o la PC" maxLength={120} disabled={!canEdit} onChange={(e): void => setField('highlights', values.highlights.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} className={controlClassName} />
+              <select aria-label={`Destacado ${i + 1}: ícono (opcional)`} value={h.icon} disabled={!canEdit} onChange={(e): void => setField('highlights', values.highlights.map((x, j) => (j === i ? { ...x, icon: e.target.value } : x)))} className={cn(controlClassName, 'h-10 w-full rounded-md border border-input bg-transparent px-2 text-sm')}>
+                <option value="">Sin ícono</option>
+                {BENEFIT_ICONS.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ),
+        )}
+        {errors.highlights && <p className="text-sm text-destructive sm:col-span-2 xl:col-span-4">{errors.highlights}</p>}
+      </fieldset>
+    </>
+  );
   const primary = isHexColor(values.primaryColor) ? values.primaryColor : '';
   const accent = isHexColor(values.accentColor) ? values.accentColor : primary;
   const logo = HTTPS_URL.test(values.logoUrl) ? values.logoUrl : '';
+  const errorKeys = Object.keys(errors).filter((k) => Boolean(errors[k]));
+  const isSplitHero = values.design.variants.hero === 'split_showcase';
+  const hasContentErrors = errorKeys.some((k) => isVisibleInTab(k, 'content'));
+  const hasDesignErrors = errorKeys.some((k) => isVisibleInTab(k, 'design'));
+  const inactiveErrorTab: SiteTab | null = canDesign
+    ? errorKeys.some((k) => !isVisibleInTab(k, activeTab))
+      ? activeTab === 'content'
+        ? 'design'
+        : 'content'
+      : null
+    : null;
 
   return (
     <form
@@ -100,91 +245,356 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
         submit();
       }}
     >
-      <Section id="site-identity" icon={Type} title="Nombre" description="Cómo se presenta la institución en el sitio público y en el panel.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {identity.map(field)}
-        </fieldset>
-      </Section>
+      {canDesign && (
+        <div className="space-y-4">
+          <div role="tablist" aria-label="Configuración del sitio web" className="flex gap-1 overflow-x-auto border-b border-border">
+            <button
+              type="button"
+              role="tab"
+              id="site-tab-content"
+              aria-selected={activeTab === 'content'}
+              aria-controls="site-panel-content"
+              onClick={(): void => setActiveTab('content')}
+              className={cn('-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors', activeTab === 'content' ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              Contenido
+              {hasContentErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="site-tab-design"
+              aria-selected={activeTab === 'design'}
+              aria-controls="site-panel-design"
+              onClick={(): void => setActiveTab('design')}
+              className={cn('-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors', activeTab === 'design' ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              Diseño del sitio
+              <span className="pill bg-brand-soft text-brand">Plataforma</span>
+              {hasDesignErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+            </button>
+          </div>
 
-      <Section id="site-images" icon={ImageIcon} title="Imagen de portada" description="La foto grande del inicio. Se sube aquí mismo y se guarda en el servidor de la plataforma.">
-        <SiteHeroField heroImage={site.heroImage} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
-      </Section>
-
-      <Section id="site-contact" icon={Phone} title="Contacto" description="Aparece en la página de contacto, el pie de página, el botón de WhatsApp y los carnés.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {contact.map(field)}
-        </fieldset>
-      </Section>
-
-      <Section id="site-cover" icon={Sparkles} title="Portada" description="Textos sobre la imagen de portada. Si los dejas vacíos se usan el nombre, el lema y la descripción.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {cover.map(field)}
-        </fieldset>
-        <fieldset className="mt-6 grid gap-4 sm:grid-cols-3" disabled={!canEdit}>
-          <legend className="mb-2 text-sm font-semibold text-foreground">Destacados (hasta tres)</legend>
-          {values.highlights.map(
-            (h, i): JSX.Element => (
-              <div key={i} className="space-y-2 rounded-xl border border-border p-3">
-                <Input aria-label={`Destacado ${i + 1}: título`} value={h.title} placeholder="Ej.: 100 % virtual" maxLength={40} disabled={!canEdit} onChange={(e): void => setField('highlights', values.highlights.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className={controlClassName} />
-                <Input aria-label={`Destacado ${i + 1}: texto`} value={h.text} placeholder="Ej.: clases en vivo desde el celular o la PC" maxLength={120} disabled={!canEdit} onChange={(e): void => setField('highlights', values.highlights.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} className={controlClassName} />
-              </div>
-            ),
+          {inactiveErrorTab && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <span>Hay errores de validación en la pestaña {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}.</span>
+              <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="font-semibold underline underline-offset-4 hover:opacity-80">
+                Ir a {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
+              </button>
+            </div>
           )}
-          {errors.highlights && <p className="text-sm text-destructive sm:col-span-3">{errors.highlights}</p>}
-        </fieldset>
-      </Section>
+        </div>
+      )}
 
-      <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
-        <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
-      </Section>
+      {/* Keep both panels mounted when canDesign is true so switching tabs preserves inner UI state */}
+      <div
+        id={canDesign ? 'site-panel-content' : undefined}
+        role={canDesign ? 'tabpanel' : undefined}
+        aria-labelledby={canDesign ? 'site-tab-content' : undefined}
+        hidden={canDesign && activeTab !== 'content'}
+        className={cn('space-y-8', canDesign && activeTab !== 'content' && 'hidden')}
+      >
+        <Section id="site-identity" icon={Type} title="Nombre" description="Cómo se presenta la institución en el sitio público y en el panel.">
+          <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+            {identity.map(field)}
+          </fieldset>
+        </Section>
+
+        <Section id="site-images" icon={ImageIcon} title="Imagen de portada" description="La foto grande del inicio. Se sube aquí mismo y se guarda en el servidor de la plataforma.">
+          <SiteHeroField heroImage={site.heroImage} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
+        </Section>
+
+        <Section id="site-contact" icon={Phone} title="Contacto y ubicación" description="Aparece en la página de contacto, el pie de página, el botón de WhatsApp y los carnés.">
+          <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+            {contact.map(field)}
+          </fieldset>
+        </Section>
+
+        {!canDesign && (
+          <Section id="site-cover" icon={Sparkles} title="Portada" description="Textos sobre la imagen de portada. Si los dejas vacíos se usan el nombre, el lema y la descripción.">
+            {coverBasicFields}
+            {isSplitHero && (
+              <SiteHeroShowcaseEditor
+                hero={values.hero}
+                coverText={{ badge: values.heroBadge, title: values.heroTitle, subtitle: values.heroSubtitle }}
+                highlights={values.highlights}
+                whatsappNumber={values.whatsappNumber}
+                displayName={values.displayName}
+                tagline={values.tagline}
+                logoUrl={values.logoUrl}
+                primaryColor={values.primaryColor}
+                accentColor={values.accentColor}
+                backgroundVariant={(values.design.variants.background as SiteBackgroundStyle | undefined) ?? 'grid'}
+                type={type}
+                canEdit={canEdit}
+                inUse
+                errors={errors}
+                onChange={(next): void => setField('hero', next)}
+                onCoverTextChange={(patch): void => {
+                  if (patch.badge !== undefined) setField('heroBadge', patch.badge);
+                  if (patch.title !== undefined) setField('heroTitle', patch.title);
+                  if (patch.subtitle !== undefined) setField('heroSubtitle', patch.subtitle);
+                }}
+                onHighlightsChange={(next): void => setField('highlights', next)}
+                onWhatsappNumberChange={(next): void => setField('whatsappNumber', next)}
+              />
+            )}
+          </Section>
+        )}
+
+        {!canDesign && (
+          <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
+            <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+          </Section>
+        )}
+      </div>
 
       {canDesign && (
-        <div className="space-y-8 border-t border-dashed border-border pt-8">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">Diseño del sitio</h2>
-            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Solo la plataforma lo ve y lo cambia: logo, colores, estilo, orden y diseño de las secciones. Dirección edita el contenido de arriba.</p>
+        <div id="site-panel-design" role="tabpanel" aria-labelledby="site-tab-design" hidden={activeTab !== 'design'} className={cn('space-y-4', activeTab !== 'design' && 'hidden')}>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground">Diseño del sitio</h2>
+                <span className="pill bg-brand-soft text-brand">Solo plataforma</span>
+              </div>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Cada bloque empieza comprimido como etiqueta: haz clic en cualquiera para editar marca, fondo, redondeo, portada, secciones o anuncios.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <button type="button" onClick={loadDemoData} className="btn-alt h-8 px-3 text-xs">
+                  <MorphIcon icon={WandSparkles} size={13} />
+                  Cargar datos de prueba
+                </button>
+              )}
+              <button type="button" onClick={(): void => setAllDesignOpen(!allDesignOpen)} className="btn-alt h-8 px-3 text-xs">
+                {allDesignOpen ? 'Comprimir todo' : 'Expandir todo'}
+              </button>
+            </div>
           </div>
-      <Section id="site-logo" icon={ImageIcon} title="Logo" description="El logo se sube a Cloudinary (carpeta de la institución) y aquí se pega su URL de «Copy URL».">
-        <fieldset className="grid gap-4 sm:grid-cols-[8rem_1fr]">
-          <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface p-3">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- preview of an external URL being typed
-              <img src={cloudinarySized(logo, 256)} alt="Vista previa del logo" className="size-full object-contain" />
-            ) : (
-              <span className="text-center text-xs text-muted-foreground">Sin logo: se usa el de la plataforma</span>
-            )}
-          </div>
-          <div>{images.map(field)}</div>
-        </fieldset>
-      </Section>
 
-      <Section id="site-colors" icon={Palette} title="Colores" description="Toma los colores del logo. Del principal salen botones, enlaces y menú activo; el de acento acompaña degradados y resaltados. El tema oscuro se ajusta solo.">
-        <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
-          {colorField('primaryColor', 'Color principal', 'Vacío: se mantienen los colores de la plataforma.')}
-          {colorField('accentColor', 'Color de acento', 'Opcional: si lo dejas vacío se deriva del principal.')}
-        </fieldset>
-        {primary ? (
-          <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface p-4" aria-label="Vista previa de los colores">
-            <span className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white" style={{ background: primary }}>
-              Ingresar a la plataforma
-            </span>
-            <span className="text-2xl font-semibold" style={{ backgroundImage: `linear-gradient(124deg, ${primary} 30%, ${accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-              {values.displayName || 'Nombre de la institución'}
-            </span>
-          </div>
-        ) : (
-          <></>
-        )}
-      </Section>
+          {demoLoadedNotice && (
+            <p className="rounded-xl border border-brand/30 bg-brand-soft px-4 py-2.5 text-xs font-medium text-foreground">
+              Datos de prueba cargados en el formulario (incluye WhatsApp, ubicación de Google Maps, textos, íconos, videos y secciones). Haz clic en <strong>Guardar sitio web</strong> para aplicarlos en <code>/</code>.
+            </p>
+          )}
 
-          <Section id="site-design" icon={LayoutTemplate} title="Estilo y secciones" description="El estilo general del sitio, el orden de las secciones y el diseño de cada una. Los colores de la institución se aplican encima.">
-            <SiteDesignEditor design={values.design} type={type} error={errors['design.style'] ?? errors['design.variants']} onChange={(next): void => setField('design', next)} />
-          </Section>
+          <CollapsibleSection
+            id="site-brand"
+            icon={Palette}
+            title="Identidad de marca y Design System"
+            description="Logo institucional, color principal, color de acento y tokens del tema."
+            summaryTag={primary ? primary : 'Marca de plataforma'}
+            hasError={Boolean(errors.logoUrl || errors.primaryColor || errors.accentColor)}
+            isOpen={Boolean(openSections['site-brand'])}
+            onToggle={(): void => toggleSection('site-brand')}
+          >
+            <fieldset className="grid gap-4 sm:grid-cols-[8rem_1fr]" disabled={!canEdit}>
+              <div className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-border bg-surface p-3">
+                {logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- preview of an external URL being typed
+                  <img src={cloudinarySized(logo, 256)} alt="Vista previa del logo" className="size-full object-contain" />
+                ) : (
+                  <span className="text-center text-xs text-muted-foreground">Sin logo: se usa el de la plataforma</span>
+                )}
+              </div>
+              <div>{images.map(field)}</div>
+            </fieldset>
+
+            <div className="mt-6 border-t border-border pt-6">
+              <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+                {colorField('primaryColor', 'Color principal', 'Vacío: se mantienen los colores de la plataforma.')}
+                {colorField('accentColor', 'Color de acento', 'Opcional: si lo dejas vacío se deriva del principal.')}
+              </fieldset>
+              {primary ? (
+                <div className="mt-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-surface p-4" aria-label="Vista previa de los colores">
+                  <span className="inline-flex h-10 items-center rounded-full px-5 text-sm font-semibold text-white" style={{ background: primary }}>
+                    Ingresar a la plataforma
+                  </span>
+                  <span className="text-2xl font-semibold" style={{ backgroundImage: `linear-gradient(124deg, ${primary} 30%, ${accent})`, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
+                    {values.displayName || 'Nombre de la institución'}
+                  </span>
+                </div>
+              ) : (
+                <></>
+              )}
+            </div>
+
+            <div className="mt-6">
+              <SiteFutureTokensStrip />
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-design"
+            icon={LayoutTemplate}
+            title="Estilo general, fondo y redondeo"
+            description="Geometría general, fondo de página (cuadrícula, limpio o genérico) y redondeo con vista previa en vivo."
+            summaryTag={`${SITE_STYLES.find((s) => s.key === values.design.style)?.label ?? 'Moderno'} · ${SITE_BACKGROUND_STYLES.find((b) => b.key === (values.design.variants.background ?? 'grid'))?.label ?? 'Cuadrícula'} · ${parseSectionRadiusPx(values.design.sectionRadius, values.design.style)} px`}
+            hasError={Boolean(errors['design.style'] || errors['design.sectionRadius'] || errors['design.variants'])}
+            isOpen={Boolean(openSections['site-design'])}
+            onToggle={(): void => toggleSection('site-design')}
+          >
+            <SiteStyleAndBackgroundEditor design={values.design} canEdit={canEdit} error={errors['design.style'] ?? errors['design.sectionRadius'] ?? errors['design.variants']} onChange={(next): void => setField('design', next)} />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-hero-design"
+            icon={Sparkles}
+            title="Portada principal (Hero) y destacados"
+            description="Fondo completo o Dividido con multimedia: textos, tipografía, íconos, botones WhatsApp y reproductor."
+            summaryTag={isSplitHero ? 'Dividido con multimedia' : 'Fondo completo'}
+            hasError={Boolean(errors.heroBadge || errors.heroTitle || errors.heroSubtitle || errors.highlights || errors.whatsappNumber || errorKeys.some((k) => k.startsWith('hero.')))}
+            isOpen={Boolean(openSections['site-hero-design'])}
+            onToggle={(): void => toggleSection('site-hero-design')}
+          >
+            <SiteHeroTypeEditor
+              design={values.design}
+              canEdit={canEdit}
+              coverHeroSlot={
+                <div className="mt-5 rounded-2xl border border-border bg-surface/50 p-4 sm:p-5">
+                  <div className="mb-4">
+                    <h3 className="text-sm font-semibold text-foreground">Textos de portada y destacados</h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Textos sobre la imagen de portada y tarjetas destacadas. Si los dejas vacíos se usan el nombre, el lema y la descripción de «Contenido».</p>
+                  </div>
+                  {coverBasicFields}
+                </div>
+              }
+              splitShowcaseSlot={
+                <SiteHeroShowcaseEditor
+                  hero={values.hero}
+                  coverText={{ badge: values.heroBadge, title: values.heroTitle, subtitle: values.heroSubtitle }}
+                  highlights={values.highlights}
+                  whatsappNumber={values.whatsappNumber}
+                  displayName={values.displayName}
+                  tagline={values.tagline}
+                  logoUrl={values.logoUrl}
+                  primaryColor={values.primaryColor}
+                  accentColor={values.accentColor}
+                  backgroundVariant={(values.design.variants.background as SiteBackgroundStyle | undefined) ?? 'grid'}
+                  type={type}
+                  canEdit={canEdit}
+                  inUse
+                  collapsible={false}
+                  errors={errors}
+                  onChange={(next): void => setField('hero', next)}
+                  onCoverTextChange={(patch): void => {
+                    if (patch.badge !== undefined) setField('heroBadge', patch.badge);
+                    if (patch.title !== undefined) setField('heroTitle', patch.title);
+                    if (patch.subtitle !== undefined) setField('heroSubtitle', patch.subtitle);
+                  }}
+                  onHighlightsChange={(next): void => setField('highlights', next)}
+                  onWhatsappNumberChange={(next): void => setField('whatsappNumber', next)}
+                />
+              }
+              onChange={(next): void => setField('design', next)}
+            />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-sections-design"
+            icon={Layers}
+            title="Secciones de la portada (orden, diseño y contenido)"
+            description="Orden, variante visual, íconos, beneficios, formas de atención, niveles, matrícula, preguntas y cierre."
+            summaryTag={`${SITE_SECTION_KEYS.filter((k) => values.sections[k].enabled).length} de ${SITE_SECTION_KEYS.length} activas`}
+            hasError={Boolean(errors['design.variants'] || errorKeys.some((k) => k.startsWith('sections.')))}
+            isOpen={Boolean(openSections['site-sections-design'])}
+            onToggle={(): void => toggleSection('site-sections-design')}
+          >
+            <div className="space-y-6">
+              <SiteSectionsLayoutBar design={values.design} type={type} canEdit={canEdit} error={errors['design.variants']} onChange={(next): void => setField('design', next)} />
+              <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+            </div>
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-announcement-bar"
+            icon={Megaphone}
+            title="Barra de anuncios (Announcement Bar)"
+            description="Avisos superiores o flotantes con datos enlazados del tenant, programación horaria y contraste WCAG AA."
+            summaryTag={values.design.announcementBar.enabled ? `${values.design.announcementBar.items.length} configuradas` : 'Inactiva'}
+            hasError={Boolean(errors['design.announcementBar'])}
+            isOpen={Boolean(openSections['site-announcement-bar'])}
+            onToggle={(): void => toggleSection('site-announcement-bar')}
+          >
+            <SiteAnnouncementBarEditor
+              bar={values.design.announcementBar}
+              siteValues={values}
+              type={type}
+              canEdit={canEdit}
+              error={errors['design.announcementBar']}
+              onChange={(announcementBar): void => setField('design', { ...values.design, announcementBar })}
+            />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-landing-types"
+            icon={Compass}
+            title="Taxonomía de tipos de landing"
+            badge={<ComingSoonBadge />}
+            description="Tipos de página pública según objetivo funcional o comercial previstos en el estándar modular."
+            isOpen={Boolean(openSections['site-landing-types'])}
+            onToggle={(): void => toggleSection('site-landing-types')}
+          >
+            <SiteFutureLandingTypes />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-hero-library"
+            icon={PanelTop}
+            title="Biblioteca de Hero Sections"
+            badge={<ComingSoonBadge />}
+            description="Composiciones de portada principal y propiedades editables por variante."
+            isOpen={Boolean(openSections['site-hero-library'])}
+            onToggle={(): void => toggleSection('site-hero-library')}
+          >
+            <SiteFutureHeroLibrary />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-layout-library"
+            icon={Grid2x2}
+            title="Biblioteca de layouts para secciones"
+            badge={<ComingSoonBadge />}
+            description="Distribuciones reutilizables y propiedades de grilla, espaciado y alineación."
+            isOpen={Boolean(openSections['site-layout-library'])}
+            onToggle={(): void => toggleSection('site-layout-library')}
+          >
+            <SiteFutureLayoutLibrary />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-section-library"
+            icon={Blocks}
+            title="Biblioteca completa de secciones editables"
+            badge={<ComingSoonBadge />}
+            description="Catálogo modular completo por categoría funcional."
+            isOpen={Boolean(openSections['site-section-library'])}
+            onToggle={(): void => toggleSection('site-section-library')}
+          >
+            <SiteFutureSectionLibrary />
+          </CollapsibleSection>
+
+          <CollapsibleSection
+            id="site-builder-platform"
+            icon={WandSparkles}
+            title="Responsive, recursos, editor visual y evolución"
+            badge={<ComingSoonBadge />}
+            description="Capacidades transversales del futuro sistema modular: responsive, Asset Library y editor Drag & Drop."
+            isOpen={Boolean(openSections['site-builder-platform'])}
+            onToggle={(): void => toggleSection('site-builder-platform')}
+          >
+            <SiteFuturePlatformCapabilities />
+          </CollapsibleSection>
         </div>
       )}
 
       {canEdit && (
-        <div className="sticky bottom-4 flex justify-end">
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3">
+          {inactiveErrorTab && (
+            <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="pill border border-destructive/30 bg-background px-3 py-1.5 text-destructive shadow-sm hover:bg-destructive/10">
+              Ver errores en {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
+            </button>
+          )}
           <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
             {isPending ? 'Guardando…' : 'Guardar sitio web'}
           </button>
@@ -198,11 +608,13 @@ const HTTPS_URL = /^https:\/\/[^\s<>"]+$/;
 
 // Configuración › Sitio web: name, logo, cover, colors, contact and cover texts of the institution's own site. Saving
 // refreshes the cached site and the page around it, so the panel takes the new brand at once
-export const SitePage = (): JSX.Element => {
+export const SitePage = ({ publicInstitution }: { publicInstitution?: string }): JSX.Element => {
   const page = useGetSite();
+  const slug = useInstitutionSlug();
   // The suggested texts depend on the kind; the form starts again once the session tells it
   const { institutionType } = useWorkspace();
   const data = page.data;
+  const mismatch = Boolean(publicInstitution && slug && slug !== publicInstitution);
   return (
     <AcademicPage context={null} titleId="site-title" title="Sitio web y marca" description="El nombre, logo, colores y datos de contacto que ven estudiantes, familias y visitantes. Mientras no guardes nada, el sitio usa la marca de la plataforma.">
       {page.error ? (
@@ -211,6 +623,11 @@ export const SitePage = (): JSX.Element => {
         <PageSkeleton />
       ) : (
         <div className="space-y-6">
+          {mismatch && (
+            <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs leading-5 text-amber-900 dark:text-amber-200">
+              Estás editando el sitio de <strong>{slug}</strong>, pero la portada pública local (<code>/</code>) está apuntando actualmente a <strong>{publicInstitution}</strong> (<code>APP__SITE__INSTITUTION</code>). Cambia de institución arriba o actualiza esa variable para ver estos cambios en <code>/</code>.
+            </p>
+          )}
           {!data.canEdit && (
             <p className="flex items-center gap-2 rounded-lg bg-secondary px-4 py-3 text-sm text-muted-foreground">
               <MorphIcon icon={Eye} size={16} />

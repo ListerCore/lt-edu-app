@@ -1,6 +1,6 @@
 import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
-import type { SiteDesignChoice, SiteSectionsContent } from '@/lib/types';
+import type { SiteDesignChoice, SiteHeroContent, SiteHighlight, SiteSectionsContent } from '@/lib/types';
 
 export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
 
@@ -190,6 +190,8 @@ export interface AuditRow {
   actionClass: string;
   summary: string;
   changes: Array<{ field: string; before: string; after: string }>;
+  // Sign-ins only (module 'access'): where from and how
+  access: { ip: string; device: string; userAgent: string; method: string } | null;
 }
 
 export interface AuditPageState {
@@ -233,7 +235,7 @@ export interface SiteData {
   canDesign: boolean;
 }
 
-// The form keeps three highlight slots; empty ones are dropped on save
+// The form keeps four highlight slots; empty ones are dropped on save
 export interface SiteValues {
   displayName: string;
   tagline: string;
@@ -253,7 +255,9 @@ export interface SiteValues {
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;
-  highlights: Array<{ title: string; text: string }>;
+  highlights: SiteHighlight[];
+  // Optional promo, main button and media of the split cover; empty parts fall back to the rest of the site
+  hero: SiteHeroContent;
   // Blocks of the home page below the cover; they start from the suggested texts of the kind until saved
   sections: SiteSectionsContent;
   // Style, order and variants; sent only by the platform superadmin (the API keeps them for anyone else)

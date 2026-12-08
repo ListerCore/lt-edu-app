@@ -1,0 +1,416 @@
+'use client';
+
+import Image from 'next/image';
+import { useState, type CSSProperties, type JSX } from 'react';
+import {
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  BookOpen,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Film,
+  Flame,
+  Globe,
+  GraduationCap,
+  Heart,
+  Landmark,
+  Laptop,
+  LogIn,
+  MapPin,
+  Maximize,
+  MessageCircle,
+  Pause,
+  PenLine,
+  Percent,
+  Phone,
+  Play,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Star,
+  Tag,
+  Users,
+  Video,
+  Volume2,
+  WandSparkles,
+} from 'lucide';
+import type { IconInput } from 'morphicons/react';
+import { SiteBackdropVisual } from '@/components/layout/site-background';
+import { MorphIcon } from '@/components/ui/morph-icon';
+import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { Highlighted } from '@/features/public/landing/components/highlighted';
+import { cloudinarySized, isHexColor } from '@/lib/brand';
+import { clampHeroTitleSize, extractYouTubeId, heroCtaLabel, resolveHeroMediaRadiusCss, splitHeroFontStyle, youTubeThumbnailUrl } from '@/lib/site-sections';
+import type { SiteBackgroundStyle, SiteHeroContent, SiteHeroPromoIcon, SiteHeroPromoTone, SiteHeroSecondaryStyle, SiteHeroTitleSize, SiteHighlight } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+const previewBenefitIcons: Record<string, IconInput> = {
+  award: Award,
+  graduation: GraduationCap,
+  clock: Clock,
+  calendar: CalendarDays,
+  smartphone: Smartphone,
+  laptop: Laptop,
+  video: Video,
+  globe: Globe,
+  landmark: Landmark,
+  users: Users,
+  book: BookOpen,
+  shield: ShieldCheck,
+  'badge-check': BadgeCheck,
+  sparkles: Sparkles,
+  map: MapPin,
+  heart: Heart,
+  star: Star,
+};
+
+const previewCtaIcons: Record<string, IconInput> = {
+  graduation: GraduationCap,
+  pen: PenLine,
+  send: Send,
+  'arrow-right': ArrowRight,
+  sparkles: Sparkles,
+  message: MessageCircle,
+  'log-in': LogIn,
+  calendar: CalendarDays,
+  phone: Phone,
+};
+
+const previewPromoIcons: Record<SiteHeroPromoIcon, IconInput> = {
+  tag: Tag,
+  flame: Flame,
+  sparkles: Sparkles,
+  award: Award,
+  percent: Percent,
+  clock: Clock,
+};
+
+const promoToneBox: Record<SiteHeroPromoTone, string> = {
+  warm: 'border-amber-400/50 bg-amber-50/90 text-amber-950 dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-100',
+  brand: 'border-brand/25 bg-brand-soft text-foreground',
+  accent: 'border-(--brand-accent)/35 bg-(--brand-accent)/10 text-foreground',
+};
+
+const previewTitleSizeClass: Record<SiteHeroTitleSize, string> = {
+  compact: 'text-lg sm:text-xl',
+  default: 'text-xl sm:text-2xl',
+  large: 'text-2xl sm:text-[1.75rem]',
+  display: 'text-[1.65rem] sm:text-[2rem]',
+};
+
+export interface SiteHeroLivePreviewProps {
+  hero: SiteHeroContent;
+  coverText: { badge: string; title: string; subtitle: string };
+  highlights: SiteHighlight[];
+  displayName: string;
+  tagline: string;
+  logoUrl: string;
+  primaryColor: string;
+  accentColor: string;
+  whatsappNumber: string;
+  backgroundVariant?: SiteBackgroundStyle;
+  type: InstitutionType;
+  canEdit: boolean;
+  onApplyShowcasePreset: () => void;
+}
+
+// Live two-column WYSIWYG preview inside the Split Showcase configurator so admins see icon choices,
+// typography styles, title sizing, pill CTAs, promo capsule, and the YouTube/MP4 media dock in real time.
+export const SiteHeroLivePreview = ({
+  hero,
+  coverText,
+  highlights,
+  displayName,
+  tagline,
+  logoUrl,
+  primaryColor,
+  accentColor,
+  whatsappNumber,
+  backgroundVariant = 'grid',
+  type,
+  canEdit,
+  onApplyShowcasePreset,
+}: SiteHeroLivePreviewProps): JSX.Element => {
+  const [slideIdx, setSlideIdx] = useState(0);
+  const { layout, featureLine, trustLine, promo, primaryCta, secondaryCta, media, slides } = hero;
+  const centered = layout.align === 'center';
+  const fonts = splitHeroFontStyle(layout.fontStyle);
+  const filledHighlights = layout.hideHighlights ? [] : highlights.filter((h) => h.title.trim() || h.text.trim());
+  const withIcons = filledHighlights.some((h) => h.icon);
+  const solidCards = layout.highlightStyle === 'solid';
+
+  const brandVars: CSSProperties = isHexColor(primaryColor)
+    ? ({
+        '--brand': primaryColor,
+        '--brand-solid': primaryColor,
+        '--brand-accent': isHexColor(accentColor) ? accentColor : primaryColor,
+        '--brand-soft': `${primaryColor}1a`,
+        '--hero-name': `linear-gradient(124deg, ${primaryColor} 30%, ${isHexColor(accentColor) ? accentColor : primaryColor})`,
+      } as CSSProperties)
+    : {};
+
+  const safeLogo = logoUrl.startsWith('https://') ? cloudinarySized(logoUrl, 256) : '';
+  const safeIdx = slides.length > 0 ? slideIdx % slides.length : 0;
+  const activeSlide = slides[safeIdx];
+  const ytId = activeSlide ? extractYouTubeId(activeSlide.url) : '';
+  const isPlayable = Boolean(ytId || activeSlide?.kind === 'video');
+  const isSingleImage = slides.length === 1 && activeSlide?.kind === 'image' && !ytId;
+  const many = slides.length > 1;
+  const showDock = !isSingleImage && media.controlsMode === 'dock' && (many || isPlayable);
+  const mediaRadiusCss = resolveHeroMediaRadiusCss(media.radius);
+  const effectiveTitleSize = clampHeroTitleSize(coverText.title.trim() || displayName.trim() || 'Tu Institución Educativa', layout.titleSize);
+  const thumbUrl = activeSlide ? (ytId ? youTubeThumbnailUrl(ytId) : activeSlide.kind === 'image' && activeSlide.url.startsWith('https://') ? activeSlide.url : activeSlide.posterUrl.startsWith('https://') ? activeSlide.posterUrl : '') : '';
+
+  const showPromo = Boolean(promo.enabled && promo.value.trim());
+  const ctaLabel = primaryCta.label.trim() || heroCtaLabel[type];
+  const CtaIcon = previewCtaIcons[primaryCta.icon] ?? GraduationCap;
+  const secIsCustom = secondaryCta.kind === 'custom';
+  const showSec = !secondaryCta.hide && (secIsCustom ? Boolean(secondaryCta.label.trim()) : true);
+  const secLabel = secondaryCta.label.trim() || (secIsCustom ? 'Más info' : 'WhatsApp');
+  const secStyle: SiteHeroSecondaryStyle = secondaryCta.style;
+  const SecIcon = secondaryCta.icon ? (previewCtaIcons[secondaryCta.icon] ?? ArrowRight) : null;
+
+  return (
+    <div style={brandVars} className="overflow-hidden rounded-2xl border border-border bg-background shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+          <span className="text-xs font-semibold text-foreground">Vista previa en vivo — Dividido con multimedia</span>
+        </div>
+        <button
+          type="button"
+          disabled={!canEdit}
+          onClick={onApplyShowcasePreset}
+          className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-soft px-3 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand/15 disabled:opacity-40"
+        >
+          <MorphIcon icon={WandSparkles} size={13} />
+          Aplicar estilo Showcase
+        </button>
+      </div>
+
+      <div className="relative grid gap-6 overflow-hidden p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.95fr)] lg:items-center">
+        <SiteBackdropVisual variant={backgroundVariant} mode="preview" />
+        {/* Left column preview */}
+        <div className={cn('relative z-1 min-w-0 space-y-2.5 overflow-hidden', centered && 'text-center')} style={fonts.accentFont ? { fontFamily: fonts.accentFont } : undefined}>
+          {!layout.hideBadge && (coverText.badge.trim() || tagline.trim()) && (
+            <p className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider [overflow-wrap:anywhere] text-muted-foreground uppercase">
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
+              {coverText.badge.trim() || tagline.trim()}
+            </p>
+          )}
+
+          <h3
+            className={cn(
+              'max-w-full leading-[1.05] font-bold tracking-tight text-balance [overflow-wrap:anywhere] text-foreground',
+              previewTitleSizeClass[effectiveTitleSize],
+              layout.titleGradient === 'full' && 'text-gradient',
+            )}
+            style={fonts.headingFont ? { fontFamily: fonts.headingFont } : undefined}
+          >
+            {layout.titleGradient === 'full' ? coverText.title.trim() || displayName.trim() || 'Tu Institución Educativa' : <Highlighted text={coverText.title.trim() || displayName.trim() || 'Tu Institución *Educativa*'} />}
+          </h3>
+
+          {!layout.hideSubtitle && coverText.subtitle.trim() && (
+            <p className={cn('max-w-full leading-snug font-medium [overflow-wrap:anywhere] text-foreground/85', layout.subtitleSize === 'sm' ? 'text-xs' : layout.subtitleSize === 'lg' ? 'text-sm' : 'text-[13px]')}>
+              <Highlighted text={coverText.subtitle} markClassName="font-bold text-brand" />
+            </p>
+          )}
+
+          {featureLine.enabled && featureLine.text.trim() && (
+            <p className={cn('flex items-center gap-1.5 text-xs font-semibold text-foreground', centered && 'justify-center')}>
+              {featureLine.icon && (
+                <span className="inline-flex size-5 shrink-0 items-center justify-center rounded bg-brand-soft text-brand">
+                  <MorphIcon icon={previewBenefitIcons[featureLine.icon] ?? Laptop} size={12} />
+                </span>
+              )}
+              <span>
+                <Highlighted text={featureLine.text} markClassName="font-bold text-brand" />
+              </span>
+            </p>
+          )}
+
+          {trustLine.enabled && trustLine.text.trim() && (
+            <p className={cn('flex items-center gap-1 text-[11px] font-medium text-muted-foreground', centered && 'justify-center')}>
+              {trustLine.icon && (
+                <span className="text-brand">
+                  <MorphIcon icon={previewBenefitIcons[trustLine.icon] ?? Landmark} size={12} />
+                </span>
+              )}
+              <span>
+                <Highlighted text={trustLine.text} markClassName="font-bold text-(--brand-accent)" />
+              </span>
+            </p>
+          )}
+
+          {showPromo && (
+            <div className={cn('inline-flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5', promoToneBox[promo.tone])}>
+              {promo.icon && (
+                <span className="text-amber-700 dark:text-amber-300">
+                  <MorphIcon icon={previewPromoIcons[promo.icon] ?? Tag} size={12} />
+                </span>
+              )}
+              {promo.label && <span className="text-[10px] font-bold uppercase">{promo.label}</span>}
+              {promo.oldValue && <span className="text-[11px] text-rose-500 line-through">{promo.oldValue}</span>}
+              <span className="text-base font-extrabold text-brand">{promo.value}</span>
+              {promo.note && (promo.noteStyle === 'text' ? <span className="text-[10px] font-bold text-(--brand-accent)">{promo.note}</span> : <span className="pill bg-brand-solid text-[10px] text-white">{promo.note}</span>)}
+            </div>
+          )}
+
+          {filledHighlights.length > 0 && (
+            <ul className="grid grid-cols-2 gap-1.5 pt-1 text-left sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+              {filledHighlights.map((h, i) => (
+                <li key={i} className="flex items-start gap-1.5 rounded-lg border border-border bg-background/90 p-2 shadow-2xs">
+                  {withIcons && (
+                    <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-md', solidCards ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand')}>
+                      <MorphIcon icon={previewBenefitIcons[h.icon] ?? Star} size={12} />
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-[11px] leading-tight font-semibold text-foreground">{h.title || 'Destacado'}</span>
+                    {h.text && <span className="block truncate text-[9px] text-muted-foreground">{h.text}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {(!layout.hidePrimaryCta || showSec) && (
+            <div className={cn('flex flex-wrap items-center gap-2 pt-1.5', centered && 'justify-center')}>
+              {!layout.hidePrimaryCta && (
+                <span className={cn('inline-flex items-center gap-1.5 rounded-full bg-brand-solid font-semibold text-white shadow-xs', layout.ctaSize === 'lg' ? 'h-9 px-4 text-xs' : 'h-8 px-3.5 text-[11px]')}>
+                  <MorphIcon icon={CtaIcon} size={13} />
+                  {ctaLabel}
+                </span>
+              )}
+              {showSec && (
+                <span
+                  title={!secIsCustom && !whatsappNumber.trim() ? 'Agrega el número de WhatsApp en la pestaña Contenido › Contacto para mostrarlo en el sitio público' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full font-semibold',
+                    layout.ctaSize === 'lg' ? 'h-9 px-4 text-xs' : 'h-8 px-3.5 text-[11px]',
+                    secStyle === 'whatsapp' && 'bg-[#25D366] text-white',
+                    secStyle === 'outline' && 'border border-border bg-background text-foreground',
+                    secStyle === 'soft' && 'border border-brand/25 bg-brand-soft text-brand',
+                    !secIsCustom && !whatsappNumber.trim() && 'opacity-65',
+                  )}
+                >
+                  {secIsCustom ? SecIcon && <MorphIcon icon={SecIcon} size={13} /> : <Image src="/icons/whatsapp-icon.svg" alt="" width={14} height={14} unoptimized className={cn('size-3.5', secStyle === 'whatsapp' && 'brightness-0 invert')} />}
+                  {secLabel}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Right column media preview */}
+        <div className="relative z-1 min-w-0 space-y-2">
+          <div style={{ borderRadius: mediaRadiusCss }} className="relative aspect-video overflow-hidden border border-border bg-surface shadow-sm transition-[border-radius] duration-150">
+            {thumbUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- live admin preview thumbnail
+              <img src={thumbUrl} alt={activeSlide?.alt || 'Multimedia'} className="size-full object-cover" />
+            ) : activeSlide?.kind === 'video' ? (
+              <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-zinc-900 text-white/80">
+                <MorphIcon icon={Film} size={22} />
+                <span className="text-[11px]">Video directo</span>
+              </div>
+            ) : (
+              <div className="flex size-full items-center justify-center p-4 [background:var(--hero-name)]">
+                {safeLogo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- preview of cloudinary URL
+                  <img src={safeLogo} alt="Escudo" className="max-h-20 object-contain drop-shadow" />
+                ) : (
+                  <span className="text-sm font-semibold text-white">{displayName || 'Portada multimedia'}</span>
+                )}
+              </div>
+            )}
+
+            {(ytId || activeSlide?.kind === 'video') && !media.hideCenterPlay && (
+              <span className="pointer-events-none absolute top-1/2 left-1/2 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white ring-2 ring-white/40">
+                <MorphIcon icon={Play} size={15} />
+              </span>
+            )}
+
+            {safeLogo && media.logoPosition !== 'none' && (
+              <span className={cn('pointer-events-none absolute flex size-8 items-center justify-center rounded-lg bg-background/90 p-1 shadow-xs', media.logoPosition === 'top_left' ? 'top-2 left-2' : slides.length > 1 && !media.hideCounter ? 'top-8 right-2' : 'top-2 right-2')}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- logo preview */}
+                <img src={safeLogo} alt="" className="size-full object-contain" />
+              </span>
+            )}
+
+            {slides.length > 1 && !media.hideCounter && (
+              <span className="absolute top-2 right-2 rounded-full bg-brand-solid px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                {safeIdx + 1}/{slides.length}
+              </span>
+            )}
+
+            {activeSlide?.caption && (
+              <span className="absolute bottom-2 left-2 max-w-[75%] truncate rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] text-white">{activeSlide.caption}</span>
+            )}
+          </div>
+
+          {showDock && (
+            <div className="flex items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-2.5 py-1.5 shadow-2xs">
+              {many && (
+                <button
+                  type="button"
+                  onClick={(): void => setSlideIdx((safeIdx - 1 + slides.length) % slides.length)}
+                  className="flex size-6 items-center justify-center rounded-full bg-brand-solid text-white"
+                  aria-label="Anterior"
+                >
+                  <MorphIcon icon={ChevronLeft} size={12} />
+                </button>
+              )}
+              {(isPlayable || many) && (
+                <span className="flex size-6 items-center justify-center rounded-full bg-rose-700 text-white">
+                  <MorphIcon icon={Pause} size={11} />
+                </span>
+              )}
+              {isPlayable && (
+                <span className="inline-flex h-6 items-center gap-1 rounded-full bg-brand-solid px-2 text-[10px] font-semibold text-white">
+                  <MorphIcon icon={Volume2} size={11} />
+                  Silenciar
+                </span>
+              )}
+              {many && (
+                <span className="flex items-center gap-1 px-1">
+                  {slides.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={(): void => setSlideIdx(i)}
+                      aria-label={`Elemento ${i + 1}`}
+                      className={cn('h-1.5 rounded-full', i === safeIdx ? 'w-3.5 bg-brand-solid' : 'w-1.5 bg-muted-foreground/35')}
+                    />
+                  ))}
+                </span>
+              )}
+              {many && (
+                <button
+                  type="button"
+                  onClick={(): void => setSlideIdx((safeIdx + 1) % slides.length)}
+                  className="flex size-6 items-center justify-center rounded-full bg-brand-solid text-white"
+                  aria-label="Siguiente"
+                >
+                  <MorphIcon icon={ChevronRight} size={12} />
+                </button>
+              )}
+              <span className="flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white">
+                <MorphIcon icon={Maximize} size={11} />
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {!secondaryCta.hide && secondaryCta.kind === 'whatsapp' && !whatsappNumber.trim() && (
+        <p className="border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
+          Aviso: el botón de WhatsApp aún no se muestra en la portada pública porque falta ingresar un número de WhatsApp válido en Contacto o debajo en «Botón secundario / WhatsApp».
+        </p>
+      )}
+    </div>
+  );
+};

@@ -4,7 +4,7 @@ import { publicSiteRpc } from './api/grpc/institution';
 import { siteHeroPath } from './brand';
 import { siteConfig } from './site';
 import { siteInstitution } from './site-institution';
-import { institutionTypeOf, resolveSiteDesign, resolveSiteSections, structureLabel } from './site-sections';
+import { institutionTypeOf, resolveHighlights, resolveSiteDesign, resolveSiteHero, resolveSiteSections, structureLabel } from './site-sections';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SiteConfig, SiteDesignChoice, SiteOrderedKey, SiteSectionsContent } from './types';
 
@@ -62,6 +62,8 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
   const design = resolveSiteDesign(s.design);
   const levels = result.data.levels.map(({ name, description, grades }) => ({ name, description, grades }));
   const attentionModes = result.data.attentionModes;
+  // The institution's own name: never the platform's (H-02), even before dirección writes a display name
+  const name = pick(s.displayName, pick(result.data.institutionName, siteConfig.name));
   return {
     ...siteConfig,
     institutionType,
@@ -69,7 +71,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
     // blocks its own home shows, then to the pages it has
     navigation: [...institutionNavigation(sections, design, institutionType, levels.length > 0, attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
     domain: siteHost() ?? siteConfig.domain,
-    name: pick(s.displayName, siteConfig.name),
+    name,
     tagline: pick(s.tagline, siteConfig.tagline),
     description: pick(s.description, siteConfig.description),
     phone: pick(s.phone, siteConfig.phone),
@@ -79,8 +81,9 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
       privacy: pick(s.emailPrivacy, siteConfig.emails.privacy),
     },
     whatsapp: {
-      number: pick(s.whatsappNumber, siteConfig.whatsapp.number),
-      message: pick(s.whatsappMessage, `Hola, quisiera más información sobre ${pick(s.displayName, result.data.institutionName)}.`),
+      // Only the institution's own number: without one there is no WhatsApp button (H-01), never the platform's chat
+      number: s.whatsappNumber.trim(),
+      message: pick(s.whatsappMessage, `Hola, quisiera más información sobre ${name}.`),
     },
     office: {
       ...siteConfig.office,
@@ -94,7 +97,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
       heroUrl: s.heroImage ? siteHeroPath(institution, s.heroImage) : '',
       primaryColor: s.primaryColor,
       accentColor: s.accentColor,
-      hero: { badge: s.heroBadge, title: s.heroTitle, subtitle: s.heroSubtitle, highlights: s.highlights.map(({ title, text }) => ({ title, text })) },
+      hero: { badge: s.heroBadge, title: s.heroTitle, subtitle: s.heroSubtitle, highlights: resolveHighlights(s.highlights), ...resolveSiteHero(s.hero) },
       sections,
       design,
       levels,

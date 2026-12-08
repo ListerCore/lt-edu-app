@@ -170,7 +170,7 @@
   html {
     @apply font-sans;
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: calc(5rem + var(--announcement-height, 0px));
   }
 
   body {
@@ -298,6 +298,26 @@
   --site-band-fg: var(--foreground);
   --site-gap: 1.5rem;
 }
+[data-section-radius='none'] {
+  --site-radius: 0px;
+  --site-radius-sm: 0px;
+}
+[data-section-radius='sm'] {
+  --site-radius: 0.5rem;
+  --site-radius-sm: 0.375rem;
+}
+[data-section-radius='md'] {
+  --site-radius: 1rem;
+  --site-radius-sm: 0.75rem;
+}
+[data-section-radius='lg'] {
+  --site-radius: 1.5rem;
+  --site-radius-sm: 1rem;
+}
+[data-section-radius='xl'] {
+  --site-radius: 2rem;
+  --site-radius-sm: 1.25rem;
+}
 
 /* Blurred two-tone glow placed behind the hero preview */
 .hero-glow {
@@ -322,6 +342,22 @@
   to {
     transform: translateX(-50%);
   }
+}
+
+@keyframes announcement-marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* Keep -mt-16 cover heroes flush behind the 64px translucent navbar when a below_header announcement bar sits in between */
+[data-announcement-pos='below_header'] main > div > section.-mt-16:first-child,
+[data-announcement-pos='below_header'] main > section.-mt-16:first-child {
+  margin-top: calc(-4rem - var(--announcement-height, 0px));
+  padding-top: var(--announcement-height, 0px);
 }
 
 @keyframes blink {
