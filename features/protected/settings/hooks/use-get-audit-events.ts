@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import { getAuditEventsAction } from '../actions/get-audit-events';
-import { auditActionClass, auditActionLabels, auditFieldLabels, auditModuleLabels, memberRoleLabels } from '../data/settings-data';
+import { AUDIT_ACCESS_MODULE, accessMethodLabels, auditActionClass, auditActionLabels, auditFieldLabels, auditModuleLabels, memberRoleLabels } from '../data/settings-data';
+import { describeUserAgent } from '../lib/user-agent';
 import type { AuditEvent, AuditFilters, AuditPageState, AuditRow } from '../types';
 
 const EMPTY_FILTERS: AuditFilters = { module: '', from: '', to: '' };
@@ -25,6 +26,21 @@ const changesOf = (json: string): AuditRow['changes'] => {
   }
 };
 
+// The detail of a sign-in ({"ip", "user_agent", "method", …}) as the row shows it
+const accessOf = (json: string): AuditRow['access'] => {
+  let parsed: Record<string, unknown> = {};
+  try {
+    const value: unknown = JSON.parse(json);
+    if (value && typeof value === 'object') parsed = value as Record<string, unknown>;
+  } catch {
+    // An unreadable detail still shows the event
+  }
+  const text = (key: string): string => (typeof parsed[key] === 'string' ? (parsed[key] as string) : '');
+  const userAgent = text('user_agent');
+  const method = text('method');
+  return { ip: text('ip') || 'IP desconocida', device: userAgent ? describeUserAgent(userAgent) : 'Navegador desconocido', userAgent, method: accessMethodLabels[method] ?? method };
+};
+
 const toRow = (e: AuditEvent): AuditRow => {
   const at = new Date(e.createdAt);
   return {
@@ -37,7 +53,8 @@ const toRow = (e: AuditEvent): AuditRow => {
     actionLabel: auditActionLabels[e.action] ?? e.action,
     actionClass: auditActionClass[e.action] ?? auditActionClass.other,
     summary: e.summary,
-    changes: changesOf(e.changesJson),
+    changes: e.module === AUDIT_ACCESS_MODULE ? [] : changesOf(e.changesJson),
+    access: e.module === AUDIT_ACCESS_MODULE ? accessOf(e.changesJson) : null,
   };
 };
 

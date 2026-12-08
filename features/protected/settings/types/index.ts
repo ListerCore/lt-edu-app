@@ -190,6 +190,8 @@ export interface AuditRow {
   actionClass: string;
   summary: string;
   changes: Array<{ field: string; before: string; after: string }>;
+  // Sign-ins only (module 'access'): where from and how
+  access: { ip: string; device: string; userAgent: string; method: string } | null;
 }
 
 export interface AuditPageState {

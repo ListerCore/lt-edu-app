@@ -6,6 +6,9 @@ export const liveSourceLabels: Record<LiveSource, string> = { class: 'Clase en v
 
 export const providerLabels: Record<LiveProvider, string> = { platform: 'En la plataforma', meet: 'Google Meet' };
 
+// An attendee LiveKit never confirmed in the room: what their record is, by the session's provider
+export const linkClickLabels: Record<LiveProvider, string> = { meet: 'Solo clic en enlace', platform: 'Sin conexión confirmada' };
+
 export const appointmentStatusLabels: Record<string, string> = { scheduled: 'Agendada', held: 'Realizada', missed: 'No asistió', cancelled: 'Cancelada' };
 
 export const NEW_MEET_URL = 'https://meet.google.com/new';
@@ -34,3 +37,11 @@ export const liveTime = (iso: string): string => timeFormat.format(new Date(iso)
 export const liveDay = (iso: string): string => dayFormat.format(new Date(iso));
 // "2026-11-20" in Lima, to group by day
 export const limaDate = (iso: string | number): string => limaDay.format(new Date(iso));
+
+// Time in the room: "< 1 min", "42 min", "1 h 05 min"
+export const formatStay = (seconds: number): string => {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  if (minutes < 1) return '< 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+};
