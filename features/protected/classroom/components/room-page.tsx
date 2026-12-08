@@ -6,7 +6,7 @@ import { Activity, ArrowLeft, CalendarClock, Copy, Plus, Settings2, UserRound } 
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { liveHref } from '@/features/protected/meetings/data/meetings-data';
 import { AcademicPage, LoadError, PageSkeleton, StatusPill } from '@/features/protected/academic/components/academic-ui';
-import { CLASSROOM_PATH, participationPath, roomStatusClass, roomStatusLabels } from '../data/classroom-data';
+import { catalogPath, participationPath, roomSetPath, roomStatusClass, roomStatusLabels } from '../data/classroom-data';
 import { useReorderUnits } from '../hooks/use-reorder-units';
 import { useRoomPage } from '../hooks/use-room-page';
 import type { Unit } from '../types';
@@ -26,10 +26,13 @@ export const RoomPage = ({ id }: { id: string }): JSX.Element => {
   const units = useReorderUnits(id, page.reload);
   const unitIds = data?.units.map((u) => u.id) ?? [];
 
+  // Back to the group it was opened from, or to the catalog of its period
+  const room = data?.room;
+  const backHref = room?.subjectGroup ? roomSetPath({ periodId: room.periodId, levelId: room.levelId, gradeId: room.gradeId, group: room.subjectGroup }) : catalogPath(room?.periodId ?? '');
   const back = (
-    <Link href={CLASSROOM_PATH} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand">
+    <Link href={backHref} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand">
       <MorphIcon icon={ArrowLeft} size={14} />
-      Aulas virtuales
+      {room?.subjectGroup || 'Aulas virtuales'}
     </Link>
   );
 

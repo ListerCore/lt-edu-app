@@ -61,6 +61,7 @@ const subjectInput = (values: SubjectFormValues) => ({
   theoryCredits: toInt(values.theoryCredits),
   practiceCredits: toInt(values.practiceCredits),
   gradeIds: values.gradeIds,
+  groupName: values.groupName,
 });
 
 export const saveSubjectAction = async (slug: string, curriculumId: string, id: string | null, values: SubjectFormValues): Promise<AcademicResult<Subject>> => {

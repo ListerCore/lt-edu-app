@@ -8,12 +8,14 @@ import { MorphIcon } from '@/components/ui/morph-icon';
 import { cn } from '@/lib/utils';
 import { deleteCompetencyAction, deleteCurriculumAction, deleteModuleAction, deleteSubjectAction, getCurriculumAction, reorderSubjectsAction, setCurriculumStatusAction } from '../actions/curriculum-actions';
 import { assessedNoun, componentClass, componentLabels, creditsOf, CURRICULA_PATH, curriculumPath, curriculumStatusClass, curriculumStatusLabels, lower, subjectKindLabels, subjectNoun } from '../data/academic-data';
+import { groupBySubjectGroup } from '../data/subject-groups';
 import { runAcademicAction } from '../hooks/use-academic-form';
 import { useAcademicData } from '../hooks/use-academic-data';
 import { useInstitutionSlug } from '../hooks/use-institution-slug';
 import type { AcademicContext, Competency, Curriculum, Level, Module, Subject } from '../types';
 import { AcademicPage, ConfirmDelete, LoadError, PageSkeleton, StatusPill } from './academic-ui';
 import { CompetencyDialog, ModuleDialog, PlanDialog, SubjectDialog } from './curriculum-dialogs';
+import { SubjectGroupHeading } from './subject-group-heading';
 
 type Editing =
   | { kind: 'plan'; mode: 'edit' | 'duplicate' }
@@ -48,6 +50,8 @@ export const CurriculumDetailPage = ({ id }: { id: string }): JSX.Element => {
   const kind = context?.institutionKind ?? 'ebr';
   const editable = Boolean(context?.canManage && plan && plan.status !== 'archived');
 
+  const groups = groupBySubjectGroup(plan?.subjects ?? [], (s) => s.groupName);
+
   const act = (action: () => Promise<unknown>): void =>
     startTransition(async (): Promise<void> => {
       await action();
@@ -61,10 +65,13 @@ export const CurriculumDetailPage = ({ id }: { id: string }): JSX.Element => {
     onDeleteSubject: (subject) => act(() => runAcademicAction(deleteSubjectAction(slug, subject.id))),
     onMove: (subject, step) => {
       if (!plan) return;
+      // It trades places with its neighbour inside the group, which may not be the next one of the plan
+      const siblings = groups.find((g) => g.items.includes(subject))?.items ?? [];
+      const neighbour = siblings[siblings.indexOf(subject) + step];
+      if (!neighbour) return;
       const order = plan.subjects.map((s) => s.id);
       const index = order.indexOf(subject.id);
-      const target = index + step;
-      if (target < 0 || target >= order.length) return;
+      const target = order.indexOf(neighbour.id);
       [order[index], order[target]] = [order[target], order[index]];
       act(() => runAcademicAction(reorderSubjectsAction(slug, plan.id, order)));
     },
@@ -166,13 +173,20 @@ export const CurriculumDetailPage = ({ id }: { id: string }): JSX.Element => {
                 {plan.subjects.length === 0 ? (
                   <p className="mt-4 rounded-xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">Este plan aún no tiene {lower(noun.many)}.</p>
                 ) : (
-                  <ol className="mt-4 grid gap-4 lg:grid-cols-2">
-                    {plan.subjects.map((subject, index) => (
-                      <li key={subject.id}>
-                        <SubjectCard subject={subject} index={index} total={plan.subjects.length} level={level} context={context} actions={actions} />
-                      </li>
+                  <div className="mt-4 space-y-8">
+                    {groups.map((group, tone) => (
+                      <div key={group.key} className="space-y-4">
+                        {(group.name || groups.length > 1) && <SubjectGroupHeading kind={kind} name={group.name} tone={group.name ? tone : -1} />}
+                        <ol className="grid gap-4 lg:grid-cols-2">
+                          {group.items.map((subject, index) => (
+                            <li key={subject.id}>
+                              <SubjectCard subject={subject} index={index} total={group.items.length} level={level} context={context} actions={actions} />
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
                     ))}
-                  </ol>
+                  </div>
                 )}
               </section>
               {context.institutionKind !== 'cepre' && <Transversal plan={plan} context={context} actions={actions} />}
