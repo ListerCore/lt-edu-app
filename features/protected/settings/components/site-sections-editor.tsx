@@ -9,12 +9,14 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { controlClassName } from '@/features/protected/academic/components/academic-ui';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
-import type { SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent } from '@/lib/types';
+import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, PLATFORM_SCREENS, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
+import type { SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface EditorProps {
   sections: SiteSectionsContent;
+  // The virtual classroom block belongs to the vivid style: its tab only shows there
+  style: SiteStyle;
   type: InstitutionType;
   canEdit: boolean;
   errors: Record<string, string>;
@@ -22,6 +24,7 @@ interface EditorProps {
 }
 
 const tabs = (type: InstitutionType): Array<{ key: SiteSectionKey; label: string; hint: string }> => [
+  { key: 'platform', label: 'Aula virtual', hint: 'Tarjetas con pantallas de ejemplo de la plataforma, con los colores de la institución (hasta cuatro).' },
   { key: 'benefits', label: 'Beneficios', hint: 'Tarjetas con ícono que explican por qué elegir la institución (hasta seis).' },
   { key: 'modalities', label: 'Formas de atención', hint: 'Se muestran las formas de atención del Perfil académico; aquí describes cada una.' },
   { key: 'structure', label: structureLabel[type].title, hint: 'Se llena sola con la estructura académica activa. Aquí solo cambias el título y la descripción.' },
@@ -92,6 +95,33 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
         <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
       </fieldset>
+
+      {k === 'platform' && (
+        <ItemList
+          label="Tarjetas"
+          items={value.items}
+          max={SITE_SECTION_LIMITS.platform}
+          canEdit={canEdit}
+          addLabel="Agregar tarjeta"
+          blank={{ key: 'class', title: '', text: '' }}
+          onChange={(items): void => set({ items })}
+          render={(it, update, i): JSX.Element => (
+            <>
+              <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
+                <select aria-label={`Tarjeta ${i + 1}: pantalla`} value={it.key} disabled={!canEdit} onChange={(e): void => update({ key: e.target.value })} className={cn(controlClassName, 'h-10 rounded-md border border-input bg-transparent px-2 text-sm')}>
+                  {PLATFORM_SCREENS.map(({ key, label }) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <Input aria-label={`Tarjeta ${i + 1}: título`} value={it.title} maxLength={60} placeholder="Ej.: Clases *en vivo*" disabled={!canEdit} onChange={(e): void => update({ title: e.target.value })} className={controlClassName} />
+              </div>
+              {area(`Tarjeta ${i + 1}: texto`, it.text, 200, (v) => update({ text: v }), 'Una línea que lo explique')}
+            </>
+          )}
+        />
+      )}
 
       {k === 'benefits' && (
         <ItemList
@@ -191,8 +221,8 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
 };
 
 // Configuración › Sitio web › Secciones de la portada: one tab per block, each with its switch and its suggested texts
-export const SiteSectionsEditor = ({ sections, type, canEdit, errors, onChange }: EditorProps): JSX.Element => {
-  const list = tabs(type);
+export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onChange }: EditorProps): JSX.Element => {
+  const list = tabs(type).filter(({ key }) => key !== 'platform' || style === 'vivid');
   const [active, setActive] = useState<SiteSectionKey>('benefits');
   const current = list.find(({ key }) => key === active) ?? list[0];
   const value = sections[current.key];
@@ -202,7 +232,7 @@ export const SiteSectionsEditor = ({ sections, type, canEdit, errors, onChange }
     <div className="space-y-5">
       <div role="tablist" aria-label="Secciones de la portada" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
         {list.map(({ key, label }) => (
-          <button key={key} type="button" role="tab" id={`sec-tab-${key}`} aria-selected={key === active} aria-controls="sec-panel" onClick={(): void => setActive(key)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors', key === active ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
+          <button key={key} type="button" role="tab" id={`sec-tab-${key}`} aria-selected={key === current.key} aria-controls="sec-panel" onClick={(): void => setActive(key)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors', key === current.key ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
             <span aria-hidden="true" className={cn('size-1.5 rounded-full', sections[key].enabled ? 'bg-success' : 'bg-muted-foreground/40')} />
             {label}
             {errors[`sections.${key}`] && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}

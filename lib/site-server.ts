@@ -1,10 +1,11 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { publicSiteRpc } from './api/grpc/institution';
-import { siteHeroPath } from './brand';
+import { siteHeroPath, siteVideoPath } from './brand';
 import { siteConfig } from './site';
 import { siteInstitution } from './site-institution';
 import { institutionTypeOf, resolveHighlights, resolveSiteDesign, resolveSiteHero, resolveSiteSections, structureLabel } from './site-sections';
+import { socialLinksOf } from './social-networks';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SiteConfig, SiteDesignChoice, SiteOrderedKey, SiteSectionsContent } from './types';
 
@@ -95,6 +96,8 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
       logoUrl: s.logoUrl,
       // The cover lives in lt-edu-api's storage; the site relays it (app/api/files/sites)
       heroUrl: s.heroImage ? siteHeroPath(institution, s.heroImage) : '',
+      heroVideoUrl: s.heroVideo ? siteVideoPath(institution, s.heroVideo) : '',
+      social: socialLinksOf(s),
       primaryColor: s.primaryColor,
       accentColor: s.accentColor,
       hero: { badge: s.heroBadge, title: s.heroTitle, subtitle: s.heroSubtitle, highlights: resolveHighlights(s.highlights), ...resolveSiteHero(s.hero) },

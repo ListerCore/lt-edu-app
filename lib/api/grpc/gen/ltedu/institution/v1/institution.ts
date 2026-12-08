@@ -25,16 +25,20 @@ export const protobufFileName = "ltedu/institution/v1/institution.proto";
 
 export interface Authorization {
   id: string;
+  /** creation | attention_mode | expansion | other */
   kind: string;
+  /** attention_mode only: the cycle (empty = every cycle) and the form it authorizes */
   levelId: string;
   levelName: string;
   attentionMode: string;
   resolution: string;
   issuedBy: string;
+  /** YYYY-MM-DD; expires_on empty when it has no term */
   issuedOn: string;
   expiresOn: string;
   fileNumber: string;
   notes: string;
+  /** In force today */
   inForce: boolean;
   files: number;
 }
@@ -45,16 +49,19 @@ export interface PlatformSheet {
   technology: string;
   administrator: string;
   accessProfiles: string;
+  /** hosting | own_server | other */
   hostingKind: string;
   hostingOther: string;
   provider: string;
   instance: string;
   contractReference: string;
   serviceStatus: string;
+  /** YYYY-MM-DD or empty */
   validUntil: string;
   technicalLead: string;
   technicalLeadSpecialty: string;
   technicalLeadCip: string;
+  /** Read-only */
   updatedByName: string;
   updatedAt: string;
   files: number;
@@ -67,6 +74,7 @@ export interface GetInstitutionFileRequest {
 export interface GetInstitutionFileResponse {
   institutionId: string;
   institutionName: string;
+  /** ebr | eba | ebe | cepre | institute */
   institutionKind: string;
   authorizations: Authorization[];
   platform?: PlatformSheet | undefined;
@@ -76,6 +84,7 @@ export interface GetInstitutionFileResponse {
 
 export interface SaveAuthorizationRequest {
   institutionSlug: string;
+  /** Empty id creates */
   authorization?: Authorization | undefined;
 }
 
@@ -105,21 +114,27 @@ export interface AuditEvent {
   userId: string;
   userName: string;
   role: string;
+  /** Panel module (institution, structure, periods, users…) */
   module: string;
+  /** create | update | delete | status | grant | revoke | other */
   action: string;
   entity: string;
   entityId: string;
   summary: string;
+  /** Detail as JSON ({"field": [before, after]}), "{}" when none */
   changesJson: string;
+  /** RFC 3339 */
   createdAt: string;
 }
 
 export interface ListAuditEventsRequest {
   institutionSlug: string;
+  /** Optional filters; from / to are YYYY-MM-DD, to included */
   module: string;
   userId: string;
   from: string;
   to: string;
+  /** Cursor from the previous page (both or neither) */
   beforeAt: string;
   beforeId: string;
   limit: number;
@@ -133,12 +148,14 @@ export interface ListAuditEventsResponse {
 }
 
 export interface Member {
+  /** Role assignment id, or invitation id when pending */
   id: string;
   pending: boolean;
   userId: string;
   email: string;
   fullName: string;
   role: string;
+  /** RFC 3339: granted or invited at; last sign-in empty when never */
   since: string;
   lastSignInAt: string;
 }
@@ -149,7 +166,9 @@ export interface ListMembersRequest {
 
 export interface ListMembersResponse {
   members: Member[];
+  /** Role codes this page can give in the institution's kind */
   grantableRoles: string[];
+  /** The person asking, who cannot revoke their own access */
   selfUserId: string;
 }
 
@@ -160,6 +179,7 @@ export interface GrantMemberRequest {
 }
 
 export interface GrantMemberResponse {
+  /** true: no account yet, an invitation was left */
   pending: boolean;
 }
 
@@ -172,6 +192,7 @@ export interface RevokeMemberResponse {
 }
 
 export interface Module {
+  /** Panel module key (payments, classroom, mock-exams, compliance, apafa) */
   key: string;
   name: string;
   enabled: boolean;
@@ -196,15 +217,23 @@ export interface SetModuleResponse {
   module?: Module | undefined;
 }
 
+/** Every empty field means "keep the platform's own value" */
 export interface Site {
   displayName: string;
   tagline: string;
   description: string;
+  /** https URL of the logo (square, transparent background), usually on a CDN */
   logoUrl: string;
+  /**
+   * Read-only: file name of the cover uploaded from the panel (POST /api/v1/panel/sites/{slug}/hero), served at
+   * GET /api/v1/sites/{slug}/hero/{hero_image}; empty without one. Saving the site keeps it
+   */
   heroImage: string;
+  /** #rrggbb */
   primaryColor: string;
   accentColor: string;
   phone: string;
+  /** Digits only, with country code */
   whatsappNumber: string;
   whatsappMessage: string;
   emailInfo: string;
@@ -216,55 +245,175 @@ export interface Site {
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;
+  /** Up to four (the full-screen cover shows the first three) */
   highlights: SiteHighlight[];
+  /** Read-only; updated_at empty while the institution has not saved its site */
   updatedByName: string;
   updatedAt: string;
-  sections?: SiteSections | undefined;
-  design?: SiteDesign | undefined;
+  /** Blocks of the home page below the cover. Always set when read; leaving it out on save keeps the stored ones */
+  sections?:
+    | SiteSections
+    | undefined;
+  /**
+   * Look of the site. Always set when read. Only the platform superadmin changes it, together with logo_url,
+   * primary_color and accent_color: for anyone else the stored ones stay. Leaving it out on save keeps it
+   */
+  design?:
+    | SiteDesign
+    | undefined;
+  /**
+   * Read-only: file name of the cover video (MP4) uploaded with POST /api/v1/panel/sites/{slug}/video, served at
+   * GET /api/v1/sites/{slug}/video/{hero_video}; empty without one. Saving the site keeps it
+   */
+  heroVideo: string;
+  /** https address of each social profile, on that network's own domain; empty shows no button */
+  facebookUrl: string;
+  instagramUrl: string;
+  youtubeUrl: string;
+  tiktokUrl: string;
+  /**
+   * Optional content of the split cover (design.variants.hero = split_showcase). Always set when read; dirección edits it
+   * like the rest of the content. Empty parts fall back to the cover texts, the highlights, the cover image and the logo.
+   * Leaving it out on save keeps the stored one
+   */
   hero?: SiteHero | undefined;
 }
 
+/** Optional blocks of the split cover; every part may stay empty */
 export interface SiteHero {
   promo?: SiteHeroPromo | undefined;
-  primaryCta?: SiteHeroCta | undefined;
+  primaryCta?:
+    | SiteHeroCta
+    | undefined;
+  /** Up to three images or videos for the media panel; none shows the cover image (or the logo on the brand colors) */
   slides: SiteHeroSlide[];
-  layout?: SiteHeroLayout | undefined;
-  featureLine?: SiteHeroLine | undefined;
-  trustLine?: SiteHeroLine | undefined;
-  secondaryCta?: SiteHeroSecondaryCta | undefined;
+  layout?:
+    | SiteHeroLayout
+    | undefined;
+  /** Featured bold line with icon under the subtitle, e.g. Estudia *100% virtual* desde cualquier país */
+  featureLine?:
+    | SiteHeroLine
+    | undefined;
+  /** Official authorization / backing line under the feature line */
+  trustLine?:
+    | SiteHeroLine
+    | undefined;
+  /** Editable WhatsApp or secondary CTA button */
+  secondaryCta?:
+    | SiteHeroSecondaryCta
+    | undefined;
+  /** Multimedia player controls and overlay configuration */
   media?: SiteHeroMediaConfig | undefined;
 }
 
+/** Promotional band under the subtitle; hidden while disabled or without a value */
 export interface SiteHeroPromo {
   enabled: boolean;
+  /** Up to 40 characters, e.g. PROMOCIÓN MATRÍCULA */
   label: string;
+  /** Previous price or text, shown struck through; up to 30 */
   oldValue: string;
+  /** Main value, required when enabled; up to 30 */
   value: string;
+  /** Urgency note, e.g. Reserva hoy; up to 60 */
   note: string;
+  /** tag | flame | sparkles | award | percent | clock, or empty */
   icon: string;
+  /** warm | brand | accent, or empty */
   tone: string;
+  /** pill | text, or empty */
   noteStyle: string;
 }
 
+/** Main button; empty label and href take the defaults of the institution's kind */
 export interface SiteHeroCta {
+  /** Up to 40 characters */
   label: string;
+  /** https://… address, an inner path (/contact) or an anchor of the home page (#matricula) */
   href: string;
+  /** send | log-in | pen | calendar | phone | graduation | arrow-right | sparkles | message, or empty */
   icon: string;
 }
 
 export interface SiteHeroSlide {
+  /** image | video | youtube */
   kind: string;
+  /** https address of the file (or YouTube watch/share/embed URL when kind=youtube) */
   url: string;
+  /** Description of the image (required for images); up to 120 characters */
   alt: string;
+  /** Optional https image shown before a video plays */
   posterUrl: string;
+  /** Optional visible caption/title overlay; up to 80 characters */
   caption: string;
 }
 
-export interface SiteDesign {
+export interface SiteHeroLayout {
+  /** left | center, or empty (left) */
+  align: string;
+  /** asterisks | full, or empty (asterisks) */
+  titleGradient: string;
+  hideBadge: boolean;
+  hideSubtitle: boolean;
+  hideHighlights: boolean;
+  /** soft | solid, or empty (soft) */
+  highlightStyle: string;
+  hidePrimaryCta: boolean;
+  /** compact | default | large | display, or empty (default) */
+  titleSize: string;
+  /** sm | md | lg, or empty (md) */
+  subtitleSize: string;
+  /** modern | editorial | geometric | humanist | tech, or empty (modern) */
+  fontStyle: string;
+  /** md | lg, or empty (md) */
+  ctaSize: string;
+}
+
+export interface SiteHeroLine {
+  enabled: boolean;
+  icon: string;
+  text: string;
+}
+
+export interface SiteHeroSecondaryCta {
+  hide: boolean;
+  /** whatsapp | custom, or empty (whatsapp) */
+  kind: string;
+  label: string;
+  href: string;
+  icon: string;
+  /** whatsapp | outline | soft, or empty (whatsapp) */
   style: string;
+}
+
+export interface SiteHeroMediaConfig {
+  /** dock | overlay | minimal, or empty (dock) */
+  controlsMode: string;
+  /** top_right | top_left | none, or empty (top_right) */
+  logoPosition: string;
+  hideCounter: boolean;
+  hideCenterPlay: boolean;
+  disableAutoplay: boolean;
+  /** none | sm | md | lg | xl, or empty (md) */
+  radius: string;
+}
+
+export interface SiteDesign {
+  /** modern | institutional | minimal | vivid; empty is modern */
+  style: string;
+  /** Order of platform, benefits, modalities, structure, enrollment and faq (cta always closes); missing blocks keep their place */
   order: string[];
+  /**
+   * Layout of each block: benefits mosaic | grid · modalities cards | list · structure timeline | cards ·
+   * enrollment timeline | cards · faq split | simple · cta gradient | simple · hero cover | split_showcase. Missing: the
+   * first one (the hero is the full-screen cover unless the platform picks the split one)
+   */
   variants: { [key: string]: string };
-  announcementBar?: SiteAnnouncementBar | undefined;
+  /** Web configuration engine — Module 1: prioritized announcement bars (stored in iam.institution_sites.design JSONB) */
+  announcementBar?:
+    | SiteAnnouncementBar
+    | undefined;
+  /** Section & card corner rounding: none | sm | md | lg | xl, or empty (follows style) */
   sectionRadius: string;
 }
 
@@ -273,83 +422,21 @@ export interface SiteDesign_VariantsEntry {
   value: string;
 }
 
-export interface SiteHighlight {
-  title: string;
-  text: string;
-  icon: string;
-}
-
-export interface SiteSections {
-  saved: boolean;
-  benefits?: SiteSection | undefined;
-  modalities?: SiteSection | undefined;
-  structure?: SiteSection | undefined;
-  enrollment?: SiteSection | undefined;
-  faq?: SiteSection | undefined;
-  cta?: SiteSection | undefined;
-}
-
-export interface SiteSection {
-  enabled: boolean;
-  title: string;
-  subtitle: string;
-  items: SiteSectionItem[];
-  kicker: string;
-}
-
-export interface SiteSectionItem {
-  key: string;
-  title: string;
-  text: string;
-}
-
-export interface PublicLevel {
-  name: string;
-  description: string;
-  grades: string[];
-}
-
-export interface GetSiteRequest {
-  institutionSlug: string;
-}
-
-export interface GetSiteResponse {
-  site?: Site | undefined;
-  canEdit: boolean;
-  canDesign: boolean;
-}
-
-export interface SaveSiteRequest {
-  institutionSlug: string;
-  site?: Site | undefined;
-}
-
-export interface SaveSiteResponse {
-  site?: Site | undefined;
-}
-
-export interface GetPublicSiteRequest {
-  institutionSlug: string;
-}
-
-export interface GetPublicSiteResponse {
-  site?: Site | undefined;
-  institutionName: string;
-  institutionKind: string;
-  levels: PublicLevel[];
-  attentionModes: string[];
-}
-
 export interface SiteAnnouncementBar {
   enabled: boolean;
+  /** Up to 8 configured campaigns; at most 1 renders at any moment */
   items: SiteAnnouncementItem[];
 }
 
 export interface SiteAnnouncementItem {
+  /** Block 1: Content & Data Binding */
   id: string;
+  /** static | cta | countdown | coupon | carousel | marquee | progress | status | floating_bottom */
   kind: string;
+  /** manual | institution.identity | academic.levels | academic.attention_modes | section.enrollment | section.hero_promo | contact.whatsapp | news.latest */
   source: string;
   badge: string;
+  /** megaphone | sparkles | bell | clock | tag | info | check | alert | flame | calendar | graduation | shield */
   icon: string;
   text: string;
   mobileText: string;
@@ -358,17 +445,34 @@ export interface SiteAnnouncementItem {
   expiredText: string;
   progress?: SiteAnnouncementProgress | undefined;
   slides: SiteAnnouncementSlide[];
+  /**
+   * Block 2: Appearance & Contrast
+   * brand | solid | gradient | semantic
+   */
   surface: string;
+  /** info | success | warning | danger */
   semanticTone: string;
   bgColor: string;
   textColor: string;
+  /** center | split */
   alignment: string;
+  /** adaptive | high_contrast */
   themeMode: string;
+  /**
+   * Block 3: Behavior & Position
+   * above_header | below_header | bottom (forced to bottom when kind=floating_bottom)
+   */
   position: string;
+  /** static | sticky */
   scrollBehavior: string;
   dismissible: boolean;
+  /** session | 24h | 7d | permanent */
   dismissDuration: string;
   rotationSeconds: number;
+  /**
+   * Block 4: Scheduling & Segmentation
+   * active | inactive | scheduled
+   */
   status: string;
   priority: number;
   startAt: string;
@@ -376,9 +480,12 @@ export interface SiteAnnouncementItem {
   timezone: string;
   includePaths: string[];
   excludePaths: string[];
+  /** all | mobile | desktop */
   device: string;
+  /** all | anonymous | authenticated */
   audience: string;
   utmCampaign: string;
+  /** honored only when kind = status */
   allowOnProtected: boolean;
 }
 
@@ -386,6 +493,7 @@ export interface SiteAnnouncementCta {
   label: string;
   href: string;
   openInNewTab: boolean;
+  /** link | pill | outline */
   style: string;
 }
 
@@ -403,42 +511,112 @@ export interface SiteAnnouncementSlide {
   ctaHref: string;
 }
 
-export interface SiteHeroLayout {
-  align: string;
-  titleGradient: string;
-  hideBadge: boolean;
-  hideSubtitle: boolean;
-  hideHighlights: boolean;
-  highlightStyle: string;
-  hidePrimaryCta: boolean;
-  titleSize: string;
-  subtitleSize: string;
-  fontStyle: string;
-  ctaSize: string;
+export interface SiteHighlight {
+  title: string;
+  text: string;
+  /** Optional icon of the split cover's card, one of the benefit icons (award | clock | … | calendar) */
+  icon: string;
 }
 
-export interface SiteHeroLine {
+/** Blocks of the home page below the cover, in the order the page shows them */
+export interface SiteSections {
+  /** Read-only: false while the institution never saved them (the site then shows the suggested texts of its kind) */
+  saved: boolean;
+  /**
+   * Cards with an icon (key: award | clock | smartphone | video | users | book | shield | graduation | map | heart |
+   * star | calendar), a title and a text; up to six
+   */
+  benefits?:
+    | SiteSection
+    | undefined;
+  /**
+   * Forms of attention the institution offers, from its academic profile; items (key: in_person | blended |
+   * distance) describe each one
+   */
+  modalities?:
+    | SiteSection
+    | undefined;
+  /** Levels and grades, from the academic structure; no items */
+  structure?:
+    | SiteSection
+    | undefined;
+  /** Requirements (key: requirement, title) and steps (key: step, title and text; up to six); up to sixteen items */
+  enrollment?:
+    | SiteSection
+    | undefined;
+  /** Questions (title) and answers (text); up to twelve */
+  faq?:
+    | SiteSection
+    | undefined;
+  /** Closing call to action; no items */
+  cta?:
+    | SiteSection
+    | undefined;
+  /**
+   * What the platform looks like, only in the vivid style: up to four cards, each with a sample screen (key: class |
+   * assignments | grades | attendance), a title and a text
+   */
+  platform?: SiteSection | undefined;
+}
+
+export interface SiteSection {
   enabled: boolean;
-  icon: string;
+  /** Words between *asterisks* are highlighted */
+  title: string;
+  subtitle: string;
+  items: SiteSectionItem[];
+  /** Small label above the title */
+  kicker: string;
+}
+
+export interface SiteSectionItem {
+  key: string;
+  title: string;
   text: string;
 }
 
-export interface SiteHeroSecondaryCta {
-  hide: boolean;
-  kind: string;
-  label: string;
-  href: string;
-  icon: string;
-  style: string;
+/** A level of the structure as the home page lists it (EBA cycle, EBR level, CEPRE area, IEST program) */
+export interface PublicLevel {
+  name: string;
+  description: string;
+  grades: string[];
 }
 
-export interface SiteHeroMediaConfig {
-  controlsMode: string;
-  logoPosition: string;
-  hideCounter: boolean;
-  hideCenterPlay: boolean;
-  disableAutoplay: boolean;
-  radius: string;
+export interface GetSiteRequest {
+  institutionSlug: string;
+}
+
+export interface GetSiteResponse {
+  site?: Site | undefined;
+  canEdit: boolean;
+  /** Whether this person may change the logo, the colors and the design (the platform superadmin) */
+  canDesign: boolean;
+}
+
+export interface SaveSiteRequest {
+  institutionSlug: string;
+  site?: Site | undefined;
+}
+
+export interface SaveSiteResponse {
+  site?: Site | undefined;
+}
+
+export interface GetPublicSiteRequest {
+  institutionSlug: string;
+}
+
+export interface GetPublicSiteResponse {
+  site?:
+    | Site
+    | undefined;
+  /** The institution's registered name and kind (ebr | eba | ebe | cepre | institute) */
+  institutionName: string;
+  institutionKind: string;
+  /** Active levels in order, with their grades */
+  levels: PublicLevel[];
+  /** Forms of attention offered (in_person | blended | distance); empty while the academic profile was never opened */
+  attentionModes: string[];
 }
 
 function createBaseAuthorization(): Authorization {
@@ -2473,6 +2651,11 @@ function createBaseSite(): Site {
     updatedAt: "",
     sections: undefined,
     design: undefined,
+    heroVideo: "",
+    facebookUrl: "",
+    instagramUrl: "",
+    youtubeUrl: "",
+    tiktokUrl: "",
     hero: undefined,
   };
 }
@@ -2550,6 +2733,21 @@ export const Site: MessageFns<Site> = {
     }
     if (message.design !== undefined) {
       SiteDesign.encode(message.design, writer.uint32(194).fork()).join();
+    }
+    if (message.heroVideo !== "") {
+      writer.uint32(202).string(message.heroVideo);
+    }
+    if (message.facebookUrl !== "") {
+      writer.uint32(210).string(message.facebookUrl);
+    }
+    if (message.instagramUrl !== "") {
+      writer.uint32(218).string(message.instagramUrl);
+    }
+    if (message.youtubeUrl !== "") {
+      writer.uint32(226).string(message.youtubeUrl);
+    }
+    if (message.tiktokUrl !== "") {
+      writer.uint32(234).string(message.tiktokUrl);
     }
     if (message.hero !== undefined) {
       SiteHero.encode(message.hero, writer.uint32(242).fork()).join();
@@ -2760,6 +2958,46 @@ export const Site: MessageFns<Site> = {
             }
 
             message.design = SiteDesign.decode(reader, reader.uint32());
+            continue;
+          }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.heroVideo = reader.string();
+            continue;
+          }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.facebookUrl = reader.string();
+            continue;
+          }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.instagramUrl = reader.string();
+            continue;
+          }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.youtubeUrl = reader.string();
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.tiktokUrl = reader.string();
             continue;
           }
           case 30: {
@@ -3196,6 +3434,451 @@ export const SiteHeroSlide: MessageFns<SiteHeroSlide> = {
   },
 };
 
+function createBaseSiteHeroLayout(): SiteHeroLayout {
+  return {
+    align: "",
+    titleGradient: "",
+    hideBadge: false,
+    hideSubtitle: false,
+    hideHighlights: false,
+    highlightStyle: "",
+    hidePrimaryCta: false,
+    titleSize: "",
+    subtitleSize: "",
+    fontStyle: "",
+    ctaSize: "",
+  };
+}
+
+export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
+  encode(message: SiteHeroLayout, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.align !== "") {
+      writer.uint32(10).string(message.align);
+    }
+    if (message.titleGradient !== "") {
+      writer.uint32(18).string(message.titleGradient);
+    }
+    if (message.hideBadge !== false) {
+      writer.uint32(24).bool(message.hideBadge);
+    }
+    if (message.hideSubtitle !== false) {
+      writer.uint32(32).bool(message.hideSubtitle);
+    }
+    if (message.hideHighlights !== false) {
+      writer.uint32(40).bool(message.hideHighlights);
+    }
+    if (message.highlightStyle !== "") {
+      writer.uint32(50).string(message.highlightStyle);
+    }
+    if (message.hidePrimaryCta !== false) {
+      writer.uint32(56).bool(message.hidePrimaryCta);
+    }
+    if (message.titleSize !== "") {
+      writer.uint32(66).string(message.titleSize);
+    }
+    if (message.subtitleSize !== "") {
+      writer.uint32(74).string(message.subtitleSize);
+    }
+    if (message.fontStyle !== "") {
+      writer.uint32(82).string(message.fontStyle);
+    }
+    if (message.ctaSize !== "") {
+      writer.uint32(90).string(message.ctaSize);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLayout {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroLayout();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.align = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.titleGradient = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.hideBadge = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hideSubtitle = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.hideHighlights = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.highlightStyle = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.hidePrimaryCta = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.titleSize = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.subtitleSize = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.fontStyle = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.ctaSize = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroLine(): SiteHeroLine {
+  return { enabled: false, icon: "", text: "" };
+}
+
+export const SiteHeroLine: MessageFns<SiteHeroLine> = {
+  encode(message: SiteHeroLine, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.icon !== "") {
+      writer.uint32(18).string(message.icon);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLine {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroLine();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroSecondaryCta(): SiteHeroSecondaryCta {
+  return { hide: false, kind: "", label: "", href: "", icon: "", style: "" };
+}
+
+export const SiteHeroSecondaryCta: MessageFns<SiteHeroSecondaryCta> = {
+  encode(message: SiteHeroSecondaryCta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.hide !== false) {
+      writer.uint32(8).bool(message.hide);
+    }
+    if (message.kind !== "") {
+      writer.uint32(18).string(message.kind);
+    }
+    if (message.label !== "") {
+      writer.uint32(26).string(message.label);
+    }
+    if (message.href !== "") {
+      writer.uint32(34).string(message.href);
+    }
+    if (message.icon !== "") {
+      writer.uint32(42).string(message.icon);
+    }
+    if (message.style !== "") {
+      writer.uint32(50).string(message.style);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroSecondaryCta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroSecondaryCta();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.hide = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.kind = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.href = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.style = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroMediaConfig(): SiteHeroMediaConfig {
+  return {
+    controlsMode: "",
+    logoPosition: "",
+    hideCounter: false,
+    hideCenterPlay: false,
+    disableAutoplay: false,
+    radius: "",
+  };
+}
+
+export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
+  encode(message: SiteHeroMediaConfig, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.controlsMode !== "") {
+      writer.uint32(10).string(message.controlsMode);
+    }
+    if (message.logoPosition !== "") {
+      writer.uint32(18).string(message.logoPosition);
+    }
+    if (message.hideCounter !== false) {
+      writer.uint32(24).bool(message.hideCounter);
+    }
+    if (message.hideCenterPlay !== false) {
+      writer.uint32(32).bool(message.hideCenterPlay);
+    }
+    if (message.disableAutoplay !== false) {
+      writer.uint32(40).bool(message.disableAutoplay);
+    }
+    if (message.radius !== "") {
+      writer.uint32(50).string(message.radius);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroMediaConfig {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroMediaConfig();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.controlsMode = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.logoPosition = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.hideCounter = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hideCenterPlay = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.disableAutoplay = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.radius = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
 function createBaseSiteDesign(): SiteDesign {
   return { style: "", order: [], variants: {}, announcementBar: undefined, sectionRadius: "" };
 }
@@ -3331,773 +4014,6 @@ export const SiteDesign_VariantsEntry: MessageFns<SiteDesign_VariantsEntry> = {
             }
 
             message.value = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSiteHighlight(): SiteHighlight {
-  return { title: "", text: "", icon: "" };
-}
-
-export const SiteHighlight: MessageFns<SiteHighlight> = {
-  encode(message: SiteHighlight, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.title !== "") {
-      writer.uint32(10).string(message.title);
-    }
-    if (message.text !== "") {
-      writer.uint32(18).string(message.text);
-    }
-    if (message.icon !== "") {
-      writer.uint32(26).string(message.icon);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteHighlight {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteHighlight();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.title = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.text = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.icon = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSiteSections(): SiteSections {
-  return {
-    saved: false,
-    benefits: undefined,
-    modalities: undefined,
-    structure: undefined,
-    enrollment: undefined,
-    faq: undefined,
-    cta: undefined,
-  };
-}
-
-export const SiteSections: MessageFns<SiteSections> = {
-  encode(message: SiteSections, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.saved !== false) {
-      writer.uint32(8).bool(message.saved);
-    }
-    if (message.benefits !== undefined) {
-      SiteSection.encode(message.benefits, writer.uint32(18).fork()).join();
-    }
-    if (message.modalities !== undefined) {
-      SiteSection.encode(message.modalities, writer.uint32(26).fork()).join();
-    }
-    if (message.structure !== undefined) {
-      SiteSection.encode(message.structure, writer.uint32(34).fork()).join();
-    }
-    if (message.enrollment !== undefined) {
-      SiteSection.encode(message.enrollment, writer.uint32(42).fork()).join();
-    }
-    if (message.faq !== undefined) {
-      SiteSection.encode(message.faq, writer.uint32(50).fork()).join();
-    }
-    if (message.cta !== undefined) {
-      SiteSection.encode(message.cta, writer.uint32(58).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteSections {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteSections();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.saved = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.benefits = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.modalities = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.structure = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.enrollment = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.faq = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-          case 7: {
-            if (tag !== 58) {
-              break;
-            }
-
-            message.cta = SiteSection.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSiteSection(): SiteSection {
-  return { enabled: false, title: "", subtitle: "", items: [], kicker: "" };
-}
-
-export const SiteSection: MessageFns<SiteSection> = {
-  encode(message: SiteSection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.enabled !== false) {
-      writer.uint32(8).bool(message.enabled);
-    }
-    if (message.title !== "") {
-      writer.uint32(18).string(message.title);
-    }
-    if (message.subtitle !== "") {
-      writer.uint32(26).string(message.subtitle);
-    }
-    for (const v of message.items) {
-      SiteSectionItem.encode(v!, writer.uint32(34).fork()).join();
-    }
-    if (message.kicker !== "") {
-      writer.uint32(42).string(message.kicker);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteSection {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteSection();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.enabled = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.title = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.subtitle = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.items.push(SiteSectionItem.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.kicker = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSiteSectionItem(): SiteSectionItem {
-  return { key: "", title: "", text: "" };
-}
-
-export const SiteSectionItem: MessageFns<SiteSectionItem> = {
-  encode(message: SiteSectionItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.key !== "") {
-      writer.uint32(10).string(message.key);
-    }
-    if (message.title !== "") {
-      writer.uint32(18).string(message.title);
-    }
-    if (message.text !== "") {
-      writer.uint32(26).string(message.text);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteSectionItem {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteSectionItem();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.key = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.title = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.text = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBasePublicLevel(): PublicLevel {
-  return { name: "", description: "", grades: [] };
-}
-
-export const PublicLevel: MessageFns<PublicLevel> = {
-  encode(message: PublicLevel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.name !== "") {
-      writer.uint32(10).string(message.name);
-    }
-    if (message.description !== "") {
-      writer.uint32(18).string(message.description);
-    }
-    for (const v of message.grades) {
-      writer.uint32(26).string(v!);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): PublicLevel {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBasePublicLevel();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.name = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.description = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.grades.push(reader.string());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseGetSiteRequest(): GetSiteRequest {
-  return { institutionSlug: "" };
-}
-
-export const GetSiteRequest: MessageFns<GetSiteRequest> = {
-  encode(message: GetSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.institutionSlug !== "") {
-      writer.uint32(10).string(message.institutionSlug);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetSiteRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.institutionSlug = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseGetSiteResponse(): GetSiteResponse {
-  return { site: undefined, canEdit: false, canDesign: false };
-}
-
-export const GetSiteResponse: MessageFns<GetSiteResponse> = {
-  encode(message: GetSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.site !== undefined) {
-      Site.encode(message.site, writer.uint32(10).fork()).join();
-    }
-    if (message.canEdit !== false) {
-      writer.uint32(16).bool(message.canEdit);
-    }
-    if (message.canDesign !== false) {
-      writer.uint32(24).bool(message.canDesign);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetSiteResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.site = Site.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 16) {
-              break;
-            }
-
-            message.canEdit = reader.bool();
-            continue;
-          }
-          case 3: {
-            if (tag !== 24) {
-              break;
-            }
-
-            message.canDesign = reader.bool();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSaveSiteRequest(): SaveSiteRequest {
-  return { institutionSlug: "", site: undefined };
-}
-
-export const SaveSiteRequest: MessageFns<SaveSiteRequest> = {
-  encode(message: SaveSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.institutionSlug !== "") {
-      writer.uint32(10).string(message.institutionSlug);
-    }
-    if (message.site !== undefined) {
-      Site.encode(message.site, writer.uint32(18).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveSiteRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.institutionSlug = reader.string();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.site = Site.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSaveSiteResponse(): SaveSiteResponse {
-  return { site: undefined };
-}
-
-export const SaveSiteResponse: MessageFns<SaveSiteResponse> = {
-  encode(message: SaveSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.site !== undefined) {
-      Site.encode(message.site, writer.uint32(10).fork()).join();
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSaveSiteResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.site = Site.decode(reader, reader.uint32());
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseGetPublicSiteRequest(): GetPublicSiteRequest {
-  return { institutionSlug: "" };
-}
-
-export const GetPublicSiteRequest: MessageFns<GetPublicSiteRequest> = {
-  encode(message: GetPublicSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.institutionSlug !== "") {
-      writer.uint32(10).string(message.institutionSlug);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteRequest {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetPublicSiteRequest();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.institutionSlug = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseGetPublicSiteResponse(): GetPublicSiteResponse {
-  return { site: undefined, institutionName: "", institutionKind: "", levels: [], attentionModes: [] };
-}
-
-export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
-  encode(message: GetPublicSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.site !== undefined) {
-      Site.encode(message.site, writer.uint32(10).fork()).join();
-    }
-    if (message.institutionName !== "") {
-      writer.uint32(18).string(message.institutionName);
-    }
-    if (message.institutionKind !== "") {
-      writer.uint32(26).string(message.institutionKind);
-    }
-    for (const v of message.levels) {
-      PublicLevel.encode(v!, writer.uint32(34).fork()).join();
-    }
-    for (const v of message.attentionModes) {
-      writer.uint32(42).string(v!);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteResponse {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseGetPublicSiteResponse();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 10) {
-              break;
-            }
-
-            message.site = Site.decode(reader, reader.uint32());
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.institutionName = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.institutionKind = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.levels.push(PublicLevel.decode(reader, reader.uint32()));
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.attentionModes.push(reader.string());
             continue;
           }
         }
@@ -4851,61 +4767,25 @@ export const SiteAnnouncementSlide: MessageFns<SiteAnnouncementSlide> = {
   },
 };
 
-function createBaseSiteHeroLayout(): SiteHeroLayout {
-  return {
-    align: "",
-    titleGradient: "",
-    hideBadge: false,
-    hideSubtitle: false,
-    hideHighlights: false,
-    highlightStyle: "",
-    hidePrimaryCta: false,
-    titleSize: "",
-    subtitleSize: "",
-    fontStyle: "",
-    ctaSize: "",
-  };
+function createBaseSiteHighlight(): SiteHighlight {
+  return { title: "", text: "", icon: "" };
 }
 
-export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
-  encode(message: SiteHeroLayout, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.align !== "") {
-      writer.uint32(10).string(message.align);
+export const SiteHighlight: MessageFns<SiteHighlight> = {
+  encode(message: SiteHighlight, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.title !== "") {
+      writer.uint32(10).string(message.title);
     }
-    if (message.titleGradient !== "") {
-      writer.uint32(18).string(message.titleGradient);
+    if (message.text !== "") {
+      writer.uint32(18).string(message.text);
     }
-    if (message.hideBadge !== false) {
-      writer.uint32(24).bool(message.hideBadge);
-    }
-    if (message.hideSubtitle !== false) {
-      writer.uint32(32).bool(message.hideSubtitle);
-    }
-    if (message.hideHighlights !== false) {
-      writer.uint32(40).bool(message.hideHighlights);
-    }
-    if (message.highlightStyle !== "") {
-      writer.uint32(50).string(message.highlightStyle);
-    }
-    if (message.hidePrimaryCta !== false) {
-      writer.uint32(56).bool(message.hidePrimaryCta);
-    }
-    if (message.titleSize !== "") {
-      writer.uint32(66).string(message.titleSize);
-    }
-    if (message.subtitleSize !== "") {
-      writer.uint32(74).string(message.subtitleSize);
-    }
-    if (message.fontStyle !== "") {
-      writer.uint32(82).string(message.fontStyle);
-    }
-    if (message.ctaSize !== "") {
-      writer.uint32(90).string(message.ctaSize);
+    if (message.icon !== "") {
+      writer.uint32(26).string(message.icon);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLayout {
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHighlight {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -4914,7 +4794,7 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteHeroLayout();
+      const message = createBaseSiteHighlight();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -4923,7 +4803,7 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
               break;
             }
 
-            message.align = reader.string();
+            message.title = reader.string();
             continue;
           }
           case 2: {
@@ -4931,79 +4811,15 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
               break;
             }
 
-            message.titleGradient = reader.string();
+            message.text = reader.string();
             continue;
           }
           case 3: {
-            if (tag !== 24) {
+            if (tag !== 26) {
               break;
             }
 
-            message.hideBadge = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.hideSubtitle = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.hideHighlights = reader.bool();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.highlightStyle = reader.string();
-            continue;
-          }
-          case 7: {
-            if (tag !== 56) {
-              break;
-            }
-
-            message.hidePrimaryCta = reader.bool();
-            continue;
-          }
-          case 8: {
-            if (tag !== 66) {
-              break;
-            }
-
-            message.titleSize = reader.string();
-            continue;
-          }
-          case 9: {
-            if (tag !== 74) {
-              break;
-            }
-
-            message.subtitleSize = reader.string();
-            continue;
-          }
-          case 10: {
-            if (tag !== 82) {
-              break;
-            }
-
-            message.fontStyle = reader.string();
-            continue;
-          }
-          case 11: {
-            if (tag !== 90) {
-              break;
-            }
-
-            message.ctaSize = reader.string();
+            message.icon = reader.string();
             continue;
           }
         }
@@ -5019,25 +4835,49 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
   },
 };
 
-function createBaseSiteHeroLine(): SiteHeroLine {
-  return { enabled: false, icon: "", text: "" };
+function createBaseSiteSections(): SiteSections {
+  return {
+    saved: false,
+    benefits: undefined,
+    modalities: undefined,
+    structure: undefined,
+    enrollment: undefined,
+    faq: undefined,
+    cta: undefined,
+    platform: undefined,
+  };
 }
 
-export const SiteHeroLine: MessageFns<SiteHeroLine> = {
-  encode(message: SiteHeroLine, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.enabled !== false) {
-      writer.uint32(8).bool(message.enabled);
+export const SiteSections: MessageFns<SiteSections> = {
+  encode(message: SiteSections, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.saved !== false) {
+      writer.uint32(8).bool(message.saved);
     }
-    if (message.icon !== "") {
-      writer.uint32(18).string(message.icon);
+    if (message.benefits !== undefined) {
+      SiteSection.encode(message.benefits, writer.uint32(18).fork()).join();
     }
-    if (message.text !== "") {
-      writer.uint32(26).string(message.text);
+    if (message.modalities !== undefined) {
+      SiteSection.encode(message.modalities, writer.uint32(26).fork()).join();
+    }
+    if (message.structure !== undefined) {
+      SiteSection.encode(message.structure, writer.uint32(34).fork()).join();
+    }
+    if (message.enrollment !== undefined) {
+      SiteSection.encode(message.enrollment, writer.uint32(42).fork()).join();
+    }
+    if (message.faq !== undefined) {
+      SiteSection.encode(message.faq, writer.uint32(50).fork()).join();
+    }
+    if (message.cta !== undefined) {
+      SiteSection.encode(message.cta, writer.uint32(58).fork()).join();
+    }
+    if (message.platform !== undefined) {
+      SiteSection.encode(message.platform, writer.uint32(66).fork()).join();
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLine {
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSections {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -5046,7 +4886,121 @@ export const SiteHeroLine: MessageFns<SiteHeroLine> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteHeroLine();
+      const message = createBaseSiteSections();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.saved = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.benefits = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.modalities = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.structure = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.enrollment = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.faq = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.cta = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.platform = SiteSection.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSection(): SiteSection {
+  return { enabled: false, title: "", subtitle: "", items: [], kicker: "" };
+}
+
+export const SiteSection: MessageFns<SiteSection> = {
+  encode(message: SiteSection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.subtitle !== "") {
+      writer.uint32(26).string(message.subtitle);
+    }
+    for (const v of message.items) {
+      SiteSectionItem.encode(v!, writer.uint32(34).fork()).join();
+    }
+    if (message.kicker !== "") {
+      writer.uint32(42).string(message.kicker);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSection();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -5063,7 +5017,91 @@ export const SiteHeroLine: MessageFns<SiteHeroLine> = {
               break;
             }
 
-            message.icon = reader.string();
+            message.title = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.subtitle = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.items.push(SiteSectionItem.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.kicker = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSectionItem(): SiteSectionItem {
+  return { key: "", title: "", text: "" };
+}
+
+export const SiteSectionItem: MessageFns<SiteSectionItem> = {
+  encode(message: SiteSectionItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.title !== "") {
+      writer.uint32(18).string(message.title);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSectionItem {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSectionItem();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.title = reader.string();
             continue;
           }
           case 3: {
@@ -5087,34 +5125,25 @@ export const SiteHeroLine: MessageFns<SiteHeroLine> = {
   },
 };
 
-function createBaseSiteHeroSecondaryCta(): SiteHeroSecondaryCta {
-  return { hide: false, kind: "", label: "", href: "", icon: "", style: "" };
+function createBasePublicLevel(): PublicLevel {
+  return { name: "", description: "", grades: [] };
 }
 
-export const SiteHeroSecondaryCta: MessageFns<SiteHeroSecondaryCta> = {
-  encode(message: SiteHeroSecondaryCta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.hide !== false) {
-      writer.uint32(8).bool(message.hide);
+export const PublicLevel: MessageFns<PublicLevel> = {
+  encode(message: PublicLevel, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.name !== "") {
+      writer.uint32(10).string(message.name);
     }
-    if (message.kind !== "") {
-      writer.uint32(18).string(message.kind);
+    if (message.description !== "") {
+      writer.uint32(18).string(message.description);
     }
-    if (message.label !== "") {
-      writer.uint32(26).string(message.label);
-    }
-    if (message.href !== "") {
-      writer.uint32(34).string(message.href);
-    }
-    if (message.icon !== "") {
-      writer.uint32(42).string(message.icon);
-    }
-    if (message.style !== "") {
-      writer.uint32(50).string(message.style);
+    for (const v of message.grades) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
 
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroSecondaryCta {
+  decode(input: BinaryReader | Uint8Array, length?: number): PublicLevel {
     const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
     const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
     if (previousRecursionDepth >= 100) {
@@ -5123,115 +5152,7 @@ export const SiteHeroSecondaryCta: MessageFns<SiteHeroSecondaryCta> = {
     (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
     try {
       const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteHeroSecondaryCta();
-      while (reader.pos < end) {
-        const tag = reader.uint32();
-        switch (tag >>> 3) {
-          case 1: {
-            if (tag !== 8) {
-              break;
-            }
-
-            message.hide = reader.bool();
-            continue;
-          }
-          case 2: {
-            if (tag !== 18) {
-              break;
-            }
-
-            message.kind = reader.string();
-            continue;
-          }
-          case 3: {
-            if (tag !== 26) {
-              break;
-            }
-
-            message.label = reader.string();
-            continue;
-          }
-          case 4: {
-            if (tag !== 34) {
-              break;
-            }
-
-            message.href = reader.string();
-            continue;
-          }
-          case 5: {
-            if (tag !== 42) {
-              break;
-            }
-
-            message.icon = reader.string();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.style = reader.string();
-            continue;
-          }
-        }
-        if ((tag & 7) === 4 || tag === 0) {
-          break;
-        }
-        reader.skip(tag & 7);
-      }
-      return message;
-    } finally {
-      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
-    }
-  },
-};
-
-function createBaseSiteHeroMediaConfig(): SiteHeroMediaConfig {
-  return {
-    controlsMode: "",
-    logoPosition: "",
-    hideCounter: false,
-    hideCenterPlay: false,
-    disableAutoplay: false,
-    radius: "",
-  };
-}
-
-export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
-  encode(message: SiteHeroMediaConfig, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
-    if (message.controlsMode !== "") {
-      writer.uint32(10).string(message.controlsMode);
-    }
-    if (message.logoPosition !== "") {
-      writer.uint32(18).string(message.logoPosition);
-    }
-    if (message.hideCounter !== false) {
-      writer.uint32(24).bool(message.hideCounter);
-    }
-    if (message.hideCenterPlay !== false) {
-      writer.uint32(32).bool(message.hideCenterPlay);
-    }
-    if (message.disableAutoplay !== false) {
-      writer.uint32(40).bool(message.disableAutoplay);
-    }
-    if (message.radius !== "") {
-      writer.uint32(50).string(message.radius);
-    }
-    return writer;
-  },
-
-  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroMediaConfig {
-    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
-    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
-    if (previousRecursionDepth >= 100) {
-      throw new globalThis.Error("protobuf decode recursion limit exceeded");
-    }
-    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
-    try {
-      const end = length === undefined ? reader.len : reader.pos + length;
-      const message = createBaseSiteHeroMediaConfig();
+      const message = createBasePublicLevel();
       while (reader.pos < end) {
         const tag = reader.uint32();
         switch (tag >>> 3) {
@@ -5240,7 +5161,7 @@ export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
               break;
             }
 
-            message.controlsMode = reader.string();
+            message.name = reader.string();
             continue;
           }
           case 2: {
@@ -5248,39 +5169,15 @@ export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
               break;
             }
 
-            message.logoPosition = reader.string();
+            message.description = reader.string();
             continue;
           }
           case 3: {
-            if (tag !== 24) {
+            if (tag !== 26) {
               break;
             }
 
-            message.hideCounter = reader.bool();
-            continue;
-          }
-          case 4: {
-            if (tag !== 32) {
-              break;
-            }
-
-            message.hideCenterPlay = reader.bool();
-            continue;
-          }
-          case 5: {
-            if (tag !== 40) {
-              break;
-            }
-
-            message.disableAutoplay = reader.bool();
-            continue;
-          }
-          case 6: {
-            if (tag !== 50) {
-              break;
-            }
-
-            message.radius = reader.string();
+            message.grades.push(reader.string());
             continue;
           }
         }
@@ -5296,6 +5193,364 @@ export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
   },
 };
 
+function createBaseGetSiteRequest(): GetSiteRequest {
+  return { institutionSlug: "" };
+}
+
+export const GetSiteRequest: MessageFns<GetSiteRequest> = {
+  encode(message: GetSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetSiteResponse(): GetSiteResponse {
+  return { site: undefined, canEdit: false, canDesign: false };
+}
+
+export const GetSiteResponse: MessageFns<GetSiteResponse> = {
+  encode(message: GetSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    if (message.canEdit !== false) {
+      writer.uint32(16).bool(message.canEdit);
+    }
+    if (message.canDesign !== false) {
+      writer.uint32(24).bool(message.canDesign);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.canEdit = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.canDesign = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteRequest(): SaveSiteRequest {
+  return { institutionSlug: "", site: undefined };
+}
+
+export const SaveSiteRequest: MessageFns<SaveSiteRequest> = {
+  encode(message: SaveSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteResponse(): SaveSiteResponse {
+  return { site: undefined };
+}
+
+export const SaveSiteResponse: MessageFns<SaveSiteResponse> = {
+  encode(message: SaveSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetPublicSiteRequest(): GetPublicSiteRequest {
+  return { institutionSlug: "" };
+}
+
+export const GetPublicSiteRequest: MessageFns<GetPublicSiteRequest> = {
+  encode(message: GetPublicSiteRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicSiteRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseGetPublicSiteResponse(): GetPublicSiteResponse {
+  return { site: undefined, institutionName: "", institutionKind: "", levels: [], attentionModes: [] };
+}
+
+export const GetPublicSiteResponse: MessageFns<GetPublicSiteResponse> = {
+  encode(message: GetPublicSiteResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(10).fork()).join();
+    }
+    if (message.institutionName !== "") {
+      writer.uint32(18).string(message.institutionName);
+    }
+    if (message.institutionKind !== "") {
+      writer.uint32(26).string(message.institutionKind);
+    }
+    for (const v of message.levels) {
+      PublicLevel.encode(v!, writer.uint32(34).fork()).join();
+    }
+    for (const v of message.attentionModes) {
+      writer.uint32(42).string(v!);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPublicSiteResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPublicSiteResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.institutionName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.institutionKind = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.levels.push(PublicLevel.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.attentionModes.push(reader.string());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+/**
+ * Dirección, coordinación, secretaría and the Responsable técnico read. Dirección records the authorizations;
+ * dirección and the Responsable técnico edit the platform sheet. PDFs and evidence go through the attachments API
+ * (owner_kind authorization / platform_sheet)
+ */
 export type InstitutionServiceService = typeof InstitutionServiceService;
 export const InstitutionServiceService = {
   getInstitutionFile: {
@@ -5342,6 +5597,7 @@ export const InstitutionServiceService = {
       Buffer.from(SavePlatformSheetResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SavePlatformSheetResponse => SavePlatformSheetResponse.decode(value),
   },
+  /** Audit log (Configuración › Auditoría), dirección only. Newest first, paged with the cursor of the last page */
   listAuditEvents: {
     path: "/ltedu.institution.v1.InstitutionService/ListAuditEvents" as const,
     requestStream: false as const,
@@ -5353,6 +5609,10 @@ export const InstitutionServiceService = {
       Buffer.from(ListAuditEventsResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ListAuditEventsResponse => ListAuditEventsResponse.decode(value),
   },
+  /**
+   * Staff accesses (Configuración › Usuarios), dirección only. Granting to an email without an account leaves an
+   * invitation the person accepts by signing up with it
+   */
   listMembers: {
     path: "/ltedu.institution.v1.InstitutionService/ListMembers" as const,
     requestStream: false as const,
@@ -5381,6 +5641,10 @@ export const InstitutionServiceService = {
       Buffer.from(RevokeMemberResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): RevokeMemberResponse => RevokeMemberResponse.decode(value),
   },
+  /**
+   * Optional modules (RF01): every role reads them, dirección turns them on and off; a module that is off is refused
+   * by the API (module_disabled) and hidden by the panel
+   */
   listModules: {
     path: "/ltedu.institution.v1.InstitutionService/ListModules" as const,
     requestStream: false as const,
@@ -5399,6 +5663,10 @@ export const InstitutionServiceService = {
     responseSerialize: (value: SetModuleResponse): Buffer => Buffer.from(SetModuleResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SetModuleResponse => SetModuleResponse.decode(value),
   },
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
   getSite: {
     path: "/ltedu.institution.v1.InstitutionService/GetSite" as const,
     requestStream: false as const,
@@ -5434,12 +5702,25 @@ export interface InstitutionServiceServer extends UntypedServiceImplementation {
   saveAuthorization: handleUnaryCall<SaveAuthorizationRequest, SaveAuthorizationResponse>;
   deleteAuthorization: handleUnaryCall<DeleteAuthorizationRequest, DeleteAuthorizationResponse>;
   savePlatformSheet: handleUnaryCall<SavePlatformSheetRequest, SavePlatformSheetResponse>;
+  /** Audit log (Configuración › Auditoría), dirección only. Newest first, paged with the cursor of the last page */
   listAuditEvents: handleUnaryCall<ListAuditEventsRequest, ListAuditEventsResponse>;
+  /**
+   * Staff accesses (Configuración › Usuarios), dirección only. Granting to an email without an account leaves an
+   * invitation the person accepts by signing up with it
+   */
   listMembers: handleUnaryCall<ListMembersRequest, ListMembersResponse>;
   grantMember: handleUnaryCall<GrantMemberRequest, GrantMemberResponse>;
   revokeMember: handleUnaryCall<RevokeMemberRequest, RevokeMemberResponse>;
+  /**
+   * Optional modules (RF01): every role reads them, dirección turns them on and off; a module that is off is refused
+   * by the API (module_disabled) and hidden by the panel
+   */
   listModules: handleUnaryCall<ListModulesRequest, ListModulesResponse>;
   setModule: handleUnaryCall<SetModuleRequest, SetModuleResponse>;
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
   getSite: handleUnaryCall<GetSiteRequest, GetSiteResponse>;
   saveSite: handleUnaryCall<SaveSiteRequest, SaveSiteResponse>;
   getPublicSite: handleUnaryCall<GetPublicSiteRequest, GetPublicSiteResponse>;
@@ -5506,6 +5787,7 @@ export interface InstitutionServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SavePlatformSheetResponse) => void,
   ): ClientUnaryCall;
+  /** Audit log (Configuración › Auditoría), dirección only. Newest first, paged with the cursor of the last page */
   listAuditEvents(
     request: ListAuditEventsRequest,
     callback: (error: ServiceError | null, response: ListAuditEventsResponse) => void,
@@ -5521,6 +5803,10 @@ export interface InstitutionServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ListAuditEventsResponse) => void,
   ): ClientUnaryCall;
+  /**
+   * Staff accesses (Configuración › Usuarios), dirección only. Granting to an email without an account leaves an
+   * invitation the person accepts by signing up with it
+   */
   listMembers(
     request: ListMembersRequest,
     callback: (error: ServiceError | null, response: ListMembersResponse) => void,
@@ -5566,6 +5852,10 @@ export interface InstitutionServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: RevokeMemberResponse) => void,
   ): ClientUnaryCall;
+  /**
+   * Optional modules (RF01): every role reads them, dirección turns them on and off; a module that is off is refused
+   * by the API (module_disabled) and hidden by the panel
+   */
   listModules(
     request: ListModulesRequest,
     callback: (error: ServiceError | null, response: ListModulesResponse) => void,
@@ -5596,6 +5886,10 @@ export interface InstitutionServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SetModuleResponse) => void,
   ): ClientUnaryCall;
+  /**
+   * Public site and brand (Configuración › Sitio web): whoever reads the institution file sees it, dirección edits it.
+   * GetPublicSite needs no session: lt-edu-app reads it for the institution its deployment serves
+   */
   getSite(
     request: GetSiteRequest,
     callback: (error: ServiceError | null, response: GetSiteResponse) => void,

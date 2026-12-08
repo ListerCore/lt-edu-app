@@ -4,6 +4,10 @@ import type { ItemKindMeta } from '../types';
 
 export const CLASSROOM_PATH = `${DASHBOARD_PATH}/classroom`;
 export const LIBRARY_PATH = `${CLASSROOM_PATH}/library`;
+// Catalog of a period, or one group of subjects of a grade in it; in the URL so «back» and reload keep the place
+export const catalogPath = (periodId: string): string => (periodId ? `${CLASSROOM_PATH}?${new URLSearchParams({ period: periodId })}` : CLASSROOM_PATH);
+export const roomSetPath = (set: { periodId: string; levelId: string; gradeId: string; group: string }): string =>
+  `${CLASSROOM_PATH}?${new URLSearchParams({ period: set.periodId, level: set.levelId, grade: set.gradeId, group: set.group })}`;
 export const roomPath = (id: string): string => `${CLASSROOM_PATH}/${id}`;
 export const unitPrintPath = (roomId: string, unitId: string): string => `/print/classroom/${roomId}?unit=${unitId}`;
 

@@ -30,6 +30,7 @@ import {
 } from '@/lib/announcement-bar';
 import { isHexColor } from '@/lib/brand';
 import { siteConfig } from '@/lib/site';
+import { socialLinksOf } from '@/lib/social-networks';
 import type { SiteAnnouncementBar, SiteAnnouncementItem, SiteAnnouncementSlide, SiteConfig } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import type { SiteValues } from '../types';
@@ -61,6 +62,8 @@ const previewSiteFromValues = (v: SiteValues, type: InstitutionType): SiteConfig
   brand: {
     logoUrl: v.logoUrl,
     heroUrl: '',
+    heroVideoUrl: '',
+    social: socialLinksOf(v),
     primaryColor: v.primaryColor,
     accentColor: v.accentColor,
     hero: { badge: v.heroBadge, title: v.heroTitle, subtitle: v.heroSubtitle, highlights: v.highlights, ...v.hero },

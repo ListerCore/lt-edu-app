@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type JSX, type ReactNode } from 'react';
-import { Blocks, ChevronDown, Compass, Eye, Grid2x2, Image as ImageIcon, Layers, LayoutTemplate, Megaphone, Palette, PanelTop, Phone, Sparkles, Type, WandSparkles } from 'lucide';
+import { Blocks, ChevronDown, Compass, Eye, Grid2x2, Image as ImageIcon, Layers, LayoutTemplate, Megaphone, Palette, PanelTop, Phone, Share2, Sparkles, Type, Video, WandSparkles } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import { cloudinarySized, isHexColor } from '@/lib/brand';
 import { BENEFIT_ICONS, buildDemoSiteShowcasePreset, parseSectionRadiusPx, SITE_BACKGROUND_STYLES, SITE_HERO_LIMITS, SITE_SECTION_KEYS, SITE_STYLES } from '@/lib/site-sections';
 import type { SiteBackgroundStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { useGetSite } from '../hooks/use-get-site';
 import { useSaveSite } from '../hooks/use-save-site';
 import { SiteAnnouncementBarEditor } from './site-announcement-bar-editor';
@@ -23,6 +24,7 @@ import { ComingSoonBadge, SiteFutureHeroLibrary, SiteFutureLandingTypes, SiteFut
 import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSectionLibrary } from './site-future-libraries';
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
+import { SiteVideoField } from './site-video-field';
 import { SiteSectionsEditor } from './site-sections-editor';
 import type { Site, SiteValues } from '../types';
 
@@ -58,6 +60,7 @@ const contact: TextField[] = [
   { key: 'city', label: 'Ciudad', placeholder: 'Ej.: Ayacucho, Perú', max: 120 },
   { key: 'mapsUrl', label: 'Enlace de Google Maps', placeholder: 'https://maps.app.goo.gl/…', max: 500, inputMode: 'url', hint: 'Activa el botón «Ver en Google Maps» en el pie de página y en Contacto.' },
 ];
+const social: TextField[] = SOCIAL_NETWORKS.map(({ key, label, placeholder }) => ({ key, label, placeholder, max: 300, inputMode: 'url' }));
 const cover: TextField[] = [
   { key: 'heroBadge', label: 'Etiqueta', placeholder: 'Ej.: CEBA Privado Virtual · Ayacucho', max: 80 },
   { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu secundaria, a tu ritmo y desde casa.', max: 120, hint: 'Palabras reales separadas por espacios (sin repetir letras seguidas).' },
@@ -304,9 +307,21 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
           <SiteHeroField heroImage={site.heroImage} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
         </Section>
 
+        {values.design.style === 'vivid' && (
+          <Section id="site-video" icon={Video} title="Video de portada" description="Opcional. Se reproduce sin sonido sobre la foto en computadoras; en celulares se ve la foto.">
+            <SiteVideoField heroVideo={site.heroVideo} canEdit={canEdit} siteSaved={Boolean(site.updatedAt)} onDone={onSaved} />
+          </Section>
+        )}
+
         <Section id="site-contact" icon={Phone} title="Contacto y ubicación" description="Aparece en la página de contacto, el pie de página, el botón de WhatsApp y los carnés.">
           <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
             {contact.map(field)}
+          </fieldset>
+        </Section>
+
+        <Section id="site-social" icon={Share2} title="Redes sociales" description="Botones flotantes junto al de WhatsApp y en el pie de página. Pega el enlace de cada perfil; la red que dejes vacía no se muestra.">
+          <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
+            {social.map(field)}
           </fieldset>
         </Section>
 
@@ -344,7 +359,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
 
         {!canDesign && (
           <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
-            <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+            <SiteSectionsEditor sections={values.sections} style={values.design.style} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
           </Section>
         )}
       </div>
@@ -502,7 +517,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
           >
             <div className="space-y-6">
               <SiteSectionsLayoutBar design={values.design} type={type} canEdit={canEdit} error={errors['design.variants']} onChange={(next): void => setField('design', next)} />
-              <SiteSectionsEditor sections={values.sections} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+              <SiteSectionsEditor sections={values.sections} style={values.design.style} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
             </div>
           </CollapsibleSection>
 

@@ -258,7 +258,8 @@
 
 /* Looks of an institution's home (Configuración › Sitio web › Diseño, set by the platform). The blocks read these
    variables, so switching the style changes no markup: modern (rounded, brand gradients, soft shadows), institutional
-   (square corners, solid brand color, thin lines) and minimal (no fills nor shadows, lots of space) */
+   (square corners, solid brand color, thin lines) minimal (no fills nor shadows, lots of space) and
+   vivid (full-screen cover, very large titles, more color, less empty space) */
 [data-site-style] {
   --site-radius: 1.25rem;
   --site-radius-sm: 0.875rem;
@@ -297,6 +298,50 @@
   --site-band: var(--surface);
   --site-band-fg: var(--foreground);
   --site-gap: 1.5rem;
+}
+/* The fills mix the accent into the primary color, so white text reads on them whatever the institution's accent */
+[data-site-style='vivid'] {
+  --site-fill: linear-gradient(130deg, var(--brand-solid) 20%, color-mix(in oklab, var(--brand-vivid) 55%, var(--brand-solid)));
+  --site-radius: 1.75rem;
+  --site-radius-sm: 1rem;
+  --site-shadow: 0 24px 60px -32px color-mix(in oklab, var(--brand-solid) 55%, transparent);
+  --site-card: color-mix(in oklab, var(--surface) 88%, transparent);
+  --site-card-border: color-mix(in oklab, var(--brand) 18%, var(--border));
+  --site-alt: color-mix(in oklab, var(--brand) 9%, var(--background));
+  --site-tile: var(--site-fill);
+  --site-feature: var(--site-fill);
+  --site-band: var(--site-fill);
+  --site-gap: 1.25rem;
+}
+[data-site-style='vivid'] .site-section {
+  background-image: radial-gradient(38rem 28rem at 100% 0%, color-mix(in oklab, var(--brand-vivid) 14%, transparent), transparent 70%), radial-gradient(38rem 28rem at 0% 100%, color-mix(in oklab, var(--brand) 12%, transparent), transparent 70%);
+}
+[data-site-style='vivid'] .site-section > div {
+  padding-block: clamp(3.5rem, 7vw, 5.5rem);
+}
+/* Headings that open a block go centered; those beside a column (questions, platform) stay at its left */
+[data-site-style='vivid'] .site-section > div > .site-heading {
+  margin-inline: auto;
+  max-width: 48rem;
+  text-align: center;
+}
+[data-site-style='vivid'] .site-kicker {
+  display: inline-block;
+  border: 1px solid color-mix(in oklab, var(--brand) 28%, transparent);
+  border-radius: 9999px;
+  background: var(--brand-soft);
+  padding: 0.4rem 1rem;
+  font-size: 0.75rem;
+}
+[data-site-style='vivid'] .site-title {
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+[data-site-style='vivid'] .site-card:hover {
+  border-color: color-mix(in oklab, var(--brand) 50%, transparent);
+  box-shadow: 0 28px 60px -28px color-mix(in oklab, var(--brand-solid) 75%, transparent);
 }
 [data-section-radius='none'] {
   --site-radius: 0px;

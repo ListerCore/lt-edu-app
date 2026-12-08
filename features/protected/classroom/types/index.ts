@@ -1,6 +1,6 @@
 import type { IconInput } from 'morphicons/react';
 import type { Answer, Assessment, Competency, Delivery, Forum, Item, LibraryItem, Participation, Period, Post, Question, Room, RosterRow, Submission, Thread, Unit } from '@/lib/api/grpc/gen/ltedu/classroom/v1/classroom';
-import type { AcademicResult, FormState, RemoteState } from '@/features/protected/academic/types';
+import type { AcademicResult, FormState, RemoteState, SubjectGroup } from '@/features/protected/academic/types';
 
 export type { AcademicResult, Answer, Assessment, Competency, Delivery, Forum, FormState, Item, LibraryItem, Participation, Period, Post, Question, RemoteState, Room, RosterRow, Submission, Thread, Unit };
 
@@ -21,7 +21,25 @@ export interface CatalogData {
 export interface RoomGroup {
   key: string;
   title: string;
+  levelId: string;
+  gradeId: string;
+  // Split by the group of their subject; a single unnamed one when the plan has no groups
+  sets: SubjectGroup<Room>[];
+}
+
+// The group of subjects opened from its grade
+export interface OpenRoomSet {
+  name: string;
+  gradeTitle: string;
   rooms: Room[];
+}
+
+export interface SubjectGroupCardProps {
+  kind: string;
+  name: string;
+  tone: number;
+  rooms: number;
+  href: string;
 }
 
 export interface CatalogPageState extends RemoteState<CatalogData> {
@@ -30,6 +48,11 @@ export interface CatalogPageState extends RemoteState<CatalogData> {
   query: string;
   setQuery: (q: string) => void;
   groups: RoomGroup[];
+  // Null on the catalog itself
+  openSet: OpenRoomSet | null;
+  // Color of a subject group: its order in the whole period, so it is the same in every grade; -1 without a group
+  toneOf: (groupKey: string) => number;
+  institutionKind: string;
   total: number;
   drafts: number;
   generate: () => void;

@@ -32,6 +32,8 @@ const tenantSite = (overrides?: Partial<SiteConfig>): SiteConfig => ({
   brand: {
     logoUrl: '',
     heroUrl: '',
+    heroVideoUrl: '',
+    social: [],
     primaryColor: '#1d4ed8',
     accentColor: '#3b82f6',
     hero: {
@@ -45,6 +47,7 @@ const tenantSite = (overrides?: Partial<SiteConfig>): SiteConfig => ({
       slides: [],
     },
     sections: {
+      platform: { enabled: true, kicker: '', title: 'Plataforma', subtitle: '', items: [] },
       benefits: { enabled: true, kicker: '', title: 'Beneficios', subtitle: '', items: [] },
       modalities: { enabled: true, kicker: '', title: 'Modalidades', subtitle: '', items: [] },
       structure: { enabled: true, kicker: '', title: 'Ciclos', subtitle: '', items: [] },
@@ -52,7 +55,7 @@ const tenantSite = (overrides?: Partial<SiteConfig>): SiteConfig => ({
       faq: { enabled: true, kicker: '', title: 'FAQ', subtitle: '', items: [] },
       cta: { enabled: true, kicker: '', title: 'CTA', subtitle: '', items: [] },
     },
-    design: { style: 'modern', sectionRadius: '', order: ['benefits', 'modalities', 'structure', 'enrollment', 'faq'], variants: { hero: 'cover', background: 'grid', benefits: 'mosaic', modalities: 'cards', structure: 'timeline', enrollment: 'timeline', faq: 'split', cta: 'gradient' }, announcementBar: { enabled: false, items: [] } },
+    design: { style: 'modern', sectionRadius: '', order: ['benefits', 'modalities', 'structure', 'enrollment', 'faq'], variants: { hero: 'cover', background: 'grid', platform: 'screens', benefits: 'mosaic', modalities: 'cards', structure: 'timeline', enrollment: 'timeline', faq: 'split', cta: 'gradient' }, announcementBar: { enabled: false, items: [] } },
     levels: [{ name: 'Avanzado', description: '', grades: ['1.°', '2.°'] }],
     attentionModes: ['distance'],
   },

@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { createCurriculumAction, duplicateCurriculumAction, saveCompetencyAction, saveModuleAction, saveSubjectAction, updateCurriculumAction } from '../actions/curriculum-actions';
 import { assessedNoun, componentLabels, items, lower, subjectKindLabels, subjectKindsFor } from '../data/academic-data';
+import { groupBySubjectGroup, subjectGroupKey, subjectGroupNoun } from '../data/subject-groups';
 import { useAcademicForm } from '../hooks/use-academic-form';
 import type { AcademicContext, Competency, CompetencyFormValues, Curriculum, Level, Module, ModuleFormValues, NewCurriculumValues, PlanValues, Subject, SubjectFormValues } from '../types';
 import { ChoiceChips, controlClassName, SelectField } from './academic-ui';
@@ -181,6 +182,7 @@ export const SubjectDialog = ({ slug, context, plan, level, subject, initialModu
       practiceCredits: subject?.practiceCredits !== undefined ? String(subject.practiceCredits) : institute ? '1' : '',
       gradeIds: subject?.gradeIds ?? (institute ? level.grades.slice(0, 1).map((g) => g.id) : level.grades.map((g) => g.id)),
       moduleId: subject?.moduleId ?? initialModuleId ?? plan.modules[0]?.id ?? '',
+      groupName: subject?.groupName ?? '',
     },
     validate: (v): Record<string, string> => (v.name.trim().length < 2 ? { name: 'Escribe el nombre.' } : {}),
     save: (v) => saveSubjectAction(slug, plan.id, subject?.id ?? null, v),
@@ -190,6 +192,11 @@ export const SubjectDialog = ({ slug, context, plan, level, subject, initialModu
     },
   });
   const efsrt = values.kind === 'efsrt';
+  const groupNoun = subjectGroupNoun[kind];
+  // Groups already used in the plan, offered so the same one is not typed twice
+  const groupNames = groupBySubjectGroup(plan.subjects, (s) => s.groupName)
+    .map((g) => g.name)
+    .filter(Boolean);
   const credits = (Number(values.theoryCredits) || 0) + (Number(values.practiceCredits) || 0);
   const derivedHours = (Number(values.theoryCredits) || 0) + 2 * (Number(values.practiceCredits) || 0);
 
@@ -214,6 +221,21 @@ export const SubjectDialog = ({ slug, context, plan, level, subject, initialModu
       <FormField id="subject-name" label="Nombre" required error={errors.name}>
         <Input placeholder="Ej.: Matemática" id="subject-name" value={values.name} maxLength={160} onChange={(e): void => setField('name', e.target.value)} aria-invalid={Boolean(errors.name)} className={controlClassName} />
       </FormField>
+      {groupNoun && (
+        <FormField id="subject-group" label={groupNoun.label} error={errors.groupName} hint="Opcional. Se muestran juntas las que tienen el mismo.">
+          <Input placeholder={groupNoun.example} id="subject-group" value={values.groupName} maxLength={80} onChange={(e): void => setField('groupName', e.target.value)} aria-invalid={Boolean(errors.groupName)} className={controlClassName} />
+          {groupNames.length > 0 && (
+            <div className="mt-2">
+              <ChoiceChips
+                label={`${groupNoun.label}: los de este plan`}
+                options={groupNames.map((name) => ({ value: name, label: name }))}
+                selected={groupNames.filter((name) => subjectGroupKey(name) === subjectGroupKey(values.groupName))}
+                onChange={(next): void => setField('groupName', next.at(-1) ?? '')}
+              />
+            </div>
+          )}
+        </FormField>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField id="subject-code" label="Código" error={errors.code} hint="Vacío: se arma con el nombre.">
           <Input placeholder="Ej.: matematica" id="subject-code" value={values.code} maxLength={40} onChange={(e): void => setField('code', e.target.value.toLowerCase())} className={controlClassName} />

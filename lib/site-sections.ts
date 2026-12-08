@@ -2,6 +2,7 @@ import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
 import type {
   AttentionMode,
+  PlatformScreen,
   SiteBackgroundStyle,
   SiteDesignChoice,
   SiteHeroAlign,
@@ -39,10 +40,10 @@ import type {
 // institution's kind, so a new client's site already looks finished; the panel starts from the same texts. Shared by
 // the public site and the panel
 
-export const SITE_SECTION_KEYS: SiteSectionKey[] = ['benefits', 'modalities', 'structure', 'enrollment', 'faq', 'cta'];
+export const SITE_SECTION_KEYS: SiteSectionKey[] = ['platform', 'benefits', 'modalities', 'structure', 'enrollment', 'faq', 'cta'];
 
 // Limits the API enforces (see lt-edu-api validateSections)
-export const SITE_SECTION_LIMITS = { benefits: 6, faq: 12, enrollment: 16, steps: 6 } as const;
+export const SITE_SECTION_LIMITS = { platform: 4, benefits: 6, faq: 12, enrollment: 16, steps: 6 } as const;
 
 export const ATTENTION_MODES: AttentionMode[] = ['in_person', 'blended', 'distance'];
 export const attentionModeLabel: Record<AttentionMode, string> = { in_person: 'Presencial', blended: 'Semipresencial', distance: 'A distancia' };
@@ -68,6 +69,14 @@ export const BENEFIT_ICONS = [
   { key: 'star', label: 'Estrella' },
 ] as const;
 
+// Sample screens of the platform block, one per card (the API accepts these keys only)
+export const PLATFORM_SCREENS: Array<{ key: PlatformScreen; label: string }> = [
+  { key: 'class', label: 'Clase en vivo' },
+  { key: 'assignments', label: 'Tareas' },
+  { key: 'grades', label: 'Notas' },
+  { key: 'attendance', label: 'Asistencia' },
+];
+
 const typeByKind: Record<string, InstitutionType> = { ebr: 'EBR', eba: 'EBA', ebe: 'EBE', cepre: 'CEPRE', institute: 'IEST' };
 
 // Institution kind of the API (ebr, eba…) to the panel's type; unknown kinds read as EBR
@@ -83,7 +92,7 @@ export const structureLabel: Record<InstitutionType, { title: string; nav: strin
 };
 
 // Panel names of the blocks
-export const sectionLabel = (key: SiteSectionKey, type: InstitutionType): string => ({ benefits: 'Beneficios', modalities: 'Formas de atención', structure: structureLabel[type].title, enrollment: 'Matrícula', faq: 'Preguntas frecuentes', cta: 'Llamado final' })[key];
+export const sectionLabel = (key: SiteSectionKey, type: InstitutionType): string => ({ platform: 'Aula virtual', benefits: 'Beneficios', modalities: 'Formas de atención', structure: structureLabel[type].title, enrollment: 'Matrícula', faq: 'Preguntas frecuentes', cta: 'Llamado final' })[key];
 
 // ---------- design (platform superadmin) ----------
 
@@ -91,6 +100,7 @@ export const SITE_STYLES: Array<{ key: SiteStyle; label: string; hint: string }>
   { key: 'modern', label: 'Moderno', hint: 'Esquinas redondeadas, degradados de la marca y sombras suaves.' },
   { key: 'institutional', label: 'Institucional', hint: 'Esquinas rectas y líneas finas: sobrio, para colegios tradicionales.' },
   { key: 'minimal', label: 'Minimalista', hint: 'Sin sombras ni fondos de color, mucho espacio y títulos grandes.' },
+  { key: 'vivid', label: 'Vistoso', hint: 'Portada a pantalla completa con foto o video, títulos muy grandes, más color y muestras del aula virtual.' },
 ];
 
 export const SITE_SECTION_RADII: Array<{ key: SiteSectionRadius; label: string }> = [
@@ -114,6 +124,7 @@ export const DEFAULT_STYLE_RADIUS_PX: Record<SiteStyle, number> = {
   modern: 20,
   institutional: 4,
   minimal: 12,
+  vivid: 28,
 };
 
 export const SECTION_RADIUS_PX_RE = /^([0-9]|[1-3][0-9]|40)px$/;
@@ -157,10 +168,11 @@ export const parseHeroMediaRadiusPx = (val: string | undefined): number => {
 
 export const resolveHeroMediaRadiusCss = (val: SiteHeroMediaRadius | undefined): string => `${parseHeroMediaRadiusPx(val)}px`;
 
-export const SITE_ORDERED_KEYS: SiteOrderedKey[] = ['benefits', 'modalities', 'structure', 'enrollment', 'faq'];
+export const SITE_ORDERED_KEYS: SiteOrderedKey[] = ['platform', 'benefits', 'modalities', 'structure', 'enrollment', 'faq'];
 
 // Layouts of each block; the first one is the default (the API accepts these keys only)
 export const SITE_VARIANTS: Record<SiteSectionKey, Array<{ key: string; label: string }>> = {
+  platform: [{ key: 'screens', label: 'Pantallas' }],
   benefits: [
     { key: 'mosaic', label: 'Mosaico' },
     { key: 'grid', label: 'Grilla' },
@@ -199,6 +211,8 @@ export const resolveSiteDesign = (remote: { style: string; sectionRadius?: strin
   const style = SITE_STYLES.some(({ key }) => key === remote?.style) ? (remote?.style as SiteStyle) : 'modern';
   const sectionRadius: SiteSectionRadius = isValidSectionRadius(remote?.sectionRadius) ? (remote?.sectionRadius ?? '') : '';
   const order = [...new Set((remote?.order ?? []).filter((k): k is SiteOrderedKey => SITE_ORDERED_KEYS.includes(k as SiteOrderedKey)))];
+  // Orders saved before the platform block existed do not name it: it follows the cover
+  if (!order.includes('platform')) order.unshift('platform');
   for (const k of SITE_ORDERED_KEYS) if (!order.includes(k)) order.push(k);
   const sectionVariants = Object.fromEntries(SITE_SECTION_KEYS.map((k) => [k, SITE_VARIANTS[k].some(({ key }) => key === remote?.variants?.[k]) ? (remote?.variants[k] as string) : SITE_VARIANTS[k][0].key])) as Record<SiteSectionKey, string>;
   const hero = SITE_HERO_VARIANTS.some(({ key }) => key === remote?.variants?.hero) ? (remote?.variants.hero as SiteHeroVariant) : SITE_HERO_VARIANTS[0].key;
@@ -467,8 +481,18 @@ const section = (kicker: string, title: string, subtitle: string, items: SiteSec
 
 const modalities = (enabled: boolean): SiteSectionContent => section('Modalidades', 'Estudia *a tu manera*', 'Elige la forma de atención que mejor se acomode a tu tiempo.', [item('in_person', '', 'Clases en el local, con tu docente y tus compañeros.'), item('blended', '', 'Parte en el local y parte a distancia, con sesiones de asesoría.'), item('distance', '', 'Estudias desde casa con el aula virtual y sesiones en línea.')], enabled);
 
+// What anyone finds in the platform, whatever the kind; each card draws a sample screen
+const platform = (grades = 'Notas *al día*'): SiteSectionContent =>
+  section('Aula virtual', 'Así es tu *aula virtual*', 'Clases, tareas, notas y asistencia en un solo lugar, desde el celular o la PC.', [
+    item('class', 'Clases *en vivo*', 'Entra a tu clase y encuentra el material en el mismo lugar.'),
+    item('assignments', 'Tareas *ordenadas*', 'Mira qué falta entregar y cuándo vence.'),
+    item('grades', grades, 'Revisa tu avance en cada curso.'),
+    item('attendance', 'Asistencia *clara*', 'Cada día registrado, sin sorpresas.'),
+  ]);
+
 const suggested: Record<InstitutionType, () => SiteSectionsContent> = {
   EBA: () => ({
+    platform: platform(),
     benefits: section('Por qué elegirnos', '¿Por qué estudiar *con nosotros*?', 'Termina tus estudios sin dejar de trabajar ni de atender a tu familia.', [
       item('graduation', 'Certificado con validez oficial', 'La Educación Básica Alternativa tiene la misma validez que la educación básica regular.'),
       item('clock', 'Horarios flexibles', 'Turnos y formas de atención pensados para quienes trabajan.'),
@@ -495,6 +519,7 @@ const suggested: Record<InstitutionType, () => SiteSectionsContent> = {
     cta: section('', '¿Listo para *terminar tus estudios*?', 'Escríbenos y te ayudamos con tu matrícula.'),
   }),
   EBR: () => ({
+    platform: platform(),
     benefits: section('Por qué elegirnos', 'Una educación *cercana*', 'Con las familias al tanto de todo.', [
       item('book', 'Formación integral', 'Aprendizajes por competencias según el Currículo Nacional.'),
       item('users', 'Familias informadas', 'Asistencia, notas y comunicados al instante en la plataforma.'),
@@ -520,6 +545,7 @@ const suggested: Record<InstitutionType, () => SiteSectionsContent> = {
     cta: section('', '¿Quieres *matricular a tu hijo*?', 'Escríbenos y te contamos todo sobre la matrícula.'),
   }),
   EBE: () => ({
+    platform: platform('Informes *de avance*'),
     benefits: section('Nuestra atención', 'Un plan *para cada estudiante*', 'Atención especializada con las familias como parte del equipo.', [
       item('heart', 'Atención especializada', 'Equipo docente y de terapia preparado para cada necesidad.'),
       item('star', 'Planes individuales', 'Un plan de orientación individual para cada estudiante.'),
@@ -540,6 +566,7 @@ const suggested: Record<InstitutionType, () => SiteSectionsContent> = {
     cta: section('', '¿Quieres *conocernos*?', 'Escríbenos y agendamos una entrevista.'),
   }),
   CEPRE: () => ({
+    platform: platform(),
     benefits: section('Preparación', 'Prepárate para *ingresar*', 'Todo lo que necesitas para lograr tu vacante.', [
       item('award', 'Simulacros periódicos', 'Practica con exámenes tipo admisión y mide tu avance.'),
       item('star', 'Ranking y seguimiento', 'Conoce tu puesto y en qué cursos reforzar.'),
@@ -553,6 +580,7 @@ const suggested: Record<InstitutionType, () => SiteSectionsContent> = {
     cta: section('', '¿Listo para *ingresar a la universidad*?', 'Escríbenos y te contamos los próximos ciclos.'),
   }),
   IEST: () => ({
+    platform: platform(),
     benefits: section('Por qué elegirnos', 'Estudia una carrera *con futuro*', 'Formación técnica para trabajar en lo que te gusta.', [
       item('graduation', 'Formación profesional técnica', 'Programas de estudio con enfoque en el trabajo.'),
       item('calendar', 'Experiencias formativas', 'Prácticas en empresas e instituciones durante la carrera.'),
@@ -586,9 +614,12 @@ const fromRemote = (s: Partial<SiteSectionContent> | undefined): SiteSectionCont
   items: (s?.items ?? []).map(({ key, title, text }) => ({ key, title, text })),
 });
 
+// The platform block came after the others: a site saved without it (no title, no cards) starts from the suggested one
+const platformOf = (s: Partial<SiteSectionContent> | undefined, type: InstitutionType): SiteSectionContent => (s?.enabled || s?.title || s?.items?.length ? fromRemote(s) : defaultSiteSections(type).platform);
+
 // The saved blocks, or the suggested ones of the kind while the institution never saved them
 export const resolveSiteSections = (remote: ({ saved: boolean } & Partial<Record<SiteSectionKey, Partial<SiteSectionContent>>>) | undefined, type: InstitutionType): SiteSectionsContent =>
-  remote?.saved ? { benefits: fromRemote(remote.benefits), modalities: fromRemote(remote.modalities), structure: fromRemote(remote.structure), enrollment: fromRemote(remote.enrollment), faq: fromRemote(remote.faq), cta: fromRemote(remote.cta) } : defaultSiteSections(type);
+  remote?.saved ? { platform: platformOf(remote.platform, type), benefits: fromRemote(remote.benefits), modalities: fromRemote(remote.modalities), structure: fromRemote(remote.structure), enrollment: fromRemote(remote.enrollment), faq: fromRemote(remote.faq), cta: fromRemote(remote.cta) } : defaultSiteSections(type);
 
 // Splits a title into plain runs and the runs marked between *asterisks* (a lone asterisk stays as typed)
 export const highlightRuns = (text: string): Array<{ text: string; marked: boolean }> =>

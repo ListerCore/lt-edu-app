@@ -39,6 +39,12 @@ const STYLE_PREVIEW: Record<SiteStyle, JSX.Element> = {
       <span className="h-2.5 w-12 rounded-md border border-dashed border-border" />
     </span>
   ),
+  vivid: (
+    <span aria-hidden="true" className="mt-2 flex items-center gap-1.5">
+      <span className="h-2.5 w-8 rounded-full bg-linear-to-r from-brand to-brand-vivid" />
+      <span className="h-2.5 w-12 rounded-full bg-brand-soft" />
+    </span>
+  ),
 };
 
 // Decorative thumbnails of each cover layout
@@ -84,7 +90,7 @@ export const SiteStyleAndBackgroundEditor = ({
       <fieldset disabled={!canEdit}>
         <legend className="text-sm font-semibold text-foreground">Estilo general</legend>
         <p className="mt-0.5 mb-3 text-xs text-muted-foreground">Define la geometría de tarjetas, sombras y aplicación del color institucional.</p>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SITE_STYLES.map(({ key, label, hint }) => (
             <label
               key={key}
@@ -250,7 +256,7 @@ export const SiteSectionsLayoutBar = ({
             {design.order.map((key, i) => (
               <li key={key} className="flex items-center gap-3 px-3 py-2">
                 <span className="w-5 text-sm text-muted-foreground tabular-nums">{i + 1}.</span>
-                <span className="flex-1 text-sm font-medium text-foreground">{sectionLabel(key, type)}</span>
+                <span className="flex-1 text-sm font-medium text-foreground">{sectionLabel(key, type)}{key === 'platform' && design.style !== 'vivid' && <span className="font-normal text-muted-foreground"> (solo en Vistoso)</span>}</span>
                 <button type="button" aria-label={`Subir ${sectionLabel(key, type)}`} disabled={!canEdit || i === 0} onClick={(): void => move(i, i - 1)} className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30">
                   <MorphIcon icon={ArrowUp} size={15} />
                 </button>
@@ -275,7 +281,7 @@ export const SiteSectionsLayoutBar = ({
             <p className="mt-0.5 text-xs text-muted-foreground">Cómo se dibuja cada bloque de la portada.</p>
           </div>
           <div className="divide-y divide-border rounded-xl border border-border bg-background">
-            {SITE_SECTION_KEYS.map((key) => (
+            {SITE_SECTION_KEYS.filter((key) => SITE_VARIANTS[key].length > 1).map((key) => (
               <div key={key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
                 <span className="text-sm font-medium text-foreground">{sectionLabel(key, type)}</span>
                 <div role="radiogroup" aria-label={`Diseño de ${sectionLabel(key, type)}`} className="flex gap-1 rounded-lg bg-secondary p-1">
