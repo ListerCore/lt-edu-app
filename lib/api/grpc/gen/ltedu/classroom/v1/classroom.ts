@@ -50,6 +50,8 @@ export interface Room {
   items: number;
   students: number;
   updatedAt: string;
+  /** Group of the subject in its plan; empty: no group */
+  subjectGroup: string;
 }
 
 export interface Item {
@@ -694,6 +696,7 @@ function createBaseRoom(): Room {
     items: 0,
     students: 0,
     updatedAt: "",
+    subjectGroup: "",
   };
 }
 
@@ -755,6 +758,9 @@ export const Room: MessageFns<Room> = {
     }
     if (message.updatedAt !== "") {
       writer.uint32(154).string(message.updatedAt);
+    }
+    if (message.subjectGroup !== "") {
+      writer.uint32(162).string(message.subjectGroup);
     }
     return writer;
   },
@@ -922,6 +928,14 @@ export const Room: MessageFns<Room> = {
             }
 
             message.updatedAt = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.subjectGroup = reader.string();
             continue;
           }
         }

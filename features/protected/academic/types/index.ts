@@ -175,6 +175,22 @@ export interface SubjectFormValues {
   practiceCredits: string;
   gradeIds: string[];
   moduleId: string;
+  groupName: string;
+}
+
+// Subjects (or their rooms) that share the same free-text group of the plan; empty key and name: without a group
+export interface SubjectGroup<T> {
+  key: string;
+  name: string;
+  items: T[];
+}
+
+export interface SubjectGroupHeadingProps {
+  // Institution kind: ebr | eba | ebe | cepre
+  kind: string;
+  name: string;
+  // Order of the group in its plan; -1 for the subjects without one
+  tone: number;
 }
 
 export interface CompetencyFormValues {

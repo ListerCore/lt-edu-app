@@ -51,6 +51,8 @@ export interface Subject {
   position: number;
   gradeIds: string[];
   competencies: Competency[];
+  /** Free text each institution chooses (campo del conocimiento in EBA); empty: no group */
+  groupName: string;
 }
 
 export interface Module {
@@ -91,6 +93,8 @@ export interface SubjectInput {
   theoryCredits?: number | undefined;
   practiceCredits?: number | undefined;
   gradeIds: string[];
+  /** Absent: an update keeps the current group; empty: no group */
+  groupName?: string | undefined;
 }
 
 export interface ListCurriculaRequest {
@@ -398,6 +402,7 @@ function createBaseSubject(): Subject {
     position: 0,
     gradeIds: [],
     competencies: [],
+    groupName: "",
   };
 }
 
@@ -441,6 +446,9 @@ export const Subject: MessageFns<Subject> = {
     }
     for (const v of message.competencies) {
       Competency.encode(v!, writer.uint32(106).fork()).join();
+    }
+    if (message.groupName !== "") {
+      writer.uint32(114).string(message.groupName);
     }
     return writer;
   },
@@ -560,6 +568,14 @@ export const Subject: MessageFns<Subject> = {
             }
 
             message.competencies.push(Competency.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.groupName = reader.string();
             continue;
           }
         }
@@ -869,6 +885,7 @@ function createBaseSubjectInput(): SubjectInput {
     theoryCredits: undefined,
     practiceCredits: undefined,
     gradeIds: [],
+    groupName: undefined,
   };
 }
 
@@ -903,6 +920,9 @@ export const SubjectInput: MessageFns<SubjectInput> = {
     }
     for (const v of message.gradeIds) {
       writer.uint32(82).string(v!);
+    }
+    if (message.groupName !== undefined) {
+      writer.uint32(90).string(message.groupName);
     }
     return writer;
   },
@@ -998,6 +1018,14 @@ export const SubjectInput: MessageFns<SubjectInput> = {
             }
 
             message.gradeIds.push(reader.string());
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.groupName = reader.string();
             continue;
           }
         }

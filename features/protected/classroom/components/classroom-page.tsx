@@ -1,19 +1,51 @@
 'use client';
 
+import Link from 'next/link';
 import type { JSX } from 'react';
-import { Search, Sparkles } from 'lucide';
+import { ArrowLeft, Search, Sparkles } from 'lucide';
 import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { AcademicPage, LoadError, PageSkeleton, SelectField, controlClassName } from '@/features/protected/academic/components/academic-ui';
+import { SubjectGroupHeading } from '@/features/protected/academic/components/subject-group-heading';
+import { subjectGroupNoun } from '@/features/protected/academic/data/subject-groups';
+import { catalogPath, roomSetPath } from '../data/classroom-data';
 import { useClassroomCatalog } from '../hooks/use-classroom-catalog';
 import { RoomCard } from './room-card';
+import { SubjectGroupCard } from './subject-group-card';
 
 // Aula virtual: the rooms of a period grouped by cycle and grade. Staff pick the period and generate the rooms from
-// the plan of study; students see the published rooms of their grade
+// the plan of study; students see the published rooms of their grade. When the plan groups its subjects, a grade shows
+// its groups and each one opens its rooms; a search goes straight to the rooms
 export const ClassroomPage = (): JSX.Element => {
   const page = useClassroomCatalog();
   const data = page.data;
   const family = data?.mode === 'family';
+  const searching = page.query.trim() !== '';
+
+  if (page.openSet) {
+    const { name, gradeTitle, rooms } = page.openSet;
+    const noun = subjectGroupNoun[page.institutionKind] ?? subjectGroupNoun.ebr;
+    return (
+      <AcademicPage
+        titleId="classroom-title"
+        title={name || noun.rest}
+        description={name ? `${noun.label} · ${gradeTitle}` : gradeTitle}
+        context={null}
+        back={
+          <Link href={catalogPath(page.periodId)} className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-brand">
+            <MorphIcon icon={ArrowLeft} size={14} />
+            {family ? 'Mis aulas virtuales' : 'Aulas virtuales'}
+          </Link>
+        }
+      >
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {rooms.map((r) => (
+            <RoomCard key={r.id} room={r} family={family} />
+          ))}
+        </div>
+      </AcademicPage>
+    );
+  }
 
   return (
     <AcademicPage
@@ -67,11 +99,33 @@ export const ClassroomPage = (): JSX.Element => {
             {page.groups.map((g) => (
               <section key={g.key} aria-label={g.title}>
                 <h2 className="text-sm font-semibold text-muted-foreground">{g.title}</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  {g.rooms.map((r) => (
-                    <RoomCard key={r.id} room={r} family={family} />
-                  ))}
-                </div>
+                {!searching && g.sets.some((set) => set.name) ? (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {g.sets.map((set) => (
+                      <SubjectGroupCard
+                        key={set.key}
+                        kind={page.institutionKind}
+                        name={set.name}
+                        tone={page.toneOf(set.key)}
+                        rooms={set.items.length}
+                        href={roomSetPath({ periodId: page.periodId, levelId: g.levelId, gradeId: g.gradeId, group: set.name })}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-3 space-y-5">
+                    {g.sets.map((set) => (
+                      <div key={set.key} className="space-y-3">
+                        {(set.name || g.sets.length > 1) && <SubjectGroupHeading kind={page.institutionKind} name={set.name} tone={page.toneOf(set.key)} />}
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                          {set.items.map((r) => (
+                            <RoomCard key={r.id} room={r} family={family} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             ))}
           </div>
