@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { JSX } from 'react';
 import { HeartHandshake, Video } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { liveHref } from '@/features/protected/meetings/data/meetings-data';
+import { liveHref, providerPhrase } from '@/features/protected/meetings/data/meetings-data';
 import { LoadError, PageSkeleton } from '@/features/protected/academic/components/academic-ui';
 import { cn } from '@/lib/utils';
 import { formatWhen, sessionModeLabels, sessionStatusClass, sessionStatusLabels } from '../data/tutoring-data';
@@ -51,7 +51,7 @@ export const MyTutoringView = ({ slug }: { slug: string }): JSX.Element => {
                   {s.mode === 'virtual' && (s.provider === 'platform' || s.link) && (
                     <Link href={liveHref('tutoring', s.id)} className="btn-brand mt-2 h-8 px-3 text-xs">
                       <MorphIcon icon={Video} size={14} />
-                      Unirme {s.provider === 'platform' ? '(en la plataforma)' : '(Google Meet)'}
+                      Unirme ({providerPhrase(s.provider, s.link)})
                     </Link>
                   )}
                 </li>

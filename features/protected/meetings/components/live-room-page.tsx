@@ -9,7 +9,7 @@ import { MorphIcon } from '@/components/ui/morph-icon';
 import { AcademicPage, LoadError, PageSkeleton } from '@/features/protected/academic/components/academic-ui';
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import { DASHBOARD_PATH } from '@/features/protected/dashboard/data/dashboard-navigation';
-import { liveDay, liveSourceLabels, liveTime } from '../data/meetings-data';
+import { callServiceName, liveDay, liveSourceLabels, liveTime } from '../data/meetings-data';
 import { useAttendance } from '../hooks/use-attendance';
 import { useJoinSession } from '../hooks/use-join-session';
 import type { JoinInfo, LiveSource } from '../types';
@@ -18,8 +18,8 @@ const LIVE_PATH = `${DASHBOARD_PATH}/live`;
 
 const LiveCall = dynamic(() => import('./live-call'), { ssr: false, loading: () => <PageSkeleton /> });
 
-// One live session: the call inside the platform, or the card that opens Google Meet. Entering is logged, so the
-// host sees who came
+// One live session: the call inside the platform, or the card that opens Zoom, Google Meet or another link.
+// Entering is logged, so the host sees who came
 export const LiveRoomPage = ({ source, id }: { source: LiveSource; id: string }): JSX.Element => {
   const slug = useInstitutionSlug();
   const router = useRouter();
@@ -53,16 +53,19 @@ export const LiveRoomPage = ({ source, id }: { source: LiveSource; id: string })
   );
 };
 
-const MeetCard = ({ info }: { info: JoinInfo }): JSX.Element => (
-  <section className="rounded-2xl border border-border bg-background p-6 text-center">
-    <p className="text-sm text-muted-foreground">Esta sesión es por Google Meet. Tu ingreso ya quedó registrado.</p>
-    <a href={info.meetUrl} target="_blank" rel="noopener noreferrer" className="btn-brand mt-4 h-10 px-5">
-      <MorphIcon icon={ExternalLink} size={16} />
-      Abrir Google Meet
-    </a>
-    <p className="mt-3 text-xs break-all text-muted-foreground">{info.meetUrl}</p>
-  </section>
-);
+const MeetCard = ({ info }: { info: JoinInfo }): JSX.Element => {
+  const service = callServiceName(info.meetUrl);
+  return (
+    <section className="rounded-2xl border border-border bg-background p-6 text-center">
+      <p className="text-sm text-muted-foreground">Esta sesión es por {service || 'una videollamada externa'}. Tu ingreso ya quedó registrado.</p>
+      <a href={info.meetUrl} target="_blank" rel="noopener noreferrer" className="btn-brand mt-4 h-10 px-5">
+        <MorphIcon icon={ExternalLink} size={16} />
+        Abrir {service || 'la videollamada'}
+      </a>
+      <p className="mt-3 text-xs break-all text-muted-foreground">{info.meetUrl}</p>
+    </section>
+  );
+};
 
 const AttendeesPanel = ({ slug, source, id }: { slug: string; source: LiveSource; id: string }): JSX.Element => {
   const { data, error, reload } = useAttendance(slug, source, id, true);

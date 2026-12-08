@@ -33,7 +33,7 @@ const validate =
     if ((v.kind === 'reading' || v.kind === 'activity') && !v.body.trim()) errors.body = 'Escribe el contenido o las indicaciones.';
     const meetLink = v.kind === 'live' && v.provider === 'meet';
     if (v.kind === 'live' && v.provider === 'platform') delete errors.url;
-    if ((v.kind === 'video' || v.kind === 'link' || meetLink) && !v.url.trim()) errors.url = v.kind === 'live' ? 'Pega el enlace de Google Meet.' : 'Pega la dirección.';
+    if ((v.kind === 'video' || v.kind === 'link' || meetLink) && !v.url.trim()) errors.url = v.kind === 'live' ? 'Pega el enlace de la reunión.' : 'Pega la dirección.';
     if (v.kind === 'live') {
       if (!limaLocalToIso(v.startsAt)) errors.startsAt = 'Indica el día y la hora.';
       const minutes = Number(v.durationMinutes);
