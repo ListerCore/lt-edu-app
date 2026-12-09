@@ -1,14 +1,37 @@
-import type { LivePhase, LiveProvider, LiveSource } from '../types';
+import type { AgendaRange, CalendarDay, LivePhase, LiveProvider, LiveSession, LiveSource } from '../types';
 
 export const liveSources: LiveSource[] = ['class', 'tutoring', 'psychology'];
 
 export const liveSourceLabels: Record<LiveSource, string> = { class: 'Clase en vivo', tutoring: 'Tutoría', psychology: 'Psicología' };
 
-export const providerLabels: Record<LiveProvider, string> = { platform: 'En la plataforma', meet: 'Google Meet' };
+const providerLabels: Record<LiveProvider, string> = { platform: 'En la plataforma', meet: 'Videollamada externa' };
+
+const callServices: { domain: string; name: string }[] = [
+  { domain: 'zoom.us', name: 'Zoom' },
+  { domain: 'zoom.com', name: 'Zoom' },
+  { domain: 'meet.google.com', name: 'Google Meet' },
+  { domain: 'teams.microsoft.com', name: 'Microsoft Teams' },
+  { domain: 'teams.live.com', name: 'Microsoft Teams' },
+];
+
+// "Zoom", "Google Meet"… by the domain of the link; empty when it is another service or there is no link
+export const callServiceName = (link: string): string => {
+  if (!URL.canParse(link)) return '';
+  const host = new URL(link).hostname;
+  return callServices.find((s) => host === s.domain || host.endsWith(`.${s.domain}`))?.name ?? '';
+};
+
+// Where a session happens; the agenda brings no link, so it shows the general label
+export const providerLabel = (provider: string, link = ''): string => (provider === 'platform' ? providerLabels.platform : callServiceName(link) || providerLabels.meet);
+// The same inside a sentence: "en la plataforma", "por Zoom"
+export const providerPhrase = (provider: string, link: string): string => (provider === 'platform' ? 'en la plataforma' : `por ${callServiceName(link) || 'videollamada externa'}`);
 
 export const appointmentStatusLabels: Record<string, string> = { scheduled: 'Agendada', held: 'Realizada', missed: 'No asistió', cancelled: 'Cancelada' };
 
-export const NEW_MEET_URL = 'https://meet.google.com/new';
+export const newMeetingLinks: { name: string; url: string }[] = [
+  { name: 'Zoom', url: 'https://zoom.us/meeting/schedule' },
+  { name: 'Google Meet', url: 'https://meet.google.com/new' },
+];
 
 // Participants enter from 15 minutes before the start until 30 minutes after the end; hosts any time
 const EARLY_MS = 15 * 60_000;
@@ -34,3 +57,34 @@ export const liveTime = (iso: string): string => timeFormat.format(new Date(iso)
 export const liveDay = (iso: string): string => dayFormat.format(new Date(iso));
 // "2026-11-20" in Lima, to group by day
 export const limaDate = (iso: string | number): string => limaDay.format(new Date(iso));
+
+// ---------- month calendar ----------
+
+// Monday first
+export const weekdayLabels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+// Months are "2027-04" and their dates plain calendar days, so they are computed in UTC
+const monthFormat = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+const monthStart = (month: string, offset = 0): Date => {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1 + offset, 1));
+};
+
+export const monthTitle = (month: string): string => monthFormat.format(monthStart(month));
+export const addMonths = (month: string, offset: number): string => monthStart(month, offset).toISOString().slice(0, 7);
+
+// The whole month in Lima (UTC-5 all year)
+export const monthRange = (month: string): AgendaRange => ({ from: `${month}-01T00:00:00-05:00`, to: `${addMonths(month, 1)}-01T00:00:00-05:00` });
+
+// Days of the month with their sessions, after the blank cells that put the 1st under its weekday
+export const monthDays = (month: string, sessions: LiveSession[]): CalendarDay[] => {
+  const blanks = (monthStart(month).getUTCDay() + 6) % 7;
+  const count = new Date(monthStart(month, 1).getTime() - 1).getUTCDate();
+  return [
+    ...Array.from({ length: blanks }, (): CalendarDay => ({ date: '', day: 0, sessions: [] })),
+    ...Array.from({ length: count }, (_, i): CalendarDay => {
+      const date = `${month}-${String(i + 1).padStart(2, '0')}`;
+      return { date, day: i + 1, sessions: sessions.filter((s) => limaDate(s.startsAt) === date) };
+    }),
+  ];
+};

@@ -115,7 +115,7 @@ export interface ItemValues {
   startsAt: string;
   durationMinutes: string;
   recordingUrl: string;
-  // live: platform (video inside ListerCore Edu) | meet (url is the Google Meet link)
+  // live: platform (video inside ListerCore Edu) | meet (url is the Zoom, Google Meet or other link)
   provider: 'platform' | 'meet';
   published: boolean;
 }
@@ -144,7 +144,15 @@ export interface UseItemFormParams {
 
 export interface RoomSettingsValues {
   description: string;
+  // Teacher in charge; empty leaves the room without one
+  staffId: string;
   published: boolean;
+}
+
+// A choice of the teacher selector
+export interface TeacherOption {
+  value: string;
+  label: string;
 }
 
 export interface UseRoomSettingsParams {

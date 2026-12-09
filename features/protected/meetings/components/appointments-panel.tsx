@@ -13,7 +13,7 @@ import { useNow } from '@/features/protected/apafa/hooks/use-now';
 import { isoToLimaLocal } from '@/features/protected/classroom/data/classroom-data';
 import { cn } from '@/lib/utils';
 import { saveAppointmentAction, setAppointmentStatusAction } from '../actions/appointments';
-import { appointmentStatusLabels, liveDay, liveHref, livePhase, liveTime, providerLabels } from '../data/meetings-data';
+import { appointmentStatusLabels, liveDay, liveHref, livePhase, liveTime, providerLabel } from '../data/meetings-data';
 import { useAppointments } from '../hooks/use-appointments';
 import { ProviderPicker } from './provider-picker';
 import { useProviderFallback } from '../hooks/use-live-config';
@@ -32,7 +32,7 @@ const tomorrowAfternoon = (): string => {
   return `${d.toISOString().slice(0, 10)}T16:00`;
 };
 
-// Appointments of a psychology case: by video call (on the platform or Google Meet) or in person. The student sees
+// Appointments of a psychology case: by video call (on the platform or an external link) or in person. The student sees
 // only the date and how to join; the case stays confidential
 export const AppointmentsPanel = ({ slug, caseId }: { slug: string; caseId: string }): JSX.Element => {
   const { data, error, reload } = useAppointments(slug, caseId);
@@ -72,7 +72,7 @@ export const AppointmentsPanel = ({ slug, caseId }: { slug: string; caseId: stri
                     {liveDay(a.scheduledAt)}, {liveTime(a.scheduledAt)}
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    {a.durationMin} min · {a.mode === 'virtual' ? providerLabels[a.provider as LiveProvider] : 'Presencial'}
+                    {a.durationMin} min · {a.mode === 'virtual' ? providerLabel(a.provider, a.link) : 'Presencial'}
                   </span>
                 </span>
                 <span className={cn('pill', statusClass[a.status])}>{appointmentStatusLabels[a.status] ?? a.status}</span>
