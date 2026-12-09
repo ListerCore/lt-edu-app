@@ -90,3 +90,16 @@ test('plainTitle strips asterisks and resolveHeroContentOrder/resolveGoogleMapsE
   );
   assert.equal(resolveGoogleMapsEmbedUrl({ mapsUrl: '', address: '', city: '' }), '');
 });
+
+test('uploaded block images resolve to the relay; https addresses stay as they are', async () => {
+  const { resolveSectionImages, isSectionImage, defaultSiteSections } = await import('./site-sections');
+  const name = '0123456789abcdef0123456789abcdef.webp';
+  const base = defaultSiteSections('EBR');
+  const sections = { ...base, benefits: { ...base.benefits, imageUrl: name, items: [{ key: 'star', title: 'T', text: '', imageUrl: 'https://cdn.example.com/a.png' }] } };
+  const out = resolveSectionImages(sections, (f) => `/api/files/sites/demo/media/${f}`);
+  assert.equal(out.benefits.imageUrl, `/api/files/sites/demo/media/${name}`);
+  assert.equal(out.benefits.items[0].imageUrl, 'https://cdn.example.com/a.png');
+  assert.equal(isSectionImage(name), true);
+  assert.equal(isSectionImage('../x.webp'), false);
+  assert.equal(isSectionImage('http://cdn.example.com/a.png'), false);
+});

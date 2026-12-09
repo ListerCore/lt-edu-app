@@ -160,6 +160,7 @@ const IS_DEV_DEMO_ENABLED = process.env.NODE_ENV !== 'production';
 // canDesign (the platform superadmin) adds the logo, the colors and the design of the site; dirección never sees them
 const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; canDesign: boolean; onSaved: () => void }): JSX.Element => {
   const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, canDesign, onSaved });
+  const slug = useInstitutionSlug();
   const [activeTab, setActiveTab] = useState<SiteTab>('content');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [demoLoadedNotice, setDemoLoadedNotice] = useState(false);
@@ -539,7 +540,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
                 canEdit={canEdit}
                 errors={errors}
                 onChange={(next): void => setField('sections', next)}
-                visual={{ design: values.design, previewSite: (k) => previewSiteOf(values, type, k), onDesignChange: (next): void => setField('design', next) }}
+                visual={{ design: values.design, previewSite: (k) => previewSiteOf(values, type, k, slug), onDesignChange: (next): void => setField('design', next) }}
               />
             </div>
           </CollapsibleSection>
