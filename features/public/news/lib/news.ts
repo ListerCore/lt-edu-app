@@ -34,7 +34,8 @@ const fetchPublicNewsItem = async (slug: string): Promise<NewsItemResult> => {
   cacheTag(NEWS_TAG);
   const result = await announcementsRpc.getPublic(slug, { anonymous: true, timeoutMs: 5000 });
   if (!result.ok && result.error.code !== 'not_found') {
-    cacheLife('seconds');
+    // Keep expire >= 300 so dynamic prerendering (/news/[slug]) does not drop this entry between cache warming and render
+    cacheLife({ stale: 30, revalidate: 30, expire: 300 });
     console.warn('[news] lt-edu-api unavailable:', result.error.code);
     return { ok: false };
   }
@@ -52,7 +53,7 @@ const fetchFeaturedNews = async (institution: string): Promise<NewsResult> => {
   cacheTag(NEWS_TAG);
   const result = await announcementsRpc.listFeatured(institution, { anonymous: true, timeoutMs: 5000 });
   if (!result.ok) {
-    cacheLife('seconds');
+    cacheLife({ stale: 30, revalidate: 30, expire: 300 });
     return { ok: false };
   }
   cacheLife({ stale: 30, revalidate: 60, expire: 300 });
