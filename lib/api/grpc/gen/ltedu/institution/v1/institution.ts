@@ -432,6 +432,8 @@ export interface SiteDesign {
    * Missing blocks, and empty fields inside one, follow the style: sites saved before it render as they did
    */
   sectionStyles: { [key: string]: SiteSectionStyle };
+  /** Look of the home pop-up (the modal of the featured announcements). Missing: the pop-up keeps its default look */
+  popup?: SitePopupStyle | undefined;
 }
 
 export interface SiteDesign_VariantsEntry {
@@ -442,6 +444,28 @@ export interface SiteDesign_VariantsEntry {
 export interface SiteDesign_SectionStylesEntry {
   key: string;
   value?: SiteSectionStyle | undefined;
+}
+
+/** How the home pop-up looks. Its content always comes from the public announcements within their validity window */
+export interface SitePopupStyle {
+  /** auto | info | flyer | split | urgent | promo (auto picks one from the announcement: alert, cover or plain text) */
+  variant: string;
+  /** Corner rounding of the window, 0–40 px */
+  borderRadius: number;
+  /** none | thin | medium | thick */
+  borderWidth: string;
+  /** solid | dashed | double */
+  borderStyle: string;
+  /** #rrggbb, or empty for the theme border color */
+  borderColor: string;
+  /** What happens behind the window: none | dim | blur | blur_dim */
+  backdropMode: string;
+  /** Blur of the page behind, 0–24 px (blur and blur_dim) */
+  backdropBlurAmount: number;
+  /** #rrggbb tint of the page behind, or empty for neutral gray (dim and blur_dim) */
+  backdropTintColor: string;
+  /** Opacity of the tint, 0–90 % */
+  backdropOpacity: number;
 }
 
 /** How one home block looks. Every field is optional: empty (or "inherit") follows the site style */
@@ -4035,7 +4059,15 @@ export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
 };
 
 function createBaseSiteDesign(): SiteDesign {
-  return { style: "", order: [], variants: {}, announcementBar: undefined, sectionRadius: "", sectionStyles: {} };
+  return {
+    style: "",
+    order: [],
+    variants: {},
+    announcementBar: undefined,
+    sectionRadius: "",
+    sectionStyles: {},
+    popup: undefined,
+  };
 }
 
 export const SiteDesign: MessageFns<SiteDesign> = {
@@ -4058,6 +4090,9 @@ export const SiteDesign: MessageFns<SiteDesign> = {
     globalThis.Object.entries(message.sectionStyles).forEach(([key, value]: [string, SiteSectionStyle]) => {
       SiteDesign_SectionStylesEntry.encode({ key: key as any, value }, writer.uint32(50).fork()).join();
     });
+    if (message.popup !== undefined) {
+      SitePopupStyle.encode(message.popup, writer.uint32(58).fork()).join();
+    }
     return writer;
   },
 
@@ -4126,6 +4161,14 @@ export const SiteDesign: MessageFns<SiteDesign> = {
             if (entry6.value !== undefined) {
               message.sectionStyles[entry6.key] = entry6.value;
             }
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.popup = SitePopupStyle.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -4240,6 +4283,150 @@ export const SiteDesign_SectionStylesEntry: MessageFns<SiteDesign_SectionStylesE
             }
 
             message.value = SiteSectionStyle.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSitePopupStyle(): SitePopupStyle {
+  return {
+    variant: "",
+    borderRadius: 0,
+    borderWidth: "",
+    borderStyle: "",
+    borderColor: "",
+    backdropMode: "",
+    backdropBlurAmount: 0,
+    backdropTintColor: "",
+    backdropOpacity: 0,
+  };
+}
+
+export const SitePopupStyle: MessageFns<SitePopupStyle> = {
+  encode(message: SitePopupStyle, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.variant !== "") {
+      writer.uint32(10).string(message.variant);
+    }
+    if (message.borderRadius !== 0) {
+      writer.uint32(16).int32(message.borderRadius);
+    }
+    if (message.borderWidth !== "") {
+      writer.uint32(26).string(message.borderWidth);
+    }
+    if (message.borderStyle !== "") {
+      writer.uint32(34).string(message.borderStyle);
+    }
+    if (message.borderColor !== "") {
+      writer.uint32(42).string(message.borderColor);
+    }
+    if (message.backdropMode !== "") {
+      writer.uint32(50).string(message.backdropMode);
+    }
+    if (message.backdropBlurAmount !== 0) {
+      writer.uint32(56).int32(message.backdropBlurAmount);
+    }
+    if (message.backdropTintColor !== "") {
+      writer.uint32(66).string(message.backdropTintColor);
+    }
+    if (message.backdropOpacity !== 0) {
+      writer.uint32(72).int32(message.backdropOpacity);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SitePopupStyle {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSitePopupStyle();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.variant = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.borderRadius = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.borderWidth = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.borderStyle = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.borderColor = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.backdropMode = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.backdropBlurAmount = reader.int32();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.backdropTintColor = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.backdropOpacity = reader.int32();
             continue;
           }
         }

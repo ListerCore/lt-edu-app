@@ -415,6 +415,30 @@ message SiteDesign {
   // Visual editor of each home block (key: platform | benefits | modalities | structure | enrollment | faq | cta).
   // Missing blocks, and empty fields inside one, follow the style: sites saved before it render as they did
   map<string, SiteSectionStyle> section_styles = 6;
+  // Look of the home pop-up (the modal of the featured announcements). Missing: the pop-up keeps its default look
+  SitePopupStyle popup = 7;
+}
+
+// How the home pop-up looks. Its content always comes from the public announcements within their validity window
+message SitePopupStyle {
+  // auto | info | flyer | split | urgent | promo (auto picks one from the announcement: alert, cover or plain text)
+  string variant = 1;
+  // Corner rounding of the window, 0–40 px
+  int32 border_radius = 2;
+  // none | thin | medium | thick
+  string border_width = 3;
+  // solid | dashed | double
+  string border_style = 4;
+  // #rrggbb, or empty for the theme border color
+  string border_color = 5;
+  // What happens behind the window: none | dim | blur | blur_dim
+  string backdrop_mode = 6;
+  // Blur of the page behind, 0–24 px (blur and blur_dim)
+  int32 backdrop_blur_amount = 7;
+  // #rrggbb tint of the page behind, or empty for neutral gray (dim and blur_dim)
+  string backdrop_tint_color = 8;
+  // Opacity of the tint, 0–90 %
+  int32 backdrop_opacity = 9;
 }
 
 // How one home block looks. Every field is optional: empty (or "inherit") follows the site style

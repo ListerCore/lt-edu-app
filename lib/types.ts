@@ -1,4 +1,5 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import type { SitePopupStyleChoice } from './site-popup';
 
 export interface SiteLink {
   label: string;
@@ -387,4 +388,6 @@ export interface SiteDesignChoice {
   announcementBar: SiteAnnouncementBar;
   // Only the blocks the platform restyled; the rest follow the style
   sectionStyles: SiteSectionStyles;
+  // Look of the home pop-up (Anuncios); undefined while never configured, so the modal keeps its original look
+  popup?: SitePopupStyleChoice;
 }
