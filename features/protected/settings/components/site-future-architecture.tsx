@@ -1,7 +1,7 @@
 'use client';
 
 import type { JSX } from 'react';
-import { Columns2, Compass, LayoutTemplate, Monitor, PanelTop, Sliders, Sparkles, Type } from 'lucide';
+import { Columns2, Compass, LayoutTemplate, Monitor, PanelTop, Sparkles, Type } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 
@@ -69,19 +69,6 @@ const HERO_PROPERTIES = [
   'Configuración responsive móvil',
 ];
 
-const TOKEN_GROUPS: Array<{ title: string; items: string[] }> = [
-  { title: '7.1 Paleta semántica extendida', items: ['Secondary', 'Background', 'Surface', 'Text Primary', 'Text Secondary', 'Border', 'Success', 'Warning', 'Error'] },
-  { title: '7.2 Sistema tipográfico', items: ['Familia tipográfica', 'Escala de títulos', 'Escala de cuerpo', 'Peso (Font Weight)', 'Interlineado', 'Espaciado de letras', 'Alineación'] },
-  { title: '7.3 Escala de espaciados', items: ['Padding', 'Margin', 'Gap', 'Espaciado entre secciones', 'Ancho y padding de contenedor'] },
-  { title: '7.4 Superficie, grillas y movimiento', items: ['Border Radius', 'Sombras', 'Breakpoints', 'Z-Index', 'Transiciones', 'Duración de animaciones'] },
-];
-
-const CUSTOMIZATION_LEVELS: FutureCatalogItem[] = [
-  { code: 'Nivel 1', label: 'Básico', hint: 'Textos, imágenes, colores y botones.', icon: Type, status: 'Activo hoy' },
-  { code: 'Nivel 2', label: 'Intermedio', hint: 'Layouts, variantes, orden y espaciado.', icon: LayoutTemplate, status: 'Parcial hoy' },
-  { code: 'Nivel 3', label: 'Avanzado', hint: 'Posicionamiento, overlays, responsive, dimensiones y propiedades adicionales.', icon: Sliders },
-];
-
 // Reusable pill marking future builder capabilities without affecting form state
 export const ComingSoonBadge = (): JSX.Element => <span className="pill bg-secondary text-muted-foreground">Próximamente</span>;
 
@@ -125,29 +112,6 @@ export const FutureChipList = ({ label, items }: { label: string; items: string[
         >
           {item}
         </button>
-      ))}
-    </div>
-  </div>
-);
-
-// Sub-block for Design System tokens (§7) and customization levels inside the brand section
-export const SiteFutureTokensStrip = (): JSX.Element => (
-  <div className="space-y-4 rounded-xl border border-dashed border-border bg-surface/50 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">Design System extendido y niveles de personalización</h3>
-        <p className="mt-0.5 text-xs text-muted-foreground">Tokens globales que consumirán todas las variantes de secciones y héroes.</p>
-      </div>
-      <ComingSoonBadge />
-    </div>
-    <div className="grid gap-3 md:grid-cols-2">
-      {TOKEN_GROUPS.map((group) => (
-        <FutureChipList key={group.title} label={group.title} items={group.items} />
-      ))}
-    </div>
-    <div className="grid gap-2.5 sm:grid-cols-3">
-      {CUSTOMIZATION_LEVELS.map((level) => (
-        <FutureCatalogCard key={level.label} item={level} />
       ))}
     </div>
   </div>

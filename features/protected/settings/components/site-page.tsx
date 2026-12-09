@@ -13,14 +13,17 @@ import { useWorkspace } from '@/features/protected/dashboard/hooks/use-workspace
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { cloudinarySized, isHexColor } from '@/lib/brand';
 import { BENEFIT_ICONS, buildDemoSiteShowcasePreset, parseSectionRadiusPx, SITE_BACKGROUND_STYLES, SITE_HERO_LIMITS, SITE_SECTION_KEYS, SITE_STYLES } from '@/lib/site-sections';
+import { countHiddenActiveTokens, resolveCustomizationLevel } from '@/lib/site-design-tokens';
 import type { SiteBackgroundStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { useGetSite } from '../hooks/use-get-site';
 import { useSaveSite } from '../hooks/use-save-site';
 import { SiteAnnouncementBarEditor } from './site-announcement-bar-editor';
+import { SiteCustomizationLevelSelector } from './site-customization-level';
 import { SiteHeroTypeEditor, SiteSectionsLayoutBar, SiteStyleAndBackgroundEditor } from './site-design-editor';
-import { ComingSoonBadge, SiteFutureHeroLibrary, SiteFutureLandingTypes, SiteFutureTokensStrip } from './site-future-architecture';
+import { SiteDesignTokensEditor } from './site-design-tokens-editor';
+import { ComingSoonBadge, SiteFutureHeroLibrary, SiteFutureLandingTypes } from './site-future-architecture';
 import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSectionLibrary } from './site-future-libraries';
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
@@ -265,6 +268,9 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
   const errorKeys = Object.keys(errors).filter((k) => Boolean(errors[k]));
   // The vivid style draws its own cover from the cover texts and highlights, so the split cover's editor stays out
   const isSplitHero = values.design.variants.hero === 'split_showcase' && values.design.style !== 'vivid';
+  const customizationLevel = resolveCustomizationLevel(values.design.customizationLevel);
+  const hiddenTokenCount = countHiddenActiveTokens(values.design.tokens, customizationLevel);
+  const hasTokenErrors = Boolean(errors['design.tokens'] || errorKeys.some((k) => k.startsWith('design.tokens.')) || errors['design.customizationLevel']);
   const hasContentErrors = errorKeys.some((k) => isVisibleInTab(k, 'content'));
   const hasDesignErrors = errorKeys.some((k) => isVisibleInTab(k, 'design'));
   const hasPopupErrors = errorKeys.some((k) => isVisibleInTab(k, 'popups'));
@@ -437,13 +443,20 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
             </p>
           )}
 
+          <SiteCustomizationLevelSelector
+            value={customizationLevel}
+            hiddenCount={hiddenTokenCount}
+            canEdit={canEdit}
+            onChange={(next): void => setField('design', { ...values.design, customizationLevel: next })}
+          />
+
           <CollapsibleSection
             id="site-brand"
             icon={Palette}
             title="Identidad de marca y Design System"
             description="Logo institucional, color principal, color de acento y tokens del tema."
             summaryTag={primary ? primary : 'Marca de plataforma'}
-            hasError={Boolean(errors.logoUrl || errors.primaryColor || errors.accentColor)}
+            hasError={Boolean(errors.logoUrl || errors.primaryColor || errors.accentColor || hasTokenErrors)}
             isOpen={Boolean(openSections['site-brand'])}
             onToggle={(): void => toggleSection('site-brand')}
           >
@@ -479,22 +492,31 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
             </div>
 
             <div className="mt-6">
-              <SiteFutureTokensStrip />
+              <SiteDesignTokensEditor
+                design={values.design}
+                level={customizationLevel}
+                hasBrandPalette={Boolean(primary)}
+                canEdit={canEdit}
+                error={errors['design.tokens.colors'] ?? errors['design.tokens'] ?? errors['design.customizationLevel']}
+                onChange={(next): void => setField('design', next)}
+              />
             </div>
           </CollapsibleSection>
 
-          <CollapsibleSection
-            id="site-design"
-            icon={LayoutTemplate}
-            title="Estilo general, fondo y redondeo"
-            description="Geometría general, fondo de página (cuadrícula, limpio o genérico) y redondeo con vista previa en vivo."
-            summaryTag={`${SITE_STYLES.find((s) => s.key === values.design.style)?.label ?? 'Moderno'} · ${SITE_BACKGROUND_STYLES.find((b) => b.key === (values.design.variants.background ?? 'grid'))?.label ?? 'Cuadrícula'} · ${parseSectionRadiusPx(values.design.sectionRadius, values.design.style)} px`}
-            hasError={Boolean(errors['design.style'] || errors['design.sectionRadius'] || errors['design.variants'])}
-            isOpen={Boolean(openSections['site-design'])}
-            onToggle={(): void => toggleSection('site-design')}
-          >
-            <SiteStyleAndBackgroundEditor design={values.design} canEdit={canEdit} error={errors['design.style'] ?? errors['design.sectionRadius'] ?? errors['design.variants']} onChange={(next): void => setField('design', next)} />
-          </CollapsibleSection>
+          {(customizationLevel !== 'basic' || Boolean(errors['design.style'] || errors['design.sectionRadius'] || errors['design.variants'])) && (
+            <CollapsibleSection
+              id="site-design"
+              icon={LayoutTemplate}
+              title="Estilo general, fondo y redondeo"
+              description="Geometría general, fondo de página (cuadrícula, limpio o genérico) y redondeo con vista previa en vivo."
+              summaryTag={`${SITE_STYLES.find((s) => s.key === values.design.style)?.label ?? 'Moderno'} · ${SITE_BACKGROUND_STYLES.find((b) => b.key === (values.design.variants.background ?? 'grid'))?.label ?? 'Cuadrícula'} · ${parseSectionRadiusPx(values.design.sectionRadius, values.design.style)} px`}
+              hasError={Boolean(errors['design.style'] || errors['design.sectionRadius'] || errors['design.variants'])}
+              isOpen={Boolean(openSections['site-design'])}
+              onToggle={(): void => toggleSection('site-design')}
+            >
+              <SiteStyleAndBackgroundEditor design={values.design} canEdit={canEdit} error={errors['design.style'] ?? errors['design.sectionRadius'] ?? errors['design.variants']} onChange={(next): void => setField('design', next)} />
+            </CollapsibleSection>
+          )}
 
           <CollapsibleSection
             id="site-hero-design"
@@ -560,7 +582,9 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
             onToggle={(): void => toggleSection('site-sections-design')}
           >
             <div className="space-y-6">
-              <SiteSectionsLayoutBar design={values.design} type={type} canEdit={canEdit} error={errors['design.variants']} onChange={(next): void => setField('design', next)} />
+              {customizationLevel !== 'basic' && (
+                <SiteSectionsLayoutBar design={values.design} type={type} canEdit={canEdit} error={errors['design.variants']} onChange={(next): void => setField('design', next)} />
+              )}
               <SiteSectionsEditor
                 sections={values.sections}
                 style={values.design.style}
@@ -568,7 +592,11 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
                 canEdit={canEdit}
                 errors={errors}
                 onChange={(next): void => setField('sections', next)}
-                visual={{ design: values.design, previewSite: (k) => previewSiteOf(values, type, k, slug), onDesignChange: (next): void => setField('design', next) }}
+                visual={
+                  customizationLevel === 'advanced'
+                    ? { design: values.design, previewSite: (k) => previewSiteOf(values, type, k, slug), onDesignChange: (next): void => setField('design', next) }
+                    : undefined
+                }
               />
             </div>
           </CollapsibleSection>
