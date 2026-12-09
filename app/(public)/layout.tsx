@@ -14,7 +14,7 @@ interface PublicLayoutProps {
 // Public pages share the backdrop, announcement bar coordinator, header, footer, WhatsApp button and scroll reveals
 const PublicLayout = ({ children }: PublicLayoutProps): JSX.Element => (
   <SectionActivityProvider>
-    <div className="isolate flex min-h-screen flex-col">
+    <div data-site-public="" className="isolate flex min-h-screen flex-col bg-background">
       <SiteBackground />
       <ScrollReveal />
       <PublicAnnouncementShell navbar={<Navbar />}>{children}</PublicAnnouncementShell>

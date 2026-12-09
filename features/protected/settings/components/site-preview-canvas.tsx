@@ -66,7 +66,7 @@ export const SitePreviewCanvas = ({ published, context, institution, latestNews 
     <SiteProvider site={site}>
       {brandCss && <style dangerouslySetInnerHTML={{ __html: brandCss }} />}
       <SectionActivityProvider>
-        <div className="isolate flex min-h-screen flex-col">
+        <div data-site-public="" className="isolate flex min-h-screen flex-col bg-background">
           <SiteBackground />
           <ScrollReveal />
           <PublicAnnouncementShellClient institutionSlug={institution} latestNews={latestNews} navbar={<Navbar />}>

@@ -2,6 +2,7 @@ import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { parseHighlightedText, stripHighlightMarkers } from './highlight-text';
 import { resolveSectionStyles } from './site-section-styles';
 import { resolveSitePopupStyle } from './site-popup';
+import { resolveCustomizationLevel, resolveDesignTokens } from './site-design-tokens';
 import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
 import type {
   AttentionMode,
@@ -215,7 +216,21 @@ export const SITE_HERO_VARIANTS: Array<{ key: SiteHeroVariant; label: string; hi
 ];
 
 // The stored design with every gap filled: known style, optional section rounding, every block once in order, variants
-export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown; sectionStyles?: Parameters<typeof resolveSectionStyles>[0]; popup?: Parameters<typeof resolveSitePopupStyle>[0] } | undefined): SiteDesignChoice => {
+export const resolveSiteDesign = (
+  remote:
+    | {
+        style: string;
+        sectionRadius?: string;
+        order: string[];
+        variants: Record<string, string>;
+        announcementBar?: unknown;
+        sectionStyles?: Parameters<typeof resolveSectionStyles>[0];
+        popup?: Parameters<typeof resolveSitePopupStyle>[0];
+        customizationLevel?: string;
+        tokens?: Parameters<typeof resolveDesignTokens>[0];
+      }
+    | undefined,
+): SiteDesignChoice => {
   const style = SITE_STYLES.some(({ key }) => key === remote?.style) ? (remote?.style as SiteStyle) : 'modern';
   const sectionRadius: SiteSectionRadius = isValidSectionRadius(remote?.sectionRadius) ? (remote?.sectionRadius ?? '') : '';
   const order = [...new Set((remote?.order ?? []).filter((k): k is SiteOrderedKey => SITE_ORDERED_KEYS.includes(k as SiteOrderedKey)))];
@@ -229,7 +244,19 @@ export const resolveSiteDesign = (remote: { style: string; sectionRadius?: strin
   const announcementBar = resolveSiteAnnouncementBar(remote?.announcementBar as Parameters<typeof resolveSiteAnnouncementBar>[0]);
   // Left out while never configured: the home modal keeps its original look
   const popup = resolveSitePopupStyle(remote?.popup);
-  return { style, sectionRadius, order, variants, announcementBar, sectionStyles: resolveSectionStyles(remote?.sectionStyles), ...(popup ? { popup } : {}) };
+  const customizationLevel = remote?.customizationLevel ? resolveCustomizationLevel(remote.customizationLevel) : undefined;
+  const tokens = resolveDesignTokens(remote?.tokens);
+  return {
+    style,
+    sectionRadius,
+    order,
+    variants,
+    announcementBar,
+    sectionStyles: resolveSectionStyles(remote?.sectionStyles),
+    ...(popup ? { popup } : {}),
+    ...(customizationLevel ? { customizationLevel } : {}),
+    ...(tokens ? { tokens } : {}),
+  };
 };
 
 // ---------- split cover content (dirección) ----------
@@ -407,7 +434,7 @@ export const splitHeroFontStyle = (style: SiteHeroFontStyle | undefined): { head
   if (chosen === 'geometric') return { headingFont: '"Trebuchet MS", "Segoe UI", var(--font-sans)', accentFont: '"Trebuchet MS", "Segoe UI", var(--font-sans)' };
   if (chosen === 'humanist') return { headingFont: 'Verdana, Tahoma, var(--font-sans)', accentFont: 'Verdana, Tahoma, var(--font-sans)' };
   if (chosen === 'tech') return { accentFont: 'var(--font-mono)' };
-  return {};
+  return { headingFont: 'var(--site-font-heading, var(--font-sans))' };
 };
 
 export const splitHeroTitleClass: Record<SiteHeroTitleSize, string> = {

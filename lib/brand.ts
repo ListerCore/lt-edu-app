@@ -1,3 +1,4 @@
+import { siteTokensCss } from './site-design-tokens';
 import type { SiteBrand } from './types';
 
 // Brand helpers shared by the server (theme style, metadata) and the client (logos). Pure functions: no I/O
@@ -24,6 +25,9 @@ const luminance = (hex: string): number => {
 };
 const onColor = (hex: string): string => (luminance(hex) > 0.45 ? '#111318' : '#ffffff');
 
+export const shadeColor = (hex: string, amount: number): string => (HEX.test(hex) ? shade(hex, amount) : hex);
+export const luminanceOf = (hex: string): number => (HEX.test(hex) ? luminance(hex) : 0);
+
 export const isHexColor = (value: string): boolean => HEX.test(value);
 
 // WCAG 2.1 contrast ratio between two #rrggbb colors; returns 1 when either is invalid
@@ -39,9 +43,10 @@ export const readableTextOn = (bgHex: string): string => (HEX.test(bgHex) ? onCo
 
 // Theme variables of a brand, for both color schemes. The platform palette (globals.css) is warm to go with its
 // orange; a brand of its own gets cool neutral surfaces instead, so a blue or green brand does not sit on brown.
-// Returns '' when the brand sets no primary color: the platform palette stays untouched
+// Appends global public design tokens when configured; returns '' when neither primaryColor nor tokens are set
 export const brandThemeCss = (brand: SiteBrand | undefined): string => {
-  if (!brand || !isHexColor(brand.primaryColor)) return '';
+  const tokensCss = siteTokensCss(brand?.design?.tokens);
+  if (!brand || !isHexColor(brand.primaryColor)) return tokensCss;
   const primary = brand.primaryColor.toLowerCase();
   const accent = isHexColor(brand.accentColor) ? brand.accentColor.toLowerCase() : shade(primary, 0.35);
   // In the dark scheme the brand text and rings need a lighter tone to stay readable
@@ -124,7 +129,7 @@ export const brandThemeCss = (brand: SiteBrand | undefined): string => {
       .map(([k, v]) => `${k}:${v}`)
       .join(';');
   // html:root and html.dark outrank globals.css's :root and .dark whatever order the stylesheets load in
-  return `html:root{${block(light)}}html.dark{${block(dark)}}`;
+  return `html:root{${block(light)}}html.dark{${block(dark)}}${tokensCss}`;
 };
 
 // Cloudinary serves any size of an uploaded image by putting transformations after /upload/. A logo asked at the size

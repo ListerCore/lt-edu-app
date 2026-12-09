@@ -379,6 +379,54 @@ export interface PublicNewsHeadline {
   slug: string;
 }
 
+export type SiteCustomizationLevel = 'basic' | 'intermediate' | 'advanced';
+
+export interface SiteColorTokens {
+  secondary?: string;
+  background?: string;
+  surface?: string;
+  textPrimary?: string;
+  textSecondary?: string;
+  border?: string;
+  success?: string;
+  warning?: string;
+  error?: string;
+}
+
+export interface SiteTypographyTokens {
+  fontFamily?: string;
+  headingScale?: string;
+  bodyScale?: string;
+  headingWeight?: string;
+  lineHeight?: string;
+  letterSpacing?: string;
+  textAlign?: string;
+}
+
+export interface SiteSpacingTokens {
+  paddingScale?: string;
+  marginScale?: string;
+  gapScale?: string;
+  sectionSpacing?: string;
+  containerWidth?: string;
+  containerPadding?: string;
+}
+
+export interface SiteSurfaceTokens {
+  shadow?: string;
+  gridDensity?: string;
+  zIndexStrategy?: string;
+  transitionStyle?: string;
+  animationDuration?: string;
+}
+
+export interface SiteDesignTokens {
+  colors?: SiteColorTokens;
+  typography?: SiteTypographyTokens;
+  spacing?: SiteSpacingTokens;
+  surface?: SiteSurfaceTokens;
+}
+
 // The design with every default filled in: what the home page renders
 export interface SiteDesignChoice {
   style: SiteStyle;
@@ -390,4 +438,8 @@ export interface SiteDesignChoice {
   sectionStyles: SiteSectionStyles;
   // Look of the home pop-up (Anuncios); undefined while never configured, so the modal keeps its original look
   popup?: SitePopupStyleChoice;
+  // Panel complexity (basic | intermediate | advanced); undefined/empty reads as advanced
+  customizationLevel?: SiteCustomizationLevel;
+  // Global design tokens of the public site; undefined when never configured
+  tokens?: SiteDesignTokens;
 }

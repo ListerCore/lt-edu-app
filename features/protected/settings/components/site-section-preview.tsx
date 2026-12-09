@@ -124,7 +124,7 @@ export const SiteSectionPreview = ({ site, k, viewport }: { site: SiteConfig; k:
   const scale = boxWidth > 0 ? Math.min(1, boxWidth / width) : 1;
   const Block = k === 'cta' ? null : blocks[k];
   const content = site.brand ? (
-    <div data-site-style={site.brand.design.style} style={resolveSectionRadiusVars(site.brand.design.sectionRadius) as CSSProperties | undefined}>
+    <div data-site-public="" data-site-style={site.brand.design.style} style={resolveSectionRadiusVars(site.brand.design.sectionRadius) as CSSProperties | undefined}>
       {Block ? <Block site={site} alt={false} /> : <InstitutionContact site={site} />}
     </div>
   ) : null;
