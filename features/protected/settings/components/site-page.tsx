@@ -64,7 +64,7 @@ const social: TextField[] = SOCIAL_NETWORKS.map(({ key, label, placeholder }) =>
 const cover: TextField[] = [
   { key: 'heroBadge', label: 'Etiqueta', placeholder: 'Ej.: CEBA Privado Virtual · Ayacucho', max: 80 },
   { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu secundaria, a tu ritmo y desde casa.', max: 120, hint: 'Palabras reales separadas por espacios (sin repetir letras seguidas).' },
-  { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true, multiline: true, hint: 'Puedes usar saltos de línea para separar ideas cortas (la portada dividida los respeta).' },
+  { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true, multiline: true, hint: 'Puedes usar saltos de línea para separar ideas cortas (la portada dividida y la del estilo Vistoso los respetan). Marca palabras con *asteriscos* para resaltarlas.' },
 ];
 
 type SiteTab = 'content' | 'design';

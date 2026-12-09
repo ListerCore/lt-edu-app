@@ -48,7 +48,8 @@ export const InstitutionHeroCover = ({ site }: { site: SiteConfig }): JSX.Elemen
           </h1>
           {(hero?.subtitle || site.description) && (
             <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium [overflow-wrap:anywhere] text-foreground/85 md:text-lg">
-              {hero?.subtitle || site.description}
+              {/* *Words* marked in the subtitle take the brand color, as in the split cover */}
+              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-brand" />
             </p>
           )}
           <div data-reveal style={revealDelay(180)} className="mt-8 flex flex-wrap gap-3">

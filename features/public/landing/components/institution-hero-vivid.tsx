@@ -52,7 +52,8 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
           </h1>
           {(hero?.subtitle || site.description) && (
             <p data-reveal style={revealDelay(120)} className="mt-5 max-w-2xl text-lg leading-8 whitespace-pre-line text-pretty text-white/85">
-              {hero?.subtitle || site.description}
+              {/* *Words* marked in the subtitle go bold white on the dark wash, as the split cover marks them */}
+              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-white" />
             </p>
           )}
           <div data-reveal style={revealDelay(180)} className="mt-7 flex flex-wrap gap-3">
