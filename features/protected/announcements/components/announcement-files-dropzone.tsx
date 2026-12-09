@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRef, type JSX } from 'react';
-import { FileText, Paperclip, Plus, X } from 'lucide';
+import { FileText, LoaderCircle, Paperclip, Plus, X } from 'lucide';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { PdfThumbnail } from '@/components/ui/pdf-thumbnail';
 import { useFileDrop } from '@/hooks/use-file-drop';
@@ -14,7 +14,7 @@ const noop = (): void => undefined;
 
 // Images and PDFs of a publication: drop or pick several; each one shows its thumbnail (the first page of a PDF,
 // drawn in the browser) with a remove button. The first image becomes the cover
-export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, error, disabled = false, onAdd, onRemove }: AnnouncementFilesDropzoneProps): JSX.Element => {
+export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, error, disabled = false, isOptimizing = false, onAdd, onRemove }: AnnouncementFilesDropzoneProps): JSX.Element => {
   const inputRef = useRef<HTMLInputElement>(null);
   const { isDragging, dropHandlers } = useFileDrop(noop, onAdd);
   // The cover is the first image, stored ones first
@@ -77,7 +77,8 @@ export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, erro
               </div>
               <p className="truncate border-t border-border px-2 py-1 text-[11px] text-foreground" title={draft.file.name}>
                 {draft.file.name}
-                <span className="block text-muted-foreground">{formatBytes(draft.file.size)}</span>
+                {/* Optimized images show the saving: original → WebP */}
+                <span className="block text-muted-foreground">{draft.originalBytes ? `${formatBytes(draft.originalBytes)} → ${formatBytes(draft.file.size)} · WebP` : formatBytes(draft.file.size)}</span>
               </p>
             </li>
           ))}
@@ -106,7 +107,7 @@ export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, erro
           </span>
           <span className="text-sm font-medium text-foreground">{isDragging ? 'Suelta los archivos aquí' : 'Arrastra imágenes o PDF, o haz clic para elegirlos'}</span>
           <span id="announcement-files-hint" className="text-xs text-muted-foreground">
-            Imágenes PNG, JPG o WebP hasta 5 MB · PDF hasta 10 MB · máximo {MAX_ATTACHMENTS} archivos
+            Imágenes PNG, JPG, WebP o AVIF (se optimizan a WebP sin pérdida visible) · PDF hasta 10 MB · máximo {MAX_ATTACHMENTS} archivos
           </span>
         </button>
       )}
@@ -115,7 +116,8 @@ export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, erro
         ref={inputRef}
         type="file"
         multiple
-        accept={ATTACHMENT_ACCEPT}
+        // AVIF and BMP are welcome too: they arrive as WebP after optimizing
+        accept={`${ATTACHMENT_ACCEPT},image/avif,image/bmp`}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
@@ -126,6 +128,13 @@ export const AnnouncementFilesDropzone = ({ kept = [], onRemoveKept, files, erro
           event.target.value = '';
         }}
       />
+
+      {isOptimizing && (
+        <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <MorphIcon icon={LoaderCircle} size={12} className="animate-spin" />
+          Optimizando imágenes a WebP…
+        </p>
+      )}
 
       {error && (
         <p id="announcement-files-error" role="alert" className="text-xs text-destructive">

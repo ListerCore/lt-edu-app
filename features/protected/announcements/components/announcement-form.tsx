@@ -22,7 +22,7 @@ const controlClassName = 'h-10 w-full rounded-lg bg-background';
 
 // Publish or edit an announcement: content, images and PDFs, visibility and the validity window of the home modal
 export const AnnouncementForm = ({ announcement, onSaved, onCancel }: AnnouncementFormProps): JSX.Element => {
-  const { values, errors, isPending, setField, addFiles, removeFile, removeKept, submit } = useAnnouncementForm(announcement, onSaved);
+  const { values, errors, isPending, isOptimizing, setField, addFiles, removeFile, removeKept, submit } = useAnnouncementForm(announcement, onSaved);
   const editing = Boolean(announcement);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -72,7 +72,7 @@ export const AnnouncementForm = ({ announcement, onSaved, onCancel }: Announceme
           <Textarea id="announcement-body" rows={7} maxLength={5000} placeholder="Qué pasa, cuándo y qué deben hacer." value={values.body} onChange={(event): void => setField('body', event.target.value)} aria-invalid={Boolean(errors.body)} aria-describedby={errors.body ? 'announcement-body-error' : undefined} className="min-h-40 rounded-lg bg-background" />
         </FormField>
 
-        <AnnouncementFilesDropzone kept={values.kept} onRemoveKept={removeKept} files={values.files} error={errors.files} disabled={isPending} onAdd={addFiles} onRemove={removeFile} />
+        <AnnouncementFilesDropzone kept={values.kept} onRemoveKept={removeKept} files={values.files} error={errors.files} disabled={isPending || isOptimizing} isOptimizing={isOptimizing} onAdd={addFiles} onRemove={removeFile} />
 
         <label className="flex cursor-pointer items-center gap-3 text-sm text-muted-foreground">
           <Checkbox checked={values.isPublic} onCheckedChange={(next): void => setField('isPublic', next)} />
@@ -126,7 +126,7 @@ export const AnnouncementForm = ({ announcement, onSaved, onCancel }: Announceme
         <button type="button" onClick={onCancel} disabled={isPending} className="btn-alt">
           Cancelar
         </button>
-        <button type="submit" disabled={isPending} className="btn-brand">
+        <button type="submit" disabled={isPending || isOptimizing} className="btn-brand">
           <MorphIcon icon={isPending ? LoaderCircle : editing ? Save : Send} size={16} className={isPending ? 'animate-spin' : ''} />
           {isPending ? (editing ? 'Guardando…' : 'Publicando…') : editing ? 'Guardar cambios' : 'Publicar'}
         </button>

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { sileo } from 'sileo';
+import { OPTIMIZABLE_IMAGE_TYPES, optimizeImageToWebp } from '@/lib/image-to-webp';
 import { createAnnouncementAction, updateAnnouncementAction } from '../actions/announcement-actions';
-import { attachmentKindOf, CTA_URL_PATTERN, formatBytes, fromLocalInput, IMAGE_MAX_BYTES, kindMeta, MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, PDF_MAX_BYTES, toLocalInput } from '../data/announcements-data';
-import type { Announcement, AnnouncementDraft, DraftErrors, DraftField, UseAnnouncementFormResult } from '../types';
+import { ANNOUNCEMENT_IMAGE_MAX_DIMENSION, ANNOUNCEMENT_IMAGE_TARGET_BYTES, attachmentKindOf, CTA_URL_PATTERN, formatBytes, fromLocalInput, IMAGE_MAX_BYTES, kindMeta, MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, PDF_MAX_BYTES, toLocalInput } from '../data/announcements-data';
+import type { Announcement, AnnouncementDraft, DraftErrors, DraftField, PreparedFile, UseAnnouncementFormResult } from '../types';
 
 const draftFrom = (announcement?: Announcement): AnnouncementDraft => ({
   kind: announcement?.kind ?? 'notice',
@@ -23,12 +24,31 @@ const draftFrom = (announcement?: Announcement): AnnouncementDraft => ({
 
 let fileCounter = 0;
 
+// Re-encodes a picked image to WebP (sharp, much lighter); PDFs and other files pass untouched to the usual checks. When
+// the browser cannot convert it, a PNG/JPG/WebP that already fits the API limit still goes as it was (as before)
+const prepareFile = async (file: File): Promise<PreparedFile> => {
+  if (!OPTIMIZABLE_IMAGE_TYPES.includes(file.type)) return { file };
+  try {
+    const optimized = await optimizeImageToWebp(file, { maxBytes: ANNOUNCEMENT_IMAGE_TARGET_BYTES, maxDimension: ANNOUNCEMENT_IMAGE_MAX_DIMENSION });
+    return optimized.file === file ? { file } : { file: optimized.file, originalBytes: file.size };
+  } catch (error) {
+    if (attachmentKindOf(file.type) === 'image' && file.size <= IMAGE_MAX_BYTES) return { file };
+    return { file, problem: `${file.name}: ${error instanceof Error ? error.message : 'no pudimos optimizar la imagen.'}` };
+  }
+};
+
 // Publish and edit form: fields, validity window of the home modal, stored attachments that stay and new images
 // or PDFs with their thumbnails. Without an announcement it publishes; with one it saves the changes
 export const useAnnouncementForm = (announcement: Announcement | undefined, onSaved: (saved: Announcement) => void): UseAnnouncementFormResult => {
   const [values, setValues] = useState<AnnouncementDraft>(() => draftFrom(announcement));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [isPending, startTransition] = useTransition();
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  // Latest draft for addFiles, which checks the limits after the (async) optimization
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  }, [values]);
 
   // Object URLs of new image thumbnails, freed when removed and on unmount
   const urls = useRef(new Set<string>());
@@ -47,14 +67,26 @@ export const useAnnouncementForm = (announcement: Announcement | undefined, onSa
     setErrors((current) => ({ ...current, [field === 'featuredFrom' ? 'featured_from' : field === 'featuredUntil' ? 'featured_until' : field === 'ctaUrl' ? 'cta_url' : field]: undefined }));
   }, []);
 
-  // Keeps what fits (type, size, count and total, counting the stored files that stay) and explains what did not
-  const addFiles = useCallback(
-    (picked: File[]): void => {
-      const next = [...values.files];
-      let count = values.kept.length + next.length;
-      let total = values.kept.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0) + next.reduce((sum, { file }) => sum + file.size, 0);
+  // Optimizes the images first (one by one, to keep memory low), then keeps what fits (type, size, count and total,
+  // counting the stored files that stay) and explains what did not
+  const addFiles = useCallback((picked: File[]): void => {
+    setIsOptimizing(true);
+    void (async (): Promise<void> => {
+      const prepared: PreparedFile[] = [];
+      for (const file of picked) prepared.push(await prepareFile(file));
+      setIsOptimizing(false);
+      const { files, kept } = latest.current;
+      const next = [...files];
+      let count = kept.length + next.length;
+      let total = kept.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0) + next.reduce((sum, { file }) => sum + file.size, 0);
       let problem: string | undefined;
-      for (const file of picked) {
+      let savedFrom = 0;
+      let savedTo = 0;
+      for (const { file, originalBytes, problem: failed } of prepared) {
+        if (failed) {
+          problem ??= failed;
+          continue;
+        }
         const kind = attachmentKindOf(file.type);
         if (!kind) {
           problem ??= `${file.name}: usa imágenes PNG, JPG o WebP, o un PDF.`;
@@ -76,15 +108,19 @@ export const useAnnouncementForm = (announcement: Announcement | undefined, onSa
         const previewUrl = kind === 'image' ? URL.createObjectURL(file) : null;
         if (previewUrl) urls.current.add(previewUrl);
         fileCounter += 1;
-        next.push({ key: `f${fileCounter}`, file, kind, previewUrl });
+        next.push({ key: `f${fileCounter}`, file, kind, previewUrl, originalBytes });
         count += 1;
         total += file.size;
+        if (originalBytes) {
+          savedFrom += originalBytes;
+          savedTo += file.size;
+        }
       }
       setValues((current) => ({ ...current, files: next }));
       setErrors((current) => ({ ...current, files: problem }));
-    },
-    [values.files, values.kept],
-  );
+      if (savedFrom > 0) sileo.success({ title: 'Imágenes optimizadas', description: `${formatBytes(savedFrom)} → ${formatBytes(savedTo)} en WebP, sin pérdida visible.` });
+    })();
+  }, []);
 
   const removeFile = useCallback((key: string): void => {
     setValues((current) => {
@@ -147,5 +183,5 @@ export const useAnnouncementForm = (announcement: Announcement | undefined, onSa
     });
   }, [values, announcement, onSaved]);
 
-  return { values, errors, isPending, setField, addFiles, removeFile, removeKept, submit };
+  return { values, errors, isPending, isOptimizing, setField, addFiles, removeFile, removeKept, submit };
 };

@@ -1,5 +1,5 @@
 import { Bell, Megaphone, TriangleAlert } from 'lucide';
-import type { Announcement, AnnouncementAttachment, AnnouncementAudience, AnnouncementKind, AttachmentKind, KindMeta } from '../types';
+import type { Announcement, AnnouncementAttachment, AnnouncementAudience, AnnouncementKind, AttachmentKind, KindMeta, SitePopupItem } from '../types';
 
 export const ANNOUNCEMENTS_PATH = '/dashboard/announcements';
 export const NEWS_PATH = '/news';
@@ -39,6 +39,10 @@ export const PDF_MAX_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENTS = 6;
 export const MAX_ATTACHMENTS_BYTES = 40 * 1024 * 1024;
 export const ATTACHMENT_ACCEPT = [...IMAGE_TYPES, PDF_TYPE].join(',');
+// Images are re-encoded to WebP in the browser before uploading: full-HD is plenty for the pop-up and /news, and the
+// budget lets quality stay at 0.92 for almost any photo (the API keeps its 5 MB limit)
+export const ANNOUNCEMENT_IMAGE_MAX_DIMENSION = 1920;
+export const ANNOUNCEMENT_IMAGE_TARGET_BYTES = Math.floor(1.5 * 1024 * 1024);
 
 export const attachmentKindOf = (contentType: string): AttachmentKind | null => (IMAGE_TYPES.includes(contentType) ? 'image' : contentType === PDF_TYPE ? 'document' : null);
 
@@ -68,6 +72,18 @@ const sizeFormat = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
 export const formatBytes = (bytes: number): string => (bytes >= 1024 * 1024 ? `${sizeFormat.format(bytes / (1024 * 1024))} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
 export const coverOf = (announcement: Announcement): AnnouncementAttachment | undefined => announcement.attachments.find(({ kind }) => kind === 'image');
+
+// What the home pop-up needs of an announcement: its cover, its button and where the button leads
+export const popupItemOf = (announcement: Announcement): SitePopupItem => ({
+  id: announcement.id,
+  kind: announcement.kind,
+  title: announcement.title,
+  body: announcement.body,
+  coverUrl: coverOf(announcement)?.url ?? null,
+  featuredUntil: announcement.featuredUntil,
+  ctaLabel: announcement.ctaLabel || 'Continuar',
+  href: ctaHref(announcement),
+});
 
 // Pinned first, then newest first
 export const sortAnnouncements = (items: Announcement[]): Announcement[] => [...items].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt));
