@@ -235,7 +235,9 @@ export const SiteHeroLivePreview = ({
       !layout.hideBadge && (coverText.badge.trim() || tagline.trim()) ? (
         <p key="badge" className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider [overflow-wrap:anywhere] text-muted-foreground uppercase">
           <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
-          {coverText.badge.trim() || tagline.trim()}
+          <span className="min-w-0">
+            <Highlighted text={coverText.badge.trim() || tagline.trim()} variant="brand" />
+          </span>
         </p>
       ) : null,
     title: (
@@ -310,8 +312,14 @@ export const SiteHeroLivePreview = ({
                 </span>
               )}
               <span className="min-w-0">
-                <span className="line-clamp-2 text-[11px] leading-tight font-semibold wrap-break-word text-foreground">{h.title || 'Destacado'}</span>
-                {h.text && <span className="line-clamp-2 text-[9px] wrap-break-word text-muted-foreground">{h.text}</span>}
+                <span className="line-clamp-2 text-[11px] leading-tight font-semibold wrap-break-word text-foreground">
+                  <Highlighted text={h.title || 'Destacado'} variant="brand" />
+                </span>
+                {h.text && (
+                  <span className="line-clamp-2 text-[9px] wrap-break-word text-muted-foreground">
+                    <Highlighted text={h.text} variant="brand" />
+                  </span>
+                )}
               </span>
             </li>
           ))}

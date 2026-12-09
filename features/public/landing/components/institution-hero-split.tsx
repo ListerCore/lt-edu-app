@@ -165,8 +165,14 @@ const HighlightCards = ({ items, style, centered, size = 'md' }: { items: SiteHi
               </span>
             )}
             <span className="min-w-0">
-              <span className={cn('block leading-snug font-semibold wrap-break-word text-foreground', titleCls)}>{title}</span>
-              {text && <span className="mt-0.5 block text-xs leading-4 wrap-break-word text-muted-foreground">{text}</span>}
+              <span className={cn('block leading-snug font-semibold wrap-break-word text-foreground', titleCls)}>
+                <Highlighted text={title} variant="brand" />
+              </span>
+              {text && (
+                <span className="mt-0.5 block text-xs leading-4 wrap-break-word text-muted-foreground">
+                  <Highlighted text={text} variant="brand" />
+                </span>
+              )}
             </span>
           </li>
         ),
@@ -250,7 +256,9 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
     badge: showBadge ? (
       <p key="badge" data-reveal className={cn('inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-semibold tracking-wider [overflow-wrap:anywhere] text-muted-foreground uppercase backdrop-blur-sm')}>
         <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
-        {hero?.badge || site.tagline}
+        <span className="min-w-0">
+          <Highlighted text={hero?.badge || site.tagline} variant="brand" />
+        </span>
       </p>
     ) : null,
     title: (

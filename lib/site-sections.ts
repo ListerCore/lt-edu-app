@@ -1,5 +1,7 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { parseHighlightedText, stripHighlightMarkers } from './highlight-text';
 import { resolveSectionStyles } from './site-section-styles';
+import { resolveSitePopupStyle } from './site-popup';
 import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
 import type {
   AttentionMode,
@@ -213,7 +215,7 @@ export const SITE_HERO_VARIANTS: Array<{ key: SiteHeroVariant; label: string; hi
 ];
 
 // The stored design with every gap filled: known style, optional section rounding, every block once in order, variants
-export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown; sectionStyles?: Parameters<typeof resolveSectionStyles>[0] } | undefined): SiteDesignChoice => {
+export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown; sectionStyles?: Parameters<typeof resolveSectionStyles>[0]; popup?: Parameters<typeof resolveSitePopupStyle>[0] } | undefined): SiteDesignChoice => {
   const style = SITE_STYLES.some(({ key }) => key === remote?.style) ? (remote?.style as SiteStyle) : 'modern';
   const sectionRadius: SiteSectionRadius = isValidSectionRadius(remote?.sectionRadius) ? (remote?.sectionRadius ?? '') : '';
   const order = [...new Set((remote?.order ?? []).filter((k): k is SiteOrderedKey => SITE_ORDERED_KEYS.includes(k as SiteOrderedKey)))];
@@ -225,7 +227,9 @@ export const resolveSiteDesign = (remote: { style: string; sectionRadius?: strin
   const background = SITE_BACKGROUND_STYLES.some(({ key }) => key === remote?.variants?.background) ? (remote?.variants.background as SiteBackgroundStyle) : SITE_BACKGROUND_STYLES[0].key;
   const variants: Record<SiteVariantKey, string> = { ...sectionVariants, hero, background };
   const announcementBar = resolveSiteAnnouncementBar(remote?.announcementBar as Parameters<typeof resolveSiteAnnouncementBar>[0]);
-  return { style, sectionRadius, order, variants, announcementBar, sectionStyles: resolveSectionStyles(remote?.sectionStyles) };
+  // Left out while never configured: the home modal keeps its original look
+  const popup = resolveSitePopupStyle(remote?.popup);
+  return { style, sectionRadius, order, variants, announcementBar, sectionStyles: resolveSectionStyles(remote?.sectionStyles), ...(popup ? { popup } : {}) };
 };
 
 // ---------- split cover content (dirección) ----------
@@ -772,18 +776,11 @@ const platformOf = (s: Partial<SiteSectionContent> | undefined, type: Institutio
 export const resolveSiteSections = (remote: ({ saved: boolean } & Partial<Record<SiteSectionKey, Partial<SiteSectionContent>>>) | undefined, type: InstitutionType): SiteSectionsContent =>
   remote?.saved ? { platform: platformOf(remote.platform, type), benefits: fromRemote(remote.benefits), modalities: fromRemote(remote.modalities), structure: fromRemote(remote.structure), enrollment: fromRemote(remote.enrollment), faq: fromRemote(remote.faq), cta: fromRemote(remote.cta) } : defaultSiteSections(type);
 
-// Splits a title into plain runs and the runs marked between *asterisks* (a lone asterisk stays as typed)
-export const highlightRuns = (text: string): Array<{ text: string; marked: boolean }> =>
-  text
-    .split(/(\*[^*]+\*)/)
-    .filter(Boolean)
-    .map((part) => (part.length > 2 && part.startsWith('*') && part.endsWith('*') ? { text: part.slice(1, -1), marked: true } : { text: part, marked: false }));
+// Splits a text into plain runs and the runs marked between *asterisks* (lib/highlight-text.ts has the rules)
+export const highlightRuns = parseHighlightedText;
 
-// The title without its asterisks: for the browser tab, the menu and accessible names
-export const plainTitle = (text: string): string =>
-  highlightRuns(text)
-    .map(({ text: t }) => t)
-    .join('');
+// The text without its asterisks: for the browser tab, the menu and accessible names
+export const plainTitle = stripHighlightMarkers;
 
 const LETTER_RE = /\p{L}/u;
 const ALNUM_RE = /[\p{L}\p{N}]/u;

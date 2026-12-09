@@ -5,6 +5,7 @@ import './globals.css';
 import { AppProviders } from '@/components/providers/providers';
 import { ThemeScript } from '@/components/providers/theme-script';
 import { brandThemeCss, cloudinarySized } from '@/lib/brand';
+import { stripHighlightMarkers } from '@/lib/highlight-text';
 import { getSite } from '@/lib/site-server';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -16,9 +17,11 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const site = await getSite();
   const logo = site.brand?.logoUrl;
   const png = (size: number): string => (logo ? cloudinarySized(logo, size).replace(',f_auto,', ',f_png,') : '');
+  // The *asterisks* that color words on the page never reach the tab title nor the search snippet
+  const name = stripHighlightMarkers(site.name);
   return {
-    title: { default: `${site.name} | ${site.tagline}`, template: `%s | ${site.name}` },
-    description: site.description,
+    title: { default: `${name} | ${stripHighlightMarkers(site.tagline)}`, template: `%s | ${name}` },
+    description: stripHighlightMarkers(site.description),
     icons: logo
       ? { icon: [{ url: png(32), sizes: '32x32', type: 'image/png' }, { url: png(192), sizes: '192x192', type: 'image/png' }], apple: { url: png(180), sizes: '180x180' } }
       : { icon: { url: '/icon.png', type: 'image/png' }, apple: '/apple-icon.png' },

@@ -132,7 +132,11 @@ export const InstitutionPlatform = ({ site, alt }: BlockProps): JSX.Element | nu
                     <h3 className="text-xl font-extrabold tracking-tight text-foreground">
                       <Highlighted text={title} />
                     </h3>
-                    {text && <p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p>}
+                    {text && (
+                      <p className="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                        <Highlighted text={text} variant="brand" />
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div aria-hidden="true" className="site-screen mt-5 select-none">

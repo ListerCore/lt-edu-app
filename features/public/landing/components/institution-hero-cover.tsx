@@ -41,13 +41,15 @@ export const InstitutionHeroCover = ({ site }: { site: SiteConfig }): JSX.Elemen
         <div className="max-w-2xl min-w-0">
           <p data-reveal className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-sm font-medium [overflow-wrap:anywhere] text-foreground backdrop-blur-sm">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
-            {hero?.badge || site.tagline}
+            <span className="min-w-0">
+              <Highlighted text={hero?.badge || site.tagline} variant="brand" />
+            </span>
           </p>
           <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 max-w-xl text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-brand">
             <Highlighted text={hero?.title || site.name} />
           </h1>
           {(hero?.subtitle || site.description) && (
-            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium [overflow-wrap:anywhere] text-foreground/85 md:text-lg">
+            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium whitespace-pre-line [overflow-wrap:anywhere] text-foreground/85 md:text-lg">
               {/* *Words* marked in the subtitle take the brand color, as in the split cover */}
               <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-brand" />
             </p>
@@ -70,8 +72,12 @@ export const InstitutionHeroCover = ({ site }: { site: SiteConfig }): JSX.Elemen
           <dl data-reveal style={revealDelay(300)} className="grid max-w-3xl grid-cols-1 gap-4 border-t border-foreground/20 pt-6 sm:grid-cols-3 sm:gap-8">
             {highlights.map(({ title, text }): JSX.Element => (
               <div key={title} className="flex flex-col-reverse">
-                <dt className="mt-1 text-sm text-foreground/75">{text}</dt>
-                <dd className="text-xl font-semibold tracking-tight text-foreground">{title}</dd>
+                <dt className="mt-1 text-sm text-foreground/75">
+                  <Highlighted text={text} variant="brand" />
+                </dt>
+                <dd className="text-xl font-semibold tracking-tight text-foreground">
+                  <Highlighted text={title} variant="brand" />
+                </dd>
               </div>
             ))}
           </dl>

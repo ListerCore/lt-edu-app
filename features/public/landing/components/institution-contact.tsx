@@ -53,11 +53,17 @@ export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element 
         <div data-reveal="scale" className="site-container mx-auto max-w-7xl px-6 pb-20 md:px-8 md:pb-28">
           <div className="site-surface flex flex-col gap-8 rounded-(--site-radius) border border-border bg-(--site-card) p-8 shadow-(--site-shadow) md:flex-row md:items-center md:justify-between md:p-12">
             <div className="site-heading max-w-xl">
-              {cta?.kicker && <p className="text-sm font-semibold tracking-[0.14em] text-brand uppercase">{cta.kicker}</p>}
+              {cta?.kicker && (
+                <p className="text-sm font-semibold tracking-[0.14em] text-brand uppercase">
+                  <Highlighted text={cta.kicker} className="font-bold" />
+                </p>
+              )}
               <h2 id="landing-contact-title" className="site-cta-title mt-2 text-[clamp(1.75rem,3.2vw,2.5rem)] leading-tight font-semibold tracking-[-0.025em] text-balance text-foreground">
                 <Highlighted text={title} />
               </h2>
-              <p className="site-subtitle mt-4 text-muted-foreground">{text}</p>
+              <p className="site-subtitle mt-4 whitespace-pre-line text-muted-foreground">
+                <Highlighted text={text} variant="brand" />
+              </p>
               {image}
             </div>
             {actions}
@@ -75,11 +81,18 @@ export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element 
       )}
       <div data-reveal="scale" className="site-container mx-auto flex max-w-7xl flex-col gap-8 px-6 py-16 md:flex-row md:items-center md:justify-between md:px-8 md:py-24">
         <div className="site-heading max-w-xl">
-          {cta?.kicker && <p className="text-sm font-semibold tracking-[0.14em] uppercase opacity-80">{cta.kicker}</p>}
+          {/* On the band the marks keep the band's text color, underlined (brand on brand would not read) */}
+          {cta?.kicker && (
+            <p className="text-sm font-semibold tracking-[0.14em] uppercase opacity-80">
+              <Highlighted text={cta.kicker} variant="inverted" />
+            </p>
+          )}
           <h2 id="landing-contact-title" className="site-title mt-2 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
             <Highlighted text={title} markClassName="underline decoration-current/50 decoration-4 underline-offset-8" />
           </h2>
-          <p className="site-subtitle mt-4 opacity-85">{text}</p>
+          <p className="site-subtitle mt-4 whitespace-pre-line opacity-85">
+            <Highlighted text={text} variant="inverted" />
+          </p>
           {image}
         </div>
         {actions}

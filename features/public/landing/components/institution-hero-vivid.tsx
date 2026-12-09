@@ -45,7 +45,9 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
         <div className="max-w-3xl">
           <p data-reveal className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-[0.14em] uppercase backdrop-blur-md">
             <span aria-hidden="true" className="size-2 rounded-full bg-brand-vivid ring-2 ring-white/40" />
-            {hero?.badge || site.tagline}
+            <span className="min-w-0">
+              <Highlighted text={hero?.badge || site.tagline} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
+            </span>
           </p>
           <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 text-[clamp(2.4rem,min(6.4vw,10svh),5rem)] leading-[1.02] font-extrabold tracking-[-0.045em] text-balance drop-shadow-lg">
             <Highlighted text={hero?.title || site.name} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
@@ -77,8 +79,14 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
               <MorphIcon icon={benefitIcons[icon] ?? icons[i % icons.length]} size={20} />
             </span>
             <span>
-              <span className="block font-bold">{title}</span>
-              {text && <span className="block text-sm text-white/75">{text}</span>}
+              <span className="block font-bold">
+                <Highlighted text={title} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
+              </span>
+              {text && (
+                <span className="block text-sm text-white/75">
+                  <Highlighted text={text} markClassName="font-bold text-white" />
+                </span>
+              )}
             </span>
           </li>
         ))}

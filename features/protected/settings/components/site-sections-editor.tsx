@@ -170,10 +170,13 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
 
   return (
     <div className="space-y-6">
+      <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+        Escribe entre <strong className="font-semibold text-foreground">*asteriscos*</strong> las palabras que quieras resaltar con los colores de la marca: funciona en títulos, descripciones, tarjetas, requisitos, pasos, preguntas y respuestas. Ej.: Estudia *100 % virtual* con *acompañamiento docente*.
+      </p>
       <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
         {text(`sec-${k}-kicker`, 'Etiqueta sobre el título', value.kicker, 60, (v) => set({ kicker: v }), 'Ej.: Matrícula abierta 2027', 'Opcional. Vacía no se muestra.')}
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
-        <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
+        <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }), 'Ej.: Estudia *a tu ritmo*, desde casa o en el local.')}</div>
         <div className="sm:col-span-2">
           <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Sube una imagen (se convierte a WebP y se optimiza sin perder calidad) o pega su dirección https." />
         </div>
@@ -296,7 +299,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
           render={(it, update, i): JSX.Element => (
             <>
               <Input aria-label={`Pregunta ${i + 1}`} value={it.title} maxLength={200} placeholder="Ej.: ¿El certificado tiene validez oficial?" disabled={!canEdit} onChange={(e): void => update({ title: e.target.value })} className={controlClassName} />
-              <Textarea aria-label={`Pregunta ${i + 1}: respuesta`} value={it.text} maxLength={1000} placeholder="La respuesta" disabled={!canEdit} onChange={(e): void => update({ text: e.target.value })} rows={3} className={controlClassName} />
+              <Textarea aria-label={`Pregunta ${i + 1}: respuesta`} value={it.text} maxLength={1000} placeholder="La respuesta. Ej.: Sí, el certificado es *oficial* y lo emite el *Minedu*." disabled={!canEdit} onChange={(e): void => update({ text: e.target.value })} rows={3} className={controlClassName} />
             </>
           )}
         />

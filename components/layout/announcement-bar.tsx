@@ -25,6 +25,7 @@ import {
 import type { IconInput } from 'morphicons/react';
 import { usePathname } from 'next/navigation';
 import { useSite } from '@/components/providers/site';
+import { Highlighted } from '@/components/ui/highlighted';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { useSession } from '@/features/auth/hooks/use-session';
 import { formatCountdown, recordDismissal, resolveAnnouncementPalette, selectActiveAnnouncement } from '@/lib/announcement-bar';
@@ -179,7 +180,7 @@ export const AnnouncementBarView = ({
 
         {content.badge && (
           <span className="inline-flex shrink-0 items-center rounded-full bg-white/18 px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase">
-            {content.badge}
+            <Highlighted text={content.badge} variant="inverted" />
           </span>
         )}
 
@@ -192,11 +193,14 @@ export const AnnouncementBarView = ({
         {item.kind === 'marquee' ? (
           <div className="min-w-0 flex-1 overflow-hidden">
             <p className={cn('inline-block whitespace-nowrap font-medium', !paused && 'animate-[announcement-marquee_18s_linear_infinite] motion-reduce:animate-none')}>
-              {activeText}
+              <Highlighted text={activeText} variant="inverted" />
             </p>
           </div>
         ) : (
-          <p className="line-clamp-2 min-w-0 text-xs leading-4.5 font-medium sm:line-clamp-1 sm:text-[13px]">{activeText}</p>
+          <p className="line-clamp-2 min-w-0 text-xs leading-4.5 font-medium sm:line-clamp-1 sm:text-[13px]">
+            {/* *Marked* words keep the bar's text color, bold and underlined: the bar's own colors are the brand's */}
+            <Highlighted text={activeText} variant="inverted" />
+          </p>
         )}
 
         {countdown && !countdown.expired && (

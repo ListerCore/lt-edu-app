@@ -39,7 +39,7 @@ export const Heading = ({ id, block, align = 'left' }: { id: string; block: Site
   <div className={cn('site-heading max-w-2xl', align === 'center' && 'mx-auto text-center')}>
     {block.kicker && (
       <p data-reveal className="site-kicker text-sm font-semibold tracking-[0.14em] text-brand uppercase">
-        {block.kicker}
+        <Highlighted text={block.kicker} className="font-bold" />
       </p>
     )}
     <h2 id={id} data-reveal style={revealDelay(40)} className="site-title mt-3 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.03em] text-balance text-foreground">
@@ -47,7 +47,7 @@ export const Heading = ({ id, block, align = 'left' }: { id: string; block: Site
     </h2>
     {block.subtitle && (
       <p data-reveal style={revealDelay(90)} className="site-subtitle mt-4 text-lg leading-8 text-muted-foreground">
-        {block.subtitle}
+        <Highlighted text={block.subtitle} variant="brand" />
       </p>
     )}
     <SiteImage src={block.imageUrl} alt={plainTitle(block.title)} className="site-section-image mt-8" />
@@ -88,19 +88,32 @@ export const InstitutionBenefits = ({ site, alt }: BlockProps): JSX.Element | nu
       {mosaic ? (
         <ul className="site-grid mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
           <li data-reveal style={revealDelay(120)} className={cn('site-entry flex flex-col justify-end rounded-(--site-radius) p-8 [background:var(--site-feature)] text-(--site-feature-fg) shadow-(--site-shadow) md:col-span-2 lg:col-span-1', mosaicRows[Math.ceil(rest.length / 2)])}>
-            <CardImage src={first.imageUrl} alt={first.title} />
+            <CardImage src={first.imageUrl} alt={plainTitle(first.title)} />
             <span aria-hidden="true" className="site-feature-icon flex size-14 items-center justify-center rounded-(--site-radius-sm) bg-white/15">
               <MorphIcon icon={benefitIcons[first.key] ?? Star} size={26} />
             </span>
-            <h3 className="mt-10 text-2xl font-semibold tracking-tight">{first.title}</h3>
-            {first.text && <p className="mt-3 text-base leading-7 opacity-85">{first.text}</p>}
+            {/* The featured card sits on the brand fill: its marks keep the card's own color, underlined */}
+            <h3 className="mt-10 text-2xl font-semibold tracking-tight">
+              <Highlighted text={first.title} variant="inverted" />
+            </h3>
+            {first.text && (
+              <p className="mt-3 text-base leading-7 whitespace-pre-line opacity-85">
+                <Highlighted text={first.text} variant="inverted" />
+              </p>
+            )}
           </li>
           {rest.map(({ key, title, text, imageUrl }, i): JSX.Element => (
             <li key={`${title}-${i}`} data-reveal style={revealDelay(180 + i * 60)} className={cn(card, 'site-entry p-6', rest.length % 2 === 1 && i === rest.length - 1 && 'lg:col-span-2')}>
-              <CardImage src={imageUrl} alt={title} />
+              <CardImage src={imageUrl} alt={plainTitle(title)} />
               <Tile icon={benefitIcons[key] ?? Star} />
-              <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
-              {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
+              <h3 className="mt-5 text-lg font-semibold text-foreground">
+                <Highlighted text={title} variant="brand" />
+              </h3>
+              {text && (
+                <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                  <Highlighted text={text} variant="brand" />
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -108,10 +121,16 @@ export const InstitutionBenefits = ({ site, alt }: BlockProps): JSX.Element | nu
         <ul className="site-grid mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-4">
           {s.items.map(({ key, title, text, imageUrl }, i): JSX.Element => (
             <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-entry p-6')}>
-              <CardImage src={imageUrl} alt={title} />
+              <CardImage src={imageUrl} alt={plainTitle(title)} />
               <Tile icon={benefitIcons[key] ?? Star} />
-              <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
-              {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
+              <h3 className="mt-5 text-lg font-semibold text-foreground">
+                <Highlighted text={title} variant="brand" />
+              </h3>
+              {text && (
+                <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                  <Highlighted text={text} variant="brand" />
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -136,11 +155,17 @@ export const InstitutionModalities = ({ site, alt }: BlockProps): JSX.Element | 
         <ul className="mt-12 max-w-4xl divide-y divide-border border-y border-border">
           {entries.map(({ mode, title, text, imageUrl }, i): JSX.Element => (
             <li key={mode} data-reveal style={revealDelay(120 + i * 60)} className="site-entry flex items-start gap-5 py-6">
-              <SiteImage src={imageUrl} alt={title} className="site-card-image w-28 shrink-0" />
+              <SiteImage src={imageUrl} alt={plainTitle(title)} className="site-card-image w-28 shrink-0" />
               <Tile icon={modeIcons[mode]} />
               <div className="site-item">
-                <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-                {text && <p className="mt-1 text-base leading-7 text-muted-foreground">{text}</p>}
+                <h3 className="text-lg font-semibold text-foreground">
+                  <Highlighted text={title} variant="brand" />
+                </h3>
+                {text && (
+                  <p className="mt-1 text-base leading-7 whitespace-pre-line text-muted-foreground">
+                    <Highlighted text={text} variant="brand" />
+                  </p>
+                )}
               </div>
             </li>
           ))}
@@ -151,10 +176,16 @@ export const InstitutionModalities = ({ site, alt }: BlockProps): JSX.Element | 
             <li key={mode} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'overflow-hidden')}>
               <div aria-hidden="true" className="h-1.5 [background:var(--site-feature)]" />
               <div className="site-entry p-7">
-                <CardImage src={imageUrl} alt={title} />
+                <CardImage src={imageUrl} alt={plainTitle(title)} />
                 <Tile icon={modeIcons[mode]} size={22} className="size-14" />
-                <h3 className="mt-6 text-xl font-semibold text-foreground">{title}</h3>
-                {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
+                <h3 className="mt-6 text-xl font-semibold text-foreground">
+                  <Highlighted text={title} variant="brand" />
+                </h3>
+                {text && (
+                  <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                    <Highlighted text={text} variant="brand" />
+                  </p>
+                )}
               </div>
             </li>
           ))}
@@ -166,7 +197,7 @@ export const InstitutionModalities = ({ site, alt }: BlockProps): JSX.Element | 
 
 const GradeChips = ({ name, grades }: { name: string; grades: string[] }): JSX.Element | null =>
   grades.length > 0 ? (
-    <ul className="mt-4 flex flex-wrap gap-2" aria-label={`Grados de ${name}`}>
+    <ul className="mt-4 flex flex-wrap gap-2" aria-label={`Grados de ${plainTitle(name)}`}>
       {grades.map((g) => (
         <li key={g} className="rounded-full border border-border bg-background px-3 py-1 text-sm text-foreground">
           {g}
@@ -189,8 +220,14 @@ export const InstitutionStructure = ({ site, alt }: BlockProps): JSX.Element | n
           {levels.map(({ name, description, grades }, i): JSX.Element => (
             <li key={name} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-item flex flex-col p-6')}>
               <span className="text-sm font-semibold text-brand tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="mt-2 text-xl font-semibold text-foreground">{name}</h3>
-              {description && <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>}
+              <h3 className="mt-2 text-xl font-semibold text-foreground">
+                <Highlighted text={name} variant="brand" />
+              </h3>
+              {description && (
+                <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                  <Highlighted text={description} variant="brand" />
+                </p>
+              )}
               <GradeChips name={name} grades={grades} />
             </li>
           ))}
@@ -206,8 +243,14 @@ export const InstitutionStructure = ({ site, alt }: BlockProps): JSX.Element | n
                 <span aria-hidden="true" className="absolute top-0 left-0 flex size-10 items-center justify-center rounded-full [background:var(--site-tile)] text-sm font-semibold text-(--site-tile-fg) tabular-nums lg:relative">
                   {i + 1}
                 </span>
-                <h3 className="text-xl font-semibold text-foreground lg:mt-5">{name}</h3>
-                {description && <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>}
+                <h3 className="text-xl font-semibold text-foreground lg:mt-5">
+                  <Highlighted text={name} variant="brand" />
+                </h3>
+                {description && (
+                  <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                    <Highlighted text={description} variant="brand" />
+                  </p>
+                )}
                 <GradeChips name={name} grades={grades} />
               </li>
             ))}
@@ -245,7 +288,9 @@ const Requirements = ({ items, className }: { items: string[]; className?: strin
           <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand" aria-hidden="true">
             <MorphIcon icon={Check} size={12} />
           </span>
-          {title}
+          <span className="min-w-0">
+            <Highlighted text={title} variant="brand" />
+          </span>
         </li>
       ))}
     </ul>
@@ -268,13 +313,19 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
             <ol className="site-grid mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-(--cols)" style={{ '--cols': `repeat(${Math.min(steps.length, 4)}, minmax(0, 1fr))` } as CSSProperties}>
               {steps.map(({ title, text, imageUrl }, i): JSX.Element => (
                 <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-entry relative overflow-hidden p-6')}>
-                  <CardImage src={imageUrl} alt={title} />
+                  <CardImage src={imageUrl} alt={plainTitle(title)} />
                   <span aria-hidden="true" className="text-gradient absolute -top-3 right-3 text-7xl font-bold opacity-25">
                     {i + 1}
                   </span>
                   <span className="text-sm font-semibold text-brand">Paso {i + 1}</span>
-                  <h3 className="mt-2 text-lg font-semibold text-foreground">{title}</h3>
-                  {text && <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">{text}</p>}
+                  <h3 className="mt-2 text-lg font-semibold text-foreground">
+                    <Highlighted text={title} variant="brand" />
+                  </h3>
+                  {text && (
+                    <p className="mt-2 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                      <Highlighted text={text} variant="brand" />
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
@@ -298,9 +349,15 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
                     {i + 1}
                   </span>
                   <div className="site-item min-w-0 flex-1 pt-1.5">
-                    <SiteImage src={imageUrl} alt={title} className="site-card-image mb-4 max-w-md" />
-                    <h3 className="text-lg font-semibold text-foreground">{title}</h3>
-                    {text && <p className="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{text}</p>}
+                    <SiteImage src={imageUrl} alt={plainTitle(title)} className="site-card-image mb-4 max-w-md" />
+                    <h3 className="text-lg font-semibold text-foreground">
+                      <Highlighted text={title} variant="brand" />
+                    </h3>
+                    {text && (
+                      <p className="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">
+                        <Highlighted text={text} variant="brand" />
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -321,12 +378,16 @@ const Questions = ({ items, className }: { items: SiteSectionContent['items']; c
     {items.map(({ title, text }, i): JSX.Element => (
       <details key={`${title}-${i}`} className="site-item group px-5 md:px-6">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-          {title}
+          <span className="min-w-0">
+            <Highlighted text={title} variant="brand" />
+          </span>
           <span className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true">
             <MorphIcon icon={ChevronDown} size={18} />
           </span>
         </summary>
-        <p className="pb-5 text-sm leading-7 whitespace-pre-line text-muted-foreground">{text}</p>
+        <p className="pb-5 text-sm leading-7 whitespace-pre-line text-muted-foreground">
+          <Highlighted text={text} variant="brand" />
+        </p>
       </details>
     ))}
   </div>
