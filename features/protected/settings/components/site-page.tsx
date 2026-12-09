@@ -25,9 +25,11 @@ import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSect
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
 import { SiteImageUploadButton } from './site-image-upload-button';
+import { SiteLivePreview } from './site-live-preview';
 import { SiteVideoField } from './site-video-field';
 import { previewSiteOf } from '../lib/section-preview-site';
 import { SiteSectionsEditor } from './site-sections-editor';
+import { SitePopupsTab } from './site-popups-tab';
 import type { Site, SiteValues } from '../types';
 
 type TextKey = Exclude<keyof SiteValues, 'highlights' | 'hero' | 'sections' | 'design'>;
@@ -47,8 +49,8 @@ interface TextField {
 
 const identity: TextField[] = [
   { key: 'displayName', label: 'Nombre que se muestra', placeholder: 'Ej.: CEBA Joseph Lister', max: 120, hint: 'En la barra superior, el panel, la pestaña del navegador y los carnés.' },
-  { key: 'tagline', label: 'Lema corto', placeholder: 'Ej.: CEBA Privado Virtual', max: 120 },
-  { key: 'description', label: 'Descripción', placeholder: 'Una o dos líneas sobre la institución, para buscadores y la portada', max: 300, wide: true },
+  { key: 'tagline', label: 'Lema corto', placeholder: 'Ej.: CEBA Privado Virtual', max: 120, hint: 'Admite *asteriscos* para resaltar palabras en la portada; la pestaña del navegador lo muestra sin ellos.' },
+  { key: 'description', label: 'Descripción', placeholder: 'Una o dos líneas sobre la institución, para buscadores y la portada', max: 300, wide: true, hint: 'Admite *asteriscos* para resaltar palabras en la portada; los buscadores la reciben sin ellos.' },
 ];
 const images: TextField[] = [
   { key: 'logoUrl', label: 'URL del logo', placeholder: 'https://res.cloudinary.com/…/escudo.png', max: 500, inputMode: 'url', hint: 'Pega la dirección (Cloudinary u otra https) o usa «Subir imagen»: se convierte a WebP sin perder calidad. Ideal: cuadrado con fondo transparente (512 × 512). También se usa como ícono de la pestaña.', wide: true, uploadMaxDimension: 1024 },
@@ -66,18 +68,26 @@ const contact: TextField[] = [
 ];
 const social: TextField[] = SOCIAL_NETWORKS.map(({ key, label, placeholder }) => ({ key, label, placeholder, max: 300, inputMode: 'url' }));
 const cover: TextField[] = [
-  { key: 'heroBadge', label: 'Etiqueta', placeholder: 'Ej.: CEBA Privado Virtual · Ayacucho', max: 80 },
-  { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu secundaria, a tu ritmo y desde casa.', max: 120, hint: 'Palabras reales separadas por espacios (sin repetir letras seguidas).' },
+  { key: 'heroBadge', label: 'Etiqueta', placeholder: 'Ej.: CEBA Privado Virtual · Ayacucho', max: 80, hint: 'Admite *asteriscos* para resaltar palabras.' },
+  { key: 'heroTitle', label: 'Título', placeholder: 'Ej.: Termina tu *secundaria*, a tu ritmo y desde casa.', max: 120, hint: 'Palabras reales separadas por espacios (sin repetir letras seguidas). Marca palabras con *asteriscos* para pintarlas con los colores de la marca.' },
   { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true, multiline: true, hint: 'Puedes usar saltos de línea para separar ideas cortas (la portada dividida y la del estilo Vistoso los respetan). Marca palabras con *asteriscos* para resaltarlas.' },
 ];
 
-type SiteTab = 'content' | 'design';
+type SiteTab = 'content' | 'design' | 'popups';
+
+const SITE_TAB_LABELS: Record<SiteTab, string> = { content: 'Contenido', design: 'Diseño del sitio', popups: 'Anuncios' };
 
 const isCoverErrorKey = (key: string): boolean => key === 'heroBadge' || key === 'heroTitle' || key === 'heroSubtitle' || key === 'highlights' || key.startsWith('hero.');
 
 const isDesignOnlyErrorKey = (key: string): boolean => key === 'logoUrl' || key === 'primaryColor' || key === 'accentColor' || key === 'design' || key.startsWith('design.') || key.startsWith('sections.') || isCoverErrorKey(key);
 
-const isVisibleInTab = (key: string, tab: SiteTab): boolean => (tab === 'design' ? isDesignOnlyErrorKey(key) : !isDesignOnlyErrorKey(key));
+// The home pop-up's look lives in design but is edited in its own tab (Anuncios)
+const isPopupErrorKey = (key: string): boolean => key === 'design.popup' || key.startsWith('design.popup.');
+
+// Tab where the field behind a validation error is edited
+const tabOfErrorKey = (key: string): SiteTab => (isPopupErrorKey(key) ? 'popups' : isDesignOnlyErrorKey(key) ? 'design' : 'content');
+
+const isVisibleInTab = (key: string, tab: SiteTab): boolean => tabOfErrorKey(key) === tab;
 
 const Section = ({ id, icon, title, description, badge, children }: { id: string; icon: IconInput; title: string; description: string; badge?: JSX.Element; children: ReactNode }): JSX.Element => (
   <section aria-labelledby={id} className="rounded-2xl border border-border bg-background p-5 md:p-6">
@@ -257,13 +267,9 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
   const isSplitHero = values.design.variants.hero === 'split_showcase' && values.design.style !== 'vivid';
   const hasContentErrors = errorKeys.some((k) => isVisibleInTab(k, 'content'));
   const hasDesignErrors = errorKeys.some((k) => isVisibleInTab(k, 'design'));
-  const inactiveErrorTab: SiteTab | null = canDesign
-    ? errorKeys.some((k) => !isVisibleInTab(k, activeTab))
-      ? activeTab === 'content'
-        ? 'design'
-        : 'content'
-      : null
-    : null;
+  const hasPopupErrors = errorKeys.some((k) => isVisibleInTab(k, 'popups'));
+  // First other tab holding an error, to point the superadmin there
+  const inactiveErrorTab: SiteTab | null = canDesign ? (errorKeys.map(tabOfErrorKey).find((t) => t !== activeTab) ?? null) : null;
 
   return (
     <form
@@ -301,13 +307,26 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
               <span className="pill bg-brand-soft text-brand">Plataforma</span>
               {hasDesignErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
             </button>
+            <button
+              type="button"
+              role="tab"
+              id="site-tab-popups"
+              aria-selected={activeTab === 'popups'}
+              aria-controls="site-panel-popups"
+              onClick={(): void => setActiveTab('popups')}
+              className={cn('-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors', activeTab === 'popups' ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              <MorphIcon icon={Megaphone} size={14} />
+              Anuncios
+              {hasPopupErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+            </button>
           </div>
 
           {inactiveErrorTab && (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <span>Hay errores de validación en la pestaña {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}.</span>
+              <span>Hay errores de validación en la pestaña {SITE_TAB_LABELS[inactiveErrorTab]}.</span>
               <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="font-semibold underline underline-offset-4 hover:opacity-80">
-                Ir a {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
+                Ir a {SITE_TAB_LABELS[inactiveErrorTab]}
               </button>
             </div>
           )}
@@ -636,18 +655,36 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
         </div>
       )}
 
-      {canEdit && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3">
-          {inactiveErrorTab && (
-            <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="pill border border-destructive/30 bg-background px-3 py-1.5 text-destructive shadow-sm hover:bg-destructive/10">
-              Ver errores en {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
-            </button>
-          )}
-          <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
-            {isPending ? 'Guardando…' : 'Guardar sitio web'}
-          </button>
+      {canDesign && (
+        <div id="site-panel-popups" role="tabpanel" aria-labelledby="site-tab-popups" hidden={activeTab !== 'popups'} className={cn(activeTab !== 'popups' && 'hidden')}>
+          <SitePopupsTab
+            popup={values.design.popup}
+            canEdit={canEdit}
+            error={errors['design.popup']}
+            primaryColor={values.primaryColor}
+            displayName={values.displayName}
+            // undefined is not sent, so saving goes back to the original look
+            onChange={(popup): void => setField('design', { ...values.design, popup })}
+          />
         </div>
       )}
+
+      {/* Floating bar: the live preview for anyone who can open the page, saving only for editors */}
+      <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3">
+        <SiteLivePreview values={values} slug={slug} />
+        {canEdit && (
+          <>
+            {inactiveErrorTab && (
+              <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="pill border border-destructive/30 bg-background px-3 py-1.5 text-destructive shadow-sm hover:bg-destructive/10">
+                Ver errores en {SITE_TAB_LABELS[inactiveErrorTab]}
+              </button>
+            )}
+            <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
+              {isPending ? 'Guardando…' : 'Guardar sitio web'}
+            </button>
+          </>
+        )}
+      </div>
     </form>
   );
 };

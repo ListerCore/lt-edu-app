@@ -5,6 +5,7 @@ import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-inst
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { ANNOUNCEMENT_HREF_PATTERN, ANNOUNCEMENT_ID_PATTERN, ANNOUNCEMENT_LIMITS } from '@/lib/announcement-bar';
 import { extractYouTubeId, HTTPS_URL, isSectionImage, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, validateHeroHeadlinePattern } from '@/lib/site-sections';
+import { sitePopupStyleError } from '@/lib/site-popup';
 import { isSocialUrl, SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { saveSiteAction } from '../actions/save-site';
 import type { FormState, Site, SiteValues } from '../types';
@@ -149,6 +150,9 @@ const validate = (v: SiteValues): Record<string, string> => {
       }
     }
   }
+  // Home pop-up look (Anuncios): only the free-typed colors can be wrong, the rest comes from closed lists
+  const popupError = sitePopupStyleError(v.design.popup);
+  if (popupError) errors['design.popup'] = popupError;
   return errors;
 };
 

@@ -1,6 +1,8 @@
 import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
 import type { SiteDesignChoice, SiteHeroContent, SiteHighlight, SiteSectionsContent } from '@/lib/types';
+import type { SitePopupStyleChoice } from '@/lib/site-popup';
+import type { Announcement, UseGetAnnouncementsResult } from '@/features/protected/announcements/types';
 
 export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
 
@@ -267,4 +269,32 @@ export interface SiteValues {
   sections: SiteSectionsContent;
   // Style, order and variants; sent only by the platform superadmin (the API keeps them for anyone else)
   design: SiteDesignChoice;
+}
+
+// ---------- site pop-up (Anuncios) ----------
+
+export interface SitePopupEditorProps {
+  // undefined while never configured: the controls start from the original look
+  popup: SitePopupStyleChoice | undefined;
+  canEdit: boolean;
+  error?: string;
+  onChange: (next: SitePopupStyleChoice | undefined) => void;
+}
+
+export interface SitePopupPreviewProps {
+  popup: SitePopupStyleChoice | undefined;
+  // Real announcements in their validity window (empty: sample ones are offered)
+  featured: Announcement[];
+  primaryColor: string;
+  displayName: string;
+}
+
+export interface SitePopupFeaturedListProps {
+  state: UseGetAnnouncementsResult;
+}
+
+export interface SitePopupsTabProps extends SitePopupEditorProps {
+  // Brand of the unsaved form, for the preview's stand-in home page
+  primaryColor: string;
+  displayName: string;
 }
