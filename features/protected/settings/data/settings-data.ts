@@ -45,7 +45,11 @@ export const auditModuleLabels: Record<string, string> = {
   users: 'Usuarios y roles',
   structure: 'Estructura académica',
   periods: 'Periodos',
+  access: 'Accesos',
 };
+
+// Sign-ins (module 'access') have their own view: «Todos los módulos» lists only changes
+export const AUDIT_ACCESS_MODULE = 'access';
 
 export const auditActionLabels: Record<string, string> = {
   create: 'Creó',
@@ -55,6 +59,10 @@ export const auditActionLabels: Record<string, string> = {
   grant: 'Dio acceso',
   revoke: 'Quitó acceso',
   other: 'Otro',
+  sign_in: 'Inicio de sesión',
+  sign_in_failed: 'Intento fallido',
+  sign_out: 'Cierre de sesión',
+  lockout: 'Cuenta bloqueada',
 };
 export const auditActionClass: Record<string, string> = {
   create: 'bg-success/12 text-success',
@@ -64,6 +72,18 @@ export const auditActionClass: Record<string, string> = {
   grant: 'bg-success/12 text-success',
   revoke: 'bg-destructive/10 text-destructive',
   other: 'bg-secondary text-muted-foreground',
+  sign_in: 'bg-success/12 text-success',
+  sign_in_failed: 'bg-warning/12 text-warning',
+  sign_out: 'bg-secondary text-muted-foreground',
+  lockout: 'bg-destructive/10 text-destructive',
+};
+
+// How the person signed in (changes.method of an access event)
+export const accessMethodLabels: Record<string, string> = {
+  password: 'Contraseña',
+  google: 'Google',
+  totp: 'App autenticadora',
+  recovery_code: 'Código de recuperación',
 };
 
 // Names of the fields the audit log details

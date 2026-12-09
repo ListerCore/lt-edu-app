@@ -245,7 +245,7 @@ export interface Site {
   heroBadge: string;
   heroTitle: string;
   heroSubtitle: string;
-  /** Up to three */
+  /** Up to four (the full-screen cover shows the first three) */
   highlights: SiteHighlight[];
   /** Read-only; updated_at empty while the institution has not saved its site */
   updatedByName: string;
@@ -271,6 +271,143 @@ export interface Site {
   instagramUrl: string;
   youtubeUrl: string;
   tiktokUrl: string;
+  /**
+   * Optional content of the split cover (design.variants.hero = split_showcase). Always set when read; dirección edits it
+   * like the rest of the content. Empty parts fall back to the cover texts, the highlights, the cover image and the logo.
+   * Leaving it out on save keeps the stored one
+   */
+  hero?: SiteHero | undefined;
+}
+
+/** Optional blocks of the split cover; every part may stay empty */
+export interface SiteHero {
+  promo?: SiteHeroPromo | undefined;
+  primaryCta?:
+    | SiteHeroCta
+    | undefined;
+  /** Up to three images or videos for the media panel; none shows the cover image (or the logo on the brand colors) */
+  slides: SiteHeroSlide[];
+  layout?:
+    | SiteHeroLayout
+    | undefined;
+  /** Featured bold line with icon under the subtitle, e.g. Estudia *100% virtual* desde cualquier país */
+  featureLine?:
+    | SiteHeroLine
+    | undefined;
+  /** Official authorization / backing line under the feature line */
+  trustLine?:
+    | SiteHeroLine
+    | undefined;
+  /** Editable WhatsApp or secondary CTA button */
+  secondaryCta?:
+    | SiteHeroSecondaryCta
+    | undefined;
+  /** Multimedia player controls and overlay configuration */
+  media?: SiteHeroMediaConfig | undefined;
+}
+
+/** Promotional band under the subtitle; hidden while disabled or without a value */
+export interface SiteHeroPromo {
+  enabled: boolean;
+  /** Up to 40 characters, e.g. PROMOCIÓN MATRÍCULA */
+  label: string;
+  /** Previous price or text, shown struck through; up to 30 */
+  oldValue: string;
+  /** Main value, required when enabled; up to 30 */
+  value: string;
+  /** Urgency note, e.g. Reserva hoy; up to 60 */
+  note: string;
+  /** tag | flame | sparkles | award | percent | clock, or empty */
+  icon: string;
+  /** warm | brand | accent, or empty */
+  tone: string;
+  /** pill | text, or empty */
+  noteStyle: string;
+}
+
+/** Main button; empty label and href take the defaults of the institution's kind */
+export interface SiteHeroCta {
+  /** Up to 40 characters */
+  label: string;
+  /** https://… address, an inner path (/contact) or an anchor of the home page (#matricula) */
+  href: string;
+  /** send | log-in | pen | calendar | phone | graduation | arrow-right | sparkles | message, or empty */
+  icon: string;
+}
+
+export interface SiteHeroSlide {
+  /** image | video | youtube */
+  kind: string;
+  /** https address of the file (or YouTube watch/share/embed URL when kind=youtube) */
+  url: string;
+  /** Description of the image (required for images); up to 120 characters */
+  alt: string;
+  /** Optional https image shown before a video plays */
+  posterUrl: string;
+  /** Optional visible caption/title overlay; up to 80 characters */
+  caption: string;
+}
+
+export interface SiteHeroLayout {
+  /** left | center, or empty (left) */
+  align: string;
+  /** asterisks | full, or empty (asterisks) */
+  titleGradient: string;
+  hideBadge: boolean;
+  hideSubtitle: boolean;
+  hideHighlights: boolean;
+  /** soft | solid, or empty (soft) */
+  highlightStyle: string;
+  hidePrimaryCta: boolean;
+  /** compact | default | large | display, or empty (default) */
+  titleSize: string;
+  /** sm | md | lg, or empty (md) */
+  subtitleSize: string;
+  /** modern | editorial | geometric | humanist | tech, or empty (modern) */
+  fontStyle: string;
+  /** sm | md | lg, or empty (md) */
+  ctaSize: string;
+  /** right | left | bottom | top, or empty (right) */
+  mediaPosition: string;
+  /** none | subtle | card | media_only, or empty (none) */
+  frameStyle: string;
+  /** sm | md | lg, or empty (md) */
+  sectionSize: string;
+  /** sm | md | lg, or empty (md) */
+  mediaSize: string;
+  /** Order of badge, title, subtitle, lines, promo, highlights, ctas; missing blocks append in default order */
+  contentOrder: string[];
+  /** start | title | center | end | offset:<0..160>px, or empty (start) */
+  mediaAlign: string;
+}
+
+export interface SiteHeroLine {
+  enabled: boolean;
+  icon: string;
+  text: string;
+}
+
+export interface SiteHeroSecondaryCta {
+  hide: boolean;
+  /** whatsapp | custom, or empty (whatsapp) */
+  kind: string;
+  label: string;
+  href: string;
+  icon: string;
+  /** whatsapp | outline | soft, or empty (whatsapp) */
+  style: string;
+}
+
+export interface SiteHeroMediaConfig {
+  /** dock | overlay | minimal, or empty (dock) */
+  controlsMode: string;
+  /** top_right | top_left | none, or empty (top_right) */
+  logoPosition: string;
+  hideCounter: boolean;
+  hideCenterPlay: boolean;
+  disableAutoplay: boolean;
+  /** none | sm | md | lg | xl, or empty (md) */
+  radius: string;
 }
 
 export interface SiteDesign {
@@ -280,9 +417,21 @@ export interface SiteDesign {
   order: string[];
   /**
    * Layout of each block: benefits mosaic | grid · modalities cards | list · structure timeline | cards ·
-   * enrollment timeline | cards · faq split | simple · cta gradient | simple. Missing: the first one
+   * enrollment timeline | cards · faq split | simple · cta gradient | simple · hero cover | split_showcase. Missing: the
+   * first one (the hero is the full-screen cover unless the platform picks the split one)
    */
   variants: { [key: string]: string };
+  /** Web configuration engine — Module 1: prioritized announcement bars (stored in iam.institution_sites.design JSONB) */
+  announcementBar?:
+    | SiteAnnouncementBar
+    | undefined;
+  /** Section & card corner rounding: none | sm | md | lg | xl, or empty (follows style) */
+  sectionRadius: string;
+  /**
+   * Visual editor of each home block (key: platform | benefits | modalities | structure | enrollment | faq | cta).
+   * Missing blocks, and empty fields inside one, follow the style: sites saved before it render as they did
+   */
+  sectionStyles: { [key: string]: SiteSectionStyle };
 }
 
 export interface SiteDesign_VariantsEntry {
@@ -290,9 +439,162 @@ export interface SiteDesign_VariantsEntry {
   value: string;
 }
 
+export interface SiteDesign_SectionStylesEntry {
+  key: string;
+  value?: SiteSectionStyle | undefined;
+}
+
+/** How one home block looks. Every field is optional: empty (or "inherit") follows the site style */
+export interface SiteSectionStyle {
+  /** Heading and content: left | center | right */
+  align: string;
+  /** Container width: narrow | default | wide | full */
+  width: string;
+  /** Vertical padding and space between cards: compact | normal | relaxed */
+  padding: string;
+  gap: string;
+  /** What the cards show: icon | image | both | none; and where it goes: top | left | right | background */
+  mediaMode: string;
+  mediaPosition: string;
+  /** Icon base: solid | soft | outline | gradient | none · square | rounded | circle · sm | md | lg */
+  iconStyle: string;
+  iconShape: string;
+  iconSize: string;
+  /** Images: auto | 16:9 | 4:3 | 1:1 · cover | contain · none | sm | md | lg | full */
+  imageAspect: string;
+  imageFit: string;
+  imageRadius: string;
+  /** Type scale: title sm | md | lg | xl; subtitle and body sm | md | lg; title weight medium | semibold | bold | extrabold */
+  titleSize: string;
+  titleWeight: string;
+  subtitleSize: string;
+  bodySize: string;
+  /** Block background: surface | alt | brand | gradient | custom (background_color, #rrggbb) */
+  background: string;
+  backgroundColor: string;
+  /** Card background: surface | transparent | brand_soft | custom (card_background_color, #rrggbb) */
+  cardBackground: string;
+  cardBackgroundColor: string;
+  /** Optional #rrggbb colors for the main text, the secondary text and the accent (icons, kicker, highlights) */
+  textColor: string;
+  mutedColor: string;
+  accentColor: string;
+  /** Cards: radius none | sm | md | lg | full · border none | thin | strong | accent · shadow none | sm | md | lg | glow */
+  cardRadius: string;
+  border: string;
+  shadow: string;
+  /** Per screen size: desktop (1024 px and wider), tablet (768–1023 px) and mobile (under 768 px) */
+  desktop?: SiteSectionResponsive | undefined;
+  tablet?: SiteSectionResponsive | undefined;
+  mobile?: SiteSectionResponsive | undefined;
+}
+
+/** Overrides of a block for one screen size; empty follows the layout of the block */
+export interface SiteSectionResponsive {
+  /** Grid columns: auto | 1 | 2 | 3 | 4 (mobile up to 2, tablet up to 3) */
+  columns: string;
+  /** left | center | right */
+  align: string;
+  /** Icons and images: show | hide */
+  media: string;
+  /** compact | normal */
+  padding: string;
+}
+
+export interface SiteAnnouncementBar {
+  enabled: boolean;
+  /** Up to 8 configured campaigns; at most 1 renders at any moment */
+  items: SiteAnnouncementItem[];
+}
+
+export interface SiteAnnouncementItem {
+  /** Block 1: Content & Data Binding */
+  id: string;
+  /** static | cta | countdown | coupon | carousel | marquee | progress | status | floating_bottom */
+  kind: string;
+  /** manual | institution.identity | academic.levels | academic.attention_modes | section.enrollment | section.hero_promo | contact.whatsapp | news.latest */
+  source: string;
+  badge: string;
+  /** megaphone | sparkles | bell | clock | tag | info | check | alert | flame | calendar | graduation | shield */
+  icon: string;
+  text: string;
+  mobileText: string;
+  cta?: SiteAnnouncementCta | undefined;
+  couponCode: string;
+  expiredText: string;
+  progress?: SiteAnnouncementProgress | undefined;
+  slides: SiteAnnouncementSlide[];
+  /**
+   * Block 2: Appearance & Contrast
+   * brand | solid | gradient | semantic
+   */
+  surface: string;
+  /** info | success | warning | danger */
+  semanticTone: string;
+  bgColor: string;
+  textColor: string;
+  /** center | split */
+  alignment: string;
+  /** adaptive | high_contrast */
+  themeMode: string;
+  /**
+   * Block 3: Behavior & Position
+   * above_header | below_header | bottom (forced to bottom when kind=floating_bottom)
+   */
+  position: string;
+  /** static | sticky */
+  scrollBehavior: string;
+  dismissible: boolean;
+  /** session | 24h | 7d | permanent */
+  dismissDuration: string;
+  rotationSeconds: number;
+  /**
+   * Block 4: Scheduling & Segmentation
+   * active | inactive | scheduled
+   */
+  status: string;
+  priority: number;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  includePaths: string[];
+  excludePaths: string[];
+  /** all | mobile | desktop */
+  device: string;
+  /** all | anonymous | authenticated */
+  audience: string;
+  utmCampaign: string;
+  /** honored only when kind = status */
+  allowOnProtected: boolean;
+}
+
+export interface SiteAnnouncementCta {
+  label: string;
+  href: string;
+  openInNewTab: boolean;
+  /** link | pill | outline */
+  style: string;
+}
+
+export interface SiteAnnouncementProgress {
+  current: number;
+  target: number;
+  unit: string;
+}
+
+export interface SiteAnnouncementSlide {
+  source: string;
+  text: string;
+  mobileText: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
 export interface SiteHighlight {
   title: string;
   text: string;
+  /** Optional icon of the split cover's card, one of the benefit icons (award | clock | … | calendar) */
+  icon: string;
 }
 
 /** Blocks of the home page below the cover, in the order the page shows them */
@@ -344,12 +646,16 @@ export interface SiteSection {
   items: SiteSectionItem[];
   /** Small label above the title */
   kicker: string;
+  /** Optional https image shown below the heading */
+  imageUrl: string;
 }
 
 export interface SiteSectionItem {
   key: string;
   title: string;
   text: string;
+  /** Optional https image of the card (platform, benefits, modalities and enrollment steps) */
+  imageUrl: string;
 }
 
 /** A level of the structure as the home page lists it (EBA cycle, EBR level, CEPRE area, IEST program) */
@@ -2433,6 +2739,7 @@ function createBaseSite(): Site {
     instagramUrl: "",
     youtubeUrl: "",
     tiktokUrl: "",
+    hero: undefined,
   };
 }
 
@@ -2524,6 +2831,9 @@ export const Site: MessageFns<Site> = {
     }
     if (message.tiktokUrl !== "") {
       writer.uint32(234).string(message.tiktokUrl);
+    }
+    if (message.hero !== undefined) {
+      SiteHero.encode(message.hero, writer.uint32(242).fork()).join();
     }
     return writer;
   },
@@ -2773,6 +3083,944 @@ export const Site: MessageFns<Site> = {
             message.tiktokUrl = reader.string();
             continue;
           }
+          case 30: {
+            if (tag !== 242) {
+              break;
+            }
+
+            message.hero = SiteHero.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHero(): SiteHero {
+  return {
+    promo: undefined,
+    primaryCta: undefined,
+    slides: [],
+    layout: undefined,
+    featureLine: undefined,
+    trustLine: undefined,
+    secondaryCta: undefined,
+    media: undefined,
+  };
+}
+
+export const SiteHero: MessageFns<SiteHero> = {
+  encode(message: SiteHero, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.promo !== undefined) {
+      SiteHeroPromo.encode(message.promo, writer.uint32(10).fork()).join();
+    }
+    if (message.primaryCta !== undefined) {
+      SiteHeroCta.encode(message.primaryCta, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.slides) {
+      SiteHeroSlide.encode(v!, writer.uint32(26).fork()).join();
+    }
+    if (message.layout !== undefined) {
+      SiteHeroLayout.encode(message.layout, writer.uint32(34).fork()).join();
+    }
+    if (message.featureLine !== undefined) {
+      SiteHeroLine.encode(message.featureLine, writer.uint32(42).fork()).join();
+    }
+    if (message.trustLine !== undefined) {
+      SiteHeroLine.encode(message.trustLine, writer.uint32(50).fork()).join();
+    }
+    if (message.secondaryCta !== undefined) {
+      SiteHeroSecondaryCta.encode(message.secondaryCta, writer.uint32(58).fork()).join();
+    }
+    if (message.media !== undefined) {
+      SiteHeroMediaConfig.encode(message.media, writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHero {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHero();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.promo = SiteHeroPromo.decode(reader, reader.uint32());
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.primaryCta = SiteHeroCta.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.slides.push(SiteHeroSlide.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.layout = SiteHeroLayout.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.featureLine = SiteHeroLine.decode(reader, reader.uint32());
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.trustLine = SiteHeroLine.decode(reader, reader.uint32());
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.secondaryCta = SiteHeroSecondaryCta.decode(reader, reader.uint32());
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.media = SiteHeroMediaConfig.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroPromo(): SiteHeroPromo {
+  return { enabled: false, label: "", oldValue: "", value: "", note: "", icon: "", tone: "", noteStyle: "" };
+}
+
+export const SiteHeroPromo: MessageFns<SiteHeroPromo> = {
+  encode(message: SiteHeroPromo, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.label !== "") {
+      writer.uint32(18).string(message.label);
+    }
+    if (message.oldValue !== "") {
+      writer.uint32(26).string(message.oldValue);
+    }
+    if (message.value !== "") {
+      writer.uint32(34).string(message.value);
+    }
+    if (message.note !== "") {
+      writer.uint32(42).string(message.note);
+    }
+    if (message.icon !== "") {
+      writer.uint32(50).string(message.icon);
+    }
+    if (message.tone !== "") {
+      writer.uint32(58).string(message.tone);
+    }
+    if (message.noteStyle !== "") {
+      writer.uint32(66).string(message.noteStyle);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroPromo {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroPromo();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.oldValue = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.value = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.note = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.tone = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.noteStyle = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroCta(): SiteHeroCta {
+  return { label: "", href: "", icon: "" };
+}
+
+export const SiteHeroCta: MessageFns<SiteHeroCta> = {
+  encode(message: SiteHeroCta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.label !== "") {
+      writer.uint32(10).string(message.label);
+    }
+    if (message.href !== "") {
+      writer.uint32(18).string(message.href);
+    }
+    if (message.icon !== "") {
+      writer.uint32(26).string(message.icon);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroCta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroCta();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.href = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroSlide(): SiteHeroSlide {
+  return { kind: "", url: "", alt: "", posterUrl: "", caption: "" };
+}
+
+export const SiteHeroSlide: MessageFns<SiteHeroSlide> = {
+  encode(message: SiteHeroSlide, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.kind !== "") {
+      writer.uint32(10).string(message.kind);
+    }
+    if (message.url !== "") {
+      writer.uint32(18).string(message.url);
+    }
+    if (message.alt !== "") {
+      writer.uint32(26).string(message.alt);
+    }
+    if (message.posterUrl !== "") {
+      writer.uint32(34).string(message.posterUrl);
+    }
+    if (message.caption !== "") {
+      writer.uint32(42).string(message.caption);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroSlide {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroSlide();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.kind = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.url = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.alt = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.posterUrl = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.caption = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroLayout(): SiteHeroLayout {
+  return {
+    align: "",
+    titleGradient: "",
+    hideBadge: false,
+    hideSubtitle: false,
+    hideHighlights: false,
+    highlightStyle: "",
+    hidePrimaryCta: false,
+    titleSize: "",
+    subtitleSize: "",
+    fontStyle: "",
+    ctaSize: "",
+    mediaPosition: "",
+    frameStyle: "",
+    sectionSize: "",
+    mediaSize: "",
+    contentOrder: [],
+    mediaAlign: "",
+  };
+}
+
+export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
+  encode(message: SiteHeroLayout, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.align !== "") {
+      writer.uint32(10).string(message.align);
+    }
+    if (message.titleGradient !== "") {
+      writer.uint32(18).string(message.titleGradient);
+    }
+    if (message.hideBadge !== false) {
+      writer.uint32(24).bool(message.hideBadge);
+    }
+    if (message.hideSubtitle !== false) {
+      writer.uint32(32).bool(message.hideSubtitle);
+    }
+    if (message.hideHighlights !== false) {
+      writer.uint32(40).bool(message.hideHighlights);
+    }
+    if (message.highlightStyle !== "") {
+      writer.uint32(50).string(message.highlightStyle);
+    }
+    if (message.hidePrimaryCta !== false) {
+      writer.uint32(56).bool(message.hidePrimaryCta);
+    }
+    if (message.titleSize !== "") {
+      writer.uint32(66).string(message.titleSize);
+    }
+    if (message.subtitleSize !== "") {
+      writer.uint32(74).string(message.subtitleSize);
+    }
+    if (message.fontStyle !== "") {
+      writer.uint32(82).string(message.fontStyle);
+    }
+    if (message.ctaSize !== "") {
+      writer.uint32(90).string(message.ctaSize);
+    }
+    if (message.mediaPosition !== "") {
+      writer.uint32(98).string(message.mediaPosition);
+    }
+    if (message.frameStyle !== "") {
+      writer.uint32(106).string(message.frameStyle);
+    }
+    if (message.sectionSize !== "") {
+      writer.uint32(114).string(message.sectionSize);
+    }
+    if (message.mediaSize !== "") {
+      writer.uint32(122).string(message.mediaSize);
+    }
+    for (const v of message.contentOrder) {
+      writer.uint32(130).string(v!);
+    }
+    if (message.mediaAlign !== "") {
+      writer.uint32(138).string(message.mediaAlign);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLayout {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroLayout();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.align = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.titleGradient = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.hideBadge = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hideSubtitle = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.hideHighlights = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.highlightStyle = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.hidePrimaryCta = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.titleSize = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.subtitleSize = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.fontStyle = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.ctaSize = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.mediaPosition = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.frameStyle = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.sectionSize = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.mediaSize = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.contentOrder.push(reader.string());
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.mediaAlign = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroLine(): SiteHeroLine {
+  return { enabled: false, icon: "", text: "" };
+}
+
+export const SiteHeroLine: MessageFns<SiteHeroLine> = {
+  encode(message: SiteHeroLine, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    if (message.icon !== "") {
+      writer.uint32(18).string(message.icon);
+    }
+    if (message.text !== "") {
+      writer.uint32(26).string(message.text);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroLine {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroLine();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroSecondaryCta(): SiteHeroSecondaryCta {
+  return { hide: false, kind: "", label: "", href: "", icon: "", style: "" };
+}
+
+export const SiteHeroSecondaryCta: MessageFns<SiteHeroSecondaryCta> = {
+  encode(message: SiteHeroSecondaryCta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.hide !== false) {
+      writer.uint32(8).bool(message.hide);
+    }
+    if (message.kind !== "") {
+      writer.uint32(18).string(message.kind);
+    }
+    if (message.label !== "") {
+      writer.uint32(26).string(message.label);
+    }
+    if (message.href !== "") {
+      writer.uint32(34).string(message.href);
+    }
+    if (message.icon !== "") {
+      writer.uint32(42).string(message.icon);
+    }
+    if (message.style !== "") {
+      writer.uint32(50).string(message.style);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroSecondaryCta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroSecondaryCta();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.hide = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.kind = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.href = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.style = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteHeroMediaConfig(): SiteHeroMediaConfig {
+  return {
+    controlsMode: "",
+    logoPosition: "",
+    hideCounter: false,
+    hideCenterPlay: false,
+    disableAutoplay: false,
+    radius: "",
+  };
+}
+
+export const SiteHeroMediaConfig: MessageFns<SiteHeroMediaConfig> = {
+  encode(message: SiteHeroMediaConfig, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.controlsMode !== "") {
+      writer.uint32(10).string(message.controlsMode);
+    }
+    if (message.logoPosition !== "") {
+      writer.uint32(18).string(message.logoPosition);
+    }
+    if (message.hideCounter !== false) {
+      writer.uint32(24).bool(message.hideCounter);
+    }
+    if (message.hideCenterPlay !== false) {
+      writer.uint32(32).bool(message.hideCenterPlay);
+    }
+    if (message.disableAutoplay !== false) {
+      writer.uint32(40).bool(message.disableAutoplay);
+    }
+    if (message.radius !== "") {
+      writer.uint32(50).string(message.radius);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteHeroMediaConfig {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteHeroMediaConfig();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.controlsMode = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.logoPosition = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.hideCounter = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.hideCenterPlay = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.disableAutoplay = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.radius = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2787,7 +4035,7 @@ export const Site: MessageFns<Site> = {
 };
 
 function createBaseSiteDesign(): SiteDesign {
-  return { style: "", order: [], variants: {} };
+  return { style: "", order: [], variants: {}, announcementBar: undefined, sectionRadius: "", sectionStyles: {} };
 }
 
 export const SiteDesign: MessageFns<SiteDesign> = {
@@ -2800,6 +4048,15 @@ export const SiteDesign: MessageFns<SiteDesign> = {
     }
     globalThis.Object.entries(message.variants).forEach(([key, value]: [string, string]) => {
       SiteDesign_VariantsEntry.encode({ key: key as any, value }, writer.uint32(26).fork()).join();
+    });
+    if (message.announcementBar !== undefined) {
+      SiteAnnouncementBar.encode(message.announcementBar, writer.uint32(34).fork()).join();
+    }
+    if (message.sectionRadius !== "") {
+      writer.uint32(42).string(message.sectionRadius);
+    }
+    globalThis.Object.entries(message.sectionStyles).forEach(([key, value]: [string, SiteSectionStyle]) => {
+      SiteDesign_SectionStylesEntry.encode({ key: key as any, value }, writer.uint32(50).fork()).join();
     });
     return writer;
   },
@@ -2841,6 +4098,33 @@ export const SiteDesign: MessageFns<SiteDesign> = {
             const entry3 = SiteDesign_VariantsEntry.decode(reader, reader.uint32());
             if (entry3.value !== undefined) {
               message.variants[entry3.key] = entry3.value;
+            }
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.announcementBar = SiteAnnouncementBar.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.sectionRadius = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            const entry6 = SiteDesign_SectionStylesEntry.decode(reader, reader.uint32());
+            if (entry6.value !== undefined) {
+              message.sectionStyles[entry6.key] = entry6.value;
             }
             continue;
           }
@@ -2914,8 +4198,1266 @@ export const SiteDesign_VariantsEntry: MessageFns<SiteDesign_VariantsEntry> = {
   },
 };
 
+function createBaseSiteDesign_SectionStylesEntry(): SiteDesign_SectionStylesEntry {
+  return { key: "", value: undefined };
+}
+
+export const SiteDesign_SectionStylesEntry: MessageFns<SiteDesign_SectionStylesEntry> = {
+  encode(message: SiteDesign_SectionStylesEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.value !== undefined) {
+      SiteSectionStyle.encode(message.value, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteDesign_SectionStylesEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteDesign_SectionStylesEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.value = SiteSectionStyle.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSectionStyle(): SiteSectionStyle {
+  return {
+    align: "",
+    width: "",
+    padding: "",
+    gap: "",
+    mediaMode: "",
+    mediaPosition: "",
+    iconStyle: "",
+    iconShape: "",
+    iconSize: "",
+    imageAspect: "",
+    imageFit: "",
+    imageRadius: "",
+    titleSize: "",
+    titleWeight: "",
+    subtitleSize: "",
+    bodySize: "",
+    background: "",
+    backgroundColor: "",
+    cardBackground: "",
+    cardBackgroundColor: "",
+    textColor: "",
+    mutedColor: "",
+    accentColor: "",
+    cardRadius: "",
+    border: "",
+    shadow: "",
+    desktop: undefined,
+    tablet: undefined,
+    mobile: undefined,
+  };
+}
+
+export const SiteSectionStyle: MessageFns<SiteSectionStyle> = {
+  encode(message: SiteSectionStyle, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.align !== "") {
+      writer.uint32(10).string(message.align);
+    }
+    if (message.width !== "") {
+      writer.uint32(18).string(message.width);
+    }
+    if (message.padding !== "") {
+      writer.uint32(26).string(message.padding);
+    }
+    if (message.gap !== "") {
+      writer.uint32(34).string(message.gap);
+    }
+    if (message.mediaMode !== "") {
+      writer.uint32(42).string(message.mediaMode);
+    }
+    if (message.mediaPosition !== "") {
+      writer.uint32(50).string(message.mediaPosition);
+    }
+    if (message.iconStyle !== "") {
+      writer.uint32(58).string(message.iconStyle);
+    }
+    if (message.iconShape !== "") {
+      writer.uint32(66).string(message.iconShape);
+    }
+    if (message.iconSize !== "") {
+      writer.uint32(74).string(message.iconSize);
+    }
+    if (message.imageAspect !== "") {
+      writer.uint32(82).string(message.imageAspect);
+    }
+    if (message.imageFit !== "") {
+      writer.uint32(90).string(message.imageFit);
+    }
+    if (message.imageRadius !== "") {
+      writer.uint32(98).string(message.imageRadius);
+    }
+    if (message.titleSize !== "") {
+      writer.uint32(106).string(message.titleSize);
+    }
+    if (message.titleWeight !== "") {
+      writer.uint32(114).string(message.titleWeight);
+    }
+    if (message.subtitleSize !== "") {
+      writer.uint32(122).string(message.subtitleSize);
+    }
+    if (message.bodySize !== "") {
+      writer.uint32(130).string(message.bodySize);
+    }
+    if (message.background !== "") {
+      writer.uint32(138).string(message.background);
+    }
+    if (message.backgroundColor !== "") {
+      writer.uint32(146).string(message.backgroundColor);
+    }
+    if (message.cardBackground !== "") {
+      writer.uint32(154).string(message.cardBackground);
+    }
+    if (message.cardBackgroundColor !== "") {
+      writer.uint32(162).string(message.cardBackgroundColor);
+    }
+    if (message.textColor !== "") {
+      writer.uint32(170).string(message.textColor);
+    }
+    if (message.mutedColor !== "") {
+      writer.uint32(178).string(message.mutedColor);
+    }
+    if (message.accentColor !== "") {
+      writer.uint32(186).string(message.accentColor);
+    }
+    if (message.cardRadius !== "") {
+      writer.uint32(194).string(message.cardRadius);
+    }
+    if (message.border !== "") {
+      writer.uint32(202).string(message.border);
+    }
+    if (message.shadow !== "") {
+      writer.uint32(210).string(message.shadow);
+    }
+    if (message.desktop !== undefined) {
+      SiteSectionResponsive.encode(message.desktop, writer.uint32(218).fork()).join();
+    }
+    if (message.tablet !== undefined) {
+      SiteSectionResponsive.encode(message.tablet, writer.uint32(226).fork()).join();
+    }
+    if (message.mobile !== undefined) {
+      SiteSectionResponsive.encode(message.mobile, writer.uint32(234).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSectionStyle {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSectionStyle();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.align = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.width = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.padding = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.gap = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.mediaMode = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.mediaPosition = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.iconStyle = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.iconShape = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.iconSize = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.imageAspect = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.imageFit = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.imageRadius = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.titleSize = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.titleWeight = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.subtitleSize = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.bodySize = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.background = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.backgroundColor = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.cardBackground = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.cardBackgroundColor = reader.string();
+            continue;
+          }
+          case 21: {
+            if (tag !== 170) {
+              break;
+            }
+
+            message.textColor = reader.string();
+            continue;
+          }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.mutedColor = reader.string();
+            continue;
+          }
+          case 23: {
+            if (tag !== 186) {
+              break;
+            }
+
+            message.accentColor = reader.string();
+            continue;
+          }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.cardRadius = reader.string();
+            continue;
+          }
+          case 25: {
+            if (tag !== 202) {
+              break;
+            }
+
+            message.border = reader.string();
+            continue;
+          }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.shadow = reader.string();
+            continue;
+          }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.desktop = SiteSectionResponsive.decode(reader, reader.uint32());
+            continue;
+          }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.tablet = SiteSectionResponsive.decode(reader, reader.uint32());
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.mobile = SiteSectionResponsive.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteSectionResponsive(): SiteSectionResponsive {
+  return { columns: "", align: "", media: "", padding: "" };
+}
+
+export const SiteSectionResponsive: MessageFns<SiteSectionResponsive> = {
+  encode(message: SiteSectionResponsive, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.columns !== "") {
+      writer.uint32(10).string(message.columns);
+    }
+    if (message.align !== "") {
+      writer.uint32(18).string(message.align);
+    }
+    if (message.media !== "") {
+      writer.uint32(26).string(message.media);
+    }
+    if (message.padding !== "") {
+      writer.uint32(34).string(message.padding);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteSectionResponsive {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteSectionResponsive();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.columns = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.align = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.media = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.padding = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteAnnouncementBar(): SiteAnnouncementBar {
+  return { enabled: false, items: [] };
+}
+
+export const SiteAnnouncementBar: MessageFns<SiteAnnouncementBar> = {
+  encode(message: SiteAnnouncementBar, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.enabled !== false) {
+      writer.uint32(8).bool(message.enabled);
+    }
+    for (const v of message.items) {
+      SiteAnnouncementItem.encode(v!, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAnnouncementBar {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAnnouncementBar();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.items.push(SiteAnnouncementItem.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteAnnouncementItem(): SiteAnnouncementItem {
+  return {
+    id: "",
+    kind: "",
+    source: "",
+    badge: "",
+    icon: "",
+    text: "",
+    mobileText: "",
+    cta: undefined,
+    couponCode: "",
+    expiredText: "",
+    progress: undefined,
+    slides: [],
+    surface: "",
+    semanticTone: "",
+    bgColor: "",
+    textColor: "",
+    alignment: "",
+    themeMode: "",
+    position: "",
+    scrollBehavior: "",
+    dismissible: false,
+    dismissDuration: "",
+    rotationSeconds: 0,
+    status: "",
+    priority: 0,
+    startAt: "",
+    endAt: "",
+    timezone: "",
+    includePaths: [],
+    excludePaths: [],
+    device: "",
+    audience: "",
+    utmCampaign: "",
+    allowOnProtected: false,
+  };
+}
+
+export const SiteAnnouncementItem: MessageFns<SiteAnnouncementItem> = {
+  encode(message: SiteAnnouncementItem, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.kind !== "") {
+      writer.uint32(18).string(message.kind);
+    }
+    if (message.source !== "") {
+      writer.uint32(26).string(message.source);
+    }
+    if (message.badge !== "") {
+      writer.uint32(34).string(message.badge);
+    }
+    if (message.icon !== "") {
+      writer.uint32(42).string(message.icon);
+    }
+    if (message.text !== "") {
+      writer.uint32(50).string(message.text);
+    }
+    if (message.mobileText !== "") {
+      writer.uint32(58).string(message.mobileText);
+    }
+    if (message.cta !== undefined) {
+      SiteAnnouncementCta.encode(message.cta, writer.uint32(66).fork()).join();
+    }
+    if (message.couponCode !== "") {
+      writer.uint32(74).string(message.couponCode);
+    }
+    if (message.expiredText !== "") {
+      writer.uint32(82).string(message.expiredText);
+    }
+    if (message.progress !== undefined) {
+      SiteAnnouncementProgress.encode(message.progress, writer.uint32(90).fork()).join();
+    }
+    for (const v of message.slides) {
+      SiteAnnouncementSlide.encode(v!, writer.uint32(98).fork()).join();
+    }
+    if (message.surface !== "") {
+      writer.uint32(106).string(message.surface);
+    }
+    if (message.semanticTone !== "") {
+      writer.uint32(114).string(message.semanticTone);
+    }
+    if (message.bgColor !== "") {
+      writer.uint32(122).string(message.bgColor);
+    }
+    if (message.textColor !== "") {
+      writer.uint32(130).string(message.textColor);
+    }
+    if (message.alignment !== "") {
+      writer.uint32(138).string(message.alignment);
+    }
+    if (message.themeMode !== "") {
+      writer.uint32(146).string(message.themeMode);
+    }
+    if (message.position !== "") {
+      writer.uint32(154).string(message.position);
+    }
+    if (message.scrollBehavior !== "") {
+      writer.uint32(162).string(message.scrollBehavior);
+    }
+    if (message.dismissible !== false) {
+      writer.uint32(168).bool(message.dismissible);
+    }
+    if (message.dismissDuration !== "") {
+      writer.uint32(178).string(message.dismissDuration);
+    }
+    if (message.rotationSeconds !== 0) {
+      writer.uint32(184).int32(message.rotationSeconds);
+    }
+    if (message.status !== "") {
+      writer.uint32(194).string(message.status);
+    }
+    if (message.priority !== 0) {
+      writer.uint32(200).int32(message.priority);
+    }
+    if (message.startAt !== "") {
+      writer.uint32(210).string(message.startAt);
+    }
+    if (message.endAt !== "") {
+      writer.uint32(218).string(message.endAt);
+    }
+    if (message.timezone !== "") {
+      writer.uint32(226).string(message.timezone);
+    }
+    for (const v of message.includePaths) {
+      writer.uint32(234).string(v!);
+    }
+    for (const v of message.excludePaths) {
+      writer.uint32(242).string(v!);
+    }
+    if (message.device !== "") {
+      writer.uint32(250).string(message.device);
+    }
+    if (message.audience !== "") {
+      writer.uint32(258).string(message.audience);
+    }
+    if (message.utmCampaign !== "") {
+      writer.uint32(266).string(message.utmCampaign);
+    }
+    if (message.allowOnProtected !== false) {
+      writer.uint32(272).bool(message.allowOnProtected);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAnnouncementItem {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAnnouncementItem();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.kind = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.source = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.badge = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.icon = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.mobileText = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.cta = SiteAnnouncementCta.decode(reader, reader.uint32());
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.couponCode = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.expiredText = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.progress = SiteAnnouncementProgress.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.slides.push(SiteAnnouncementSlide.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.surface = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.semanticTone = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.bgColor = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.textColor = reader.string();
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.alignment = reader.string();
+            continue;
+          }
+          case 18: {
+            if (tag !== 146) {
+              break;
+            }
+
+            message.themeMode = reader.string();
+            continue;
+          }
+          case 19: {
+            if (tag !== 154) {
+              break;
+            }
+
+            message.position = reader.string();
+            continue;
+          }
+          case 20: {
+            if (tag !== 162) {
+              break;
+            }
+
+            message.scrollBehavior = reader.string();
+            continue;
+          }
+          case 21: {
+            if (tag !== 168) {
+              break;
+            }
+
+            message.dismissible = reader.bool();
+            continue;
+          }
+          case 22: {
+            if (tag !== 178) {
+              break;
+            }
+
+            message.dismissDuration = reader.string();
+            continue;
+          }
+          case 23: {
+            if (tag !== 184) {
+              break;
+            }
+
+            message.rotationSeconds = reader.int32();
+            continue;
+          }
+          case 24: {
+            if (tag !== 194) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 25: {
+            if (tag !== 200) {
+              break;
+            }
+
+            message.priority = reader.int32();
+            continue;
+          }
+          case 26: {
+            if (tag !== 210) {
+              break;
+            }
+
+            message.startAt = reader.string();
+            continue;
+          }
+          case 27: {
+            if (tag !== 218) {
+              break;
+            }
+
+            message.endAt = reader.string();
+            continue;
+          }
+          case 28: {
+            if (tag !== 226) {
+              break;
+            }
+
+            message.timezone = reader.string();
+            continue;
+          }
+          case 29: {
+            if (tag !== 234) {
+              break;
+            }
+
+            message.includePaths.push(reader.string());
+            continue;
+          }
+          case 30: {
+            if (tag !== 242) {
+              break;
+            }
+
+            message.excludePaths.push(reader.string());
+            continue;
+          }
+          case 31: {
+            if (tag !== 250) {
+              break;
+            }
+
+            message.device = reader.string();
+            continue;
+          }
+          case 32: {
+            if (tag !== 258) {
+              break;
+            }
+
+            message.audience = reader.string();
+            continue;
+          }
+          case 33: {
+            if (tag !== 266) {
+              break;
+            }
+
+            message.utmCampaign = reader.string();
+            continue;
+          }
+          case 34: {
+            if (tag !== 272) {
+              break;
+            }
+
+            message.allowOnProtected = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteAnnouncementCta(): SiteAnnouncementCta {
+  return { label: "", href: "", openInNewTab: false, style: "" };
+}
+
+export const SiteAnnouncementCta: MessageFns<SiteAnnouncementCta> = {
+  encode(message: SiteAnnouncementCta, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.label !== "") {
+      writer.uint32(10).string(message.label);
+    }
+    if (message.href !== "") {
+      writer.uint32(18).string(message.href);
+    }
+    if (message.openInNewTab !== false) {
+      writer.uint32(24).bool(message.openInNewTab);
+    }
+    if (message.style !== "") {
+      writer.uint32(34).string(message.style);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAnnouncementCta {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAnnouncementCta();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.href = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.openInNewTab = reader.bool();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.style = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteAnnouncementProgress(): SiteAnnouncementProgress {
+  return { current: 0, target: 0, unit: "" };
+}
+
+export const SiteAnnouncementProgress: MessageFns<SiteAnnouncementProgress> = {
+  encode(message: SiteAnnouncementProgress, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.current !== 0) {
+      writer.uint32(8).int32(message.current);
+    }
+    if (message.target !== 0) {
+      writer.uint32(16).int32(message.target);
+    }
+    if (message.unit !== "") {
+      writer.uint32(26).string(message.unit);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAnnouncementProgress {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAnnouncementProgress();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.current = reader.int32();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.target = reader.int32();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.unit = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteAnnouncementSlide(): SiteAnnouncementSlide {
+  return { source: "", text: "", mobileText: "", ctaLabel: "", ctaHref: "" };
+}
+
+export const SiteAnnouncementSlide: MessageFns<SiteAnnouncementSlide> = {
+  encode(message: SiteAnnouncementSlide, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.source !== "") {
+      writer.uint32(10).string(message.source);
+    }
+    if (message.text !== "") {
+      writer.uint32(18).string(message.text);
+    }
+    if (message.mobileText !== "") {
+      writer.uint32(26).string(message.mobileText);
+    }
+    if (message.ctaLabel !== "") {
+      writer.uint32(34).string(message.ctaLabel);
+    }
+    if (message.ctaHref !== "") {
+      writer.uint32(42).string(message.ctaHref);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteAnnouncementSlide {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteAnnouncementSlide();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.source = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.text = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.mobileText = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.ctaLabel = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.ctaHref = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
 function createBaseSiteHighlight(): SiteHighlight {
-  return { title: "", text: "" };
+  return { title: "", text: "", icon: "" };
 }
 
 export const SiteHighlight: MessageFns<SiteHighlight> = {
@@ -2925,6 +5467,9 @@ export const SiteHighlight: MessageFns<SiteHighlight> = {
     }
     if (message.text !== "") {
       writer.uint32(18).string(message.text);
+    }
+    if (message.icon !== "") {
+      writer.uint32(26).string(message.icon);
     }
     return writer;
   },
@@ -2956,6 +5501,14 @@ export const SiteHighlight: MessageFns<SiteHighlight> = {
             }
 
             message.text = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.icon = reader.string();
             continue;
           }
         }
@@ -3104,7 +5657,7 @@ export const SiteSections: MessageFns<SiteSections> = {
 };
 
 function createBaseSiteSection(): SiteSection {
-  return { enabled: false, title: "", subtitle: "", items: [], kicker: "" };
+  return { enabled: false, title: "", subtitle: "", items: [], kicker: "", imageUrl: "" };
 }
 
 export const SiteSection: MessageFns<SiteSection> = {
@@ -3123,6 +5676,9 @@ export const SiteSection: MessageFns<SiteSection> = {
     }
     if (message.kicker !== "") {
       writer.uint32(42).string(message.kicker);
+    }
+    if (message.imageUrl !== "") {
+      writer.uint32(50).string(message.imageUrl);
     }
     return writer;
   },
@@ -3180,6 +5736,14 @@ export const SiteSection: MessageFns<SiteSection> = {
             message.kicker = reader.string();
             continue;
           }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.imageUrl = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -3194,7 +5758,7 @@ export const SiteSection: MessageFns<SiteSection> = {
 };
 
 function createBaseSiteSectionItem(): SiteSectionItem {
-  return { key: "", title: "", text: "" };
+  return { key: "", title: "", text: "", imageUrl: "" };
 }
 
 export const SiteSectionItem: MessageFns<SiteSectionItem> = {
@@ -3207,6 +5771,9 @@ export const SiteSectionItem: MessageFns<SiteSectionItem> = {
     }
     if (message.text !== "") {
       writer.uint32(26).string(message.text);
+    }
+    if (message.imageUrl !== "") {
+      writer.uint32(34).string(message.imageUrl);
     }
     return writer;
   },
@@ -3246,6 +5813,14 @@ export const SiteSectionItem: MessageFns<SiteSectionItem> = {
             }
 
             message.text = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.imageUrl = reader.string();
             continue;
           }
         }

@@ -7,16 +7,19 @@ import { MorphIcon } from '@/components/ui/morph-icon';
 import { cloudinarySized } from '@/lib/brand';
 import { revealDelay } from '@/lib/reveal';
 import type { SiteConfig } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { HeroVideo } from './hero-video';
+import { benefitIcons } from '../data/benefit-icons';
 import { Highlighted } from './highlighted';
 
+// Icons of the cards that do not pick their own (the default highlights never do)
 const icons: IconInput[] = [BookOpen, ClipboardCheck, TrendingUp];
 
 // Until dirección writes its own highlights (Configuración › Sitio web › Destacados)
 const defaultHighlights = [
-  { title: 'Aprende', text: 'Clases y material en línea' },
-  { title: 'Practica', text: 'Tareas con tu docente' },
-  { title: 'Avanza', text: 'Notas y asistencia al día' },
+  { title: 'Aprende', text: 'Clases y material en línea', icon: '' },
+  { title: 'Practica', text: 'Tareas con tu docente', icon: '' },
+  { title: 'Avanza', text: 'Notas y asistencia al día', icon: '' },
 ];
 
 // Cover of the vivid style: the photo (or the video over it) fills the screen under a dark wash tinted with the brand,
@@ -48,8 +51,9 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
             <Highlighted text={hero?.title || site.name} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
           </h1>
           {(hero?.subtitle || site.description) && (
-            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-2xl text-lg leading-8 text-pretty text-white/85">
-              {hero?.subtitle || site.description}
+            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-2xl text-lg leading-8 whitespace-pre-line text-pretty text-white/85">
+              {/* *Words* marked in the subtitle go bold white on the dark wash, as the split cover marks them */}
+              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-white" />
             </p>
           )}
           <div data-reveal style={revealDelay(180)} className="mt-7 flex flex-wrap gap-3">
@@ -65,11 +69,12 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
         </div>
       </div>
 
-      <ul data-reveal style={revealDelay(260)} className="mx-auto grid w-full max-w-7xl gap-3 px-6 pb-8 sm:grid-cols-3 md:px-8">
-        {highlights.map(({ title, text }, i): JSX.Element => (
+      {/* A site keeps up to four highlights: four go two by two, then in one row on wide screens */}
+      <ul data-reveal style={revealDelay(260)} className={cn('mx-auto grid w-full max-w-7xl gap-3 px-6 pb-8 md:px-8', highlights.length === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-3')}>
+        {highlights.map(({ title, text, icon }, i): JSX.Element => (
           <li key={`${title}-${i}`} className="flex items-center gap-4 rounded-2xl border border-white/15 bg-black/30 p-4 backdrop-blur-xl">
             <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-xl [background:var(--site-fill)]">
-              <MorphIcon icon={icons[i % icons.length]} size={20} />
+              <MorphIcon icon={benefitIcons[icon] ?? icons[i % icons.length]} size={20} />
             </span>
             <span>
               <span className="block font-bold">{title}</span>

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { AcademicPage, LoadError, PageSkeleton, SelectField, StatusPill, controlClassName } from '@/features/protected/academic/components/academic-ui';
 import { items } from '@/features/protected/academic/data/academic-data';
-import { auditModuleLabels } from '../data/settings-data';
+import { AUDIT_ACCESS_MODULE, auditModuleLabels } from '../data/settings-data';
 import { useGetAuditEvents } from '../hooks/use-get-audit-events';
 
 // Configuración › Auditoría: who changed what and when, newest first, grouped by day. Nothing here can be edited
@@ -15,9 +15,17 @@ export const AuditPage = (): JSX.Element => {
   const page = useGetAuditEvents();
   const { filters } = page;
   const filtered = Boolean(filters.module || filters.from || filters.to);
+  const accessView = filters.module === AUDIT_ACCESS_MODULE;
+  const emptyText = accessView
+    ? filters.from || filters.to
+      ? 'No hay accesos con esos filtros.'
+      : 'Aún no hay accesos registrados.'
+    : filtered
+      ? 'No hay cambios con esos filtros.'
+      : 'Aún no hay cambios registrados.';
 
   return (
-    <AcademicPage titleId="audit-title" title="Auditoría" description="Registro de los cambios hechos en el panel: quién, qué y cuándo. No se puede editar ni borrar." context={null}>
+    <AcademicPage titleId="audit-title" title="Auditoría" description="Registro de los cambios hechos en el panel y de los accesos (en «Accesos»): quién, qué y cuándo. No se puede editar ni borrar." context={null}>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex w-full flex-col gap-1 text-xs text-muted-foreground sm:w-60">
           <span id="audit-module-label">Módulo</span>
@@ -45,7 +53,7 @@ export const AuditPage = (): JSX.Element => {
         ) : page.isLoading ? (
           <PageSkeleton />
         ) : page.rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">{filtered ? 'No hay cambios con esos filtros.' : 'Aún no hay cambios registrados.'}</p>
+          <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-sm text-muted-foreground">{emptyText}</p>
         ) : (
           <ol className="space-y-1">
             {page.rows.map((row, i) => (
@@ -62,6 +70,17 @@ export const AuditPage = (): JSX.Element => {
                       {row.who}
                       {row.roleLabel && ` · ${row.roleLabel}`} · {row.moduleLabel}
                     </p>
+                    {row.access && (
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        {row.access.method && <span>Método: {row.access.method}</span>}
+                        <span>
+                          IP: <span className="text-foreground tabular-nums">{row.access.ip}</span>
+                        </span>
+                        <span title={row.access.userAgent || undefined}>
+                          Navegador: <span className="text-foreground">{row.access.device}</span>
+                        </span>
+                      </p>
+                    )}
                     {row.changes.length > 0 && (
                       <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
                         {row.changes.map((c) => (
@@ -83,7 +102,7 @@ export const AuditPage = (): JSX.Element => {
         {page.hasMore && !page.isLoading && (
           <div className="mt-6 flex justify-center">
             <button type="button" className="btn-alt" onClick={page.loadMore} disabled={page.isLoadingMore}>
-              {page.isLoadingMore ? 'Cargando…' : 'Ver cambios anteriores'}
+              {page.isLoadingMore ? 'Cargando…' : accessView ? 'Ver accesos anteriores' : 'Ver cambios anteriores'}
             </button>
           </div>
         )}

@@ -26,6 +26,17 @@ const onColor = (hex: string): string => (luminance(hex) > 0.45 ? '#111318' : '#
 
 export const isHexColor = (value: string): boolean => HEX.test(value);
 
+// WCAG 2.1 contrast ratio between two #rrggbb colors; returns 1 when either is invalid
+export const contrastRatio = (fgHex: string, bgHex: string): number => {
+  if (!HEX.test(fgHex) || !HEX.test(bgHex)) return 1;
+  const l1 = luminance(fgHex);
+  const l2 = luminance(bgHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+};
+
+// Best readable #111318 or #ffffff foreground on a #rrggbb background
+export const readableTextOn = (bgHex: string): string => (HEX.test(bgHex) ? onColor(bgHex) : '#ffffff');
+
 // Theme variables of a brand, for both color schemes. The platform palette (globals.css) is warm to go with its
 // orange; a brand of its own gets cool neutral surfaces instead, so a blue or green brand does not sit on brown.
 // Returns '' when the brand sets no primary color: the platform palette stays untouched

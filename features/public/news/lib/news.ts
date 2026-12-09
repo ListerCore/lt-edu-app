@@ -17,7 +17,10 @@ const fetchPublicNews = async (institution: string): Promise<NewsResult> => {
   cacheTag(NEWS_TAG);
   const result = await announcementsRpc.listPublic(institution, { anonymous: true, timeoutMs: 5000 });
   if (!result.ok) {
-    cacheLife('seconds');
+    // Short, but still prerenderable: the public layout (announcement bar) reads this on every page, and the "seconds"
+    // preset (expire under 5 minutes) is left out of prerenders, which breaks the build when it has no API (same rule
+    // as lib/site-server.ts)
+    cacheLife({ stale: 30, revalidate: 30, expire: 300 });
     console.warn('[news] lt-edu-api unavailable:', result.error.code);
     return { ok: false };
   }

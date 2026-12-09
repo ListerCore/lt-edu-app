@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import { Footer } from '@/components/layout/footer';
 import { Navbar } from '@/components/layout/navbar';
+import { PublicAnnouncementShell } from '@/components/layout/public-announcement-shell';
 import { SectionActivityProvider } from '@/components/providers/section-activity';
 import { SiteBackground } from '@/components/layout/site-background';
 import { SiteWhatsApp } from '@/components/layout/site-whatsapp';
@@ -10,14 +11,13 @@ interface PublicLayoutProps {
   children: ReactNode;
 }
 
-// Public pages share the backdrop, header, footer, WhatsApp button and scroll reveals
+// Public pages share the backdrop, announcement bar coordinator, header, footer, WhatsApp button and scroll reveals
 const PublicLayout = ({ children }: PublicLayoutProps): JSX.Element => (
   <SectionActivityProvider>
     <div className="isolate flex min-h-screen flex-col">
       <SiteBackground />
       <ScrollReveal />
-      <Navbar />
-      <main className="min-h-[calc(100svh-4rem)] flex-1">{children}</main>
+      <PublicAnnouncementShell navbar={<Navbar />}>{children}</PublicAnnouncementShell>
       <Footer />
       <SiteWhatsApp />
     </div>

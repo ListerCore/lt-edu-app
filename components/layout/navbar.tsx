@@ -26,7 +26,7 @@ export const Navbar = (): JSX.Element => {
   const ariaCurrent = (href: string): 'location' | 'page' | undefined => (isActive(href) ? (href.includes('#') ? 'location' : 'page') : undefined);
 
   return (
-    <header className="sticky top-0 z-50">
+    <header className="sticky z-50" style={{ top: 'var(--announcement-above-sticky, 0px)' }}>
       <div className="bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-360 items-center justify-between gap-4 px-6 md:px-12 xl:px-16">
           <Link href="/" onClick={close} className="flex items-center gap-2.5" aria-label={`${siteConfig.name}, inicio`}>

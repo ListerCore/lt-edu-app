@@ -57,8 +57,9 @@ export interface SiteBrand {
     badge: string;
     title: string;
     subtitle: string;
-    highlights: Array<{ title: string; text: string }>;
-  };
+    // Up to four; the full-screen cover shows the first three, the split one draws each as a card with its icon
+    highlights: SiteHighlight[];
+  } & SiteHeroContent;
   // Blocks of the home page below the cover: the saved ones, or the suggested ones of the kind
   sections: SiteSectionsContent;
   // Look chosen by the platform: style, order of the blocks and the variant of each one (defaults filled in)
@@ -66,6 +67,126 @@ export interface SiteBrand {
   // From the academic structure: active levels with their grades, and the forms of attention offered
   levels: Array<{ name: string; description: string; grades: string[] }>;
   attentionModes: string[];
+}
+
+// A short fact of the cover; icon is one of the benefit icons (BENEFIT_ICONS) or empty
+export interface SiteHighlight {
+  title: string;
+  text: string;
+  icon: string;
+}
+
+// ---------- cover (hero) of an institution's site ----------
+
+// Layouts of the cover, picked by the platform (design.variants.hero): the full-screen photo, or split with media
+export type SiteHeroVariant = 'cover' | 'split_showcase';
+
+export type SiteHeroCtaIcon = 'send' | 'log-in' | 'pen' | 'calendar' | 'phone' | 'graduation' | 'arrow-right' | 'sparkles' | 'message';
+export type SiteHeroPromoIcon = 'tag' | 'flame' | 'sparkles' | 'award' | 'percent' | 'clock';
+export type SiteHeroPromoTone = 'warm' | 'brand' | 'accent';
+export type SiteHeroPromoNoteStyle = 'pill' | 'text';
+export type SiteHeroAlign = 'left' | 'center';
+export type SiteHeroTitleGradient = 'asterisks' | 'full';
+export type SiteHeroHighlightStyle = 'soft' | 'solid';
+export type SiteHeroTitleSize = 'compact' | 'default' | 'large' | 'display';
+export type SiteHeroSubtitleSize = 'sm' | 'md' | 'lg';
+export type SiteHeroFontStyle = 'modern' | 'editorial' | 'geometric' | 'humanist' | 'tech';
+export type SiteHeroCtaSize = 'sm' | 'md' | 'lg';
+export type SiteHeroMediaPosition = 'right' | 'left' | 'bottom' | 'top';
+export type SiteHeroFrameStyle = 'none' | 'subtle' | 'card' | 'media_only';
+export type SiteHeroBlockSize = 'sm' | 'md' | 'lg';
+export type SiteHeroContentBlockKey = 'badge' | 'title' | 'subtitle' | 'lines' | 'promo' | 'highlights' | 'ctas';
+export type SiteHeroMediaAlign = 'start' | 'title' | 'center' | 'end' | `offset:${number}px`;
+export type SiteHeroSecondaryKind = 'whatsapp' | 'custom';
+export type SiteHeroSecondaryStyle = 'whatsapp' | 'outline' | 'soft';
+export type SiteHeroMediaControlsMode = 'dock' | 'overlay' | 'minimal';
+export type SiteHeroLogoPosition = 'top_right' | 'top_left' | 'none';
+export type SiteHeroMediaRadius = 'none' | 'sm' | 'md' | 'lg' | 'xl' | `${number}px`;
+export type SiteBackgroundStyle = 'grid' | 'none' | 'glow' | 'dots' | 'mesh';
+
+// Promotional band of the split cover; hidden while disabled or without a value
+export interface SiteHeroPromo {
+  enabled: boolean;
+  label: string;
+  oldValue: string;
+  value: string;
+  note: string;
+  icon: SiteHeroPromoIcon | '';
+  tone: SiteHeroPromoTone;
+  noteStyle: SiteHeroPromoNoteStyle;
+}
+
+// Main button of the split cover; empty label and href take the defaults of the institution's kind
+export interface SiteHeroCta {
+  label: string;
+  href: string;
+  icon: string;
+}
+
+// An image, direct https video, or YouTube embed of the split cover's media panel
+export interface SiteHeroSlide {
+  kind: 'image' | 'video' | 'youtube';
+  url: string;
+  alt: string;
+  posterUrl: string;
+  caption: string;
+}
+
+export interface SiteHeroLayout {
+  align: SiteHeroAlign;
+  titleGradient: SiteHeroTitleGradient;
+  hideBadge: boolean;
+  hideSubtitle: boolean;
+  hideHighlights: boolean;
+  highlightStyle: SiteHeroHighlightStyle;
+  hidePrimaryCta: boolean;
+  titleSize: SiteHeroTitleSize;
+  subtitleSize: SiteHeroSubtitleSize;
+  fontStyle: SiteHeroFontStyle;
+  ctaSize: SiteHeroCtaSize;
+  mediaPosition: SiteHeroMediaPosition;
+  frameStyle: SiteHeroFrameStyle;
+  sectionSize: SiteHeroBlockSize;
+  mediaSize: SiteHeroBlockSize;
+  contentOrder: SiteHeroContentBlockKey[];
+  mediaAlign: SiteHeroMediaAlign;
+}
+
+export interface SiteHeroLine {
+  enabled: boolean;
+  icon: string;
+  text: string;
+}
+
+export interface SiteHeroSecondaryCta {
+  hide: boolean;
+  kind: SiteHeroSecondaryKind;
+  label: string;
+  href: string;
+  icon: string;
+  style: SiteHeroSecondaryStyle;
+}
+
+export interface SiteHeroMediaConfig {
+  controlsMode: SiteHeroMediaControlsMode;
+  logoPosition: SiteHeroLogoPosition;
+  hideCounter: boolean;
+  hideCenterPlay: boolean;
+  disableAutoplay: boolean;
+  radius: SiteHeroMediaRadius;
+}
+
+// Optional content of the split cover (Configuración › Sitio web › Portada). All of it may stay empty: the cover then
+// builds itself from the cover texts, the highlights, the cover image and the logo
+export interface SiteHeroContent {
+  promo: SiteHeroPromo;
+  primaryCta: SiteHeroCta;
+  slides: SiteHeroSlide[];
+  layout: SiteHeroLayout;
+  featureLine: SiteHeroLine;
+  trustLine: SiteHeroLine;
+  secondaryCta: SiteHeroSecondaryCta;
+  media: SiteHeroMediaConfig;
 }
 
 // Social networks an institution may link (lib/social-networks.ts); the field of the saved site that holds each address
@@ -97,6 +218,8 @@ export interface SiteSectionItem {
   key: string;
   title: string;
   text: string;
+  // Optional https image of the card (platform, benefits, modalities and enrollment steps); empty shows none
+  imageUrl?: string;
 }
 
 export interface SiteSectionContent {
@@ -107,13 +230,59 @@ export interface SiteSectionContent {
   title: string;
   subtitle: string;
   items: SiteSectionItem[];
+  // Optional https image below the heading
+  imageUrl?: string;
 }
+
+// Visual editor of a home block (lib/site-section-styles.ts): every field empty follows the site style
+export interface SiteSectionResponsiveStyle {
+  // auto ('') | 1..4 (mobile up to 2, tablet up to 3)
+  columns: string;
+  align: string;
+  media: string;
+  padding: string;
+}
+
+export interface SiteSectionStyle {
+  align: string;
+  width: string;
+  padding: string;
+  gap: string;
+  mediaMode: string;
+  mediaPosition: string;
+  iconStyle: string;
+  iconShape: string;
+  iconSize: string;
+  imageAspect: string;
+  imageFit: string;
+  imageRadius: string;
+  titleSize: string;
+  titleWeight: string;
+  subtitleSize: string;
+  bodySize: string;
+  background: string;
+  backgroundColor: string;
+  cardBackground: string;
+  cardBackgroundColor: string;
+  textColor: string;
+  mutedColor: string;
+  accentColor: string;
+  cardRadius: string;
+  border: string;
+  shadow: string;
+  desktop: SiteSectionResponsiveStyle;
+  tablet: SiteSectionResponsiveStyle;
+  mobile: SiteSectionResponsiveStyle;
+}
+
+export type SiteSectionStyles = Partial<Record<SiteSectionKey, SiteSectionStyle>>;
 
 export type SiteSectionsContent = Record<SiteSectionKey, SiteSectionContent>;
 
 export type AttentionMode = 'in_person' | 'blended' | 'distance';
 
 export type SiteStyle = 'modern' | 'institutional' | 'minimal' | 'vivid';
+export type SiteSectionRadius = '' | 'none' | 'sm' | 'md' | 'lg' | 'xl' | `${number}px`;
 
 // Sample screens the platform block draws
 export type PlatformScreen = 'class' | 'assignments' | 'grades' | 'attendance';
@@ -121,9 +290,101 @@ export type PlatformScreen = 'class' | 'assignments' | 'grades' | 'attendance';
 // Blocks whose order the design sets (the closing call to action always goes last)
 export type SiteOrderedKey = Exclude<SiteSectionKey, 'cta'>;
 
+// What design.variants sets a layout for: the cover, backdrop, and every block below it
+export type SiteVariantKey = 'hero' | 'background' | SiteSectionKey;
+
+// ---------- announcement bar (web configuration engine, module 1) ----------
+
+export type SiteAnnouncementKind = 'static' | 'cta' | 'countdown' | 'coupon' | 'carousel' | 'marquee' | 'progress' | 'status' | 'floating_bottom';
+export type SiteAnnouncementSource = 'manual' | 'institution.identity' | 'academic.levels' | 'academic.attention_modes' | 'section.enrollment' | 'section.hero_promo' | 'contact.whatsapp' | 'news.latest';
+export type SiteAnnouncementIcon = 'megaphone' | 'sparkles' | 'bell' | 'clock' | 'tag' | 'info' | 'check' | 'alert' | 'flame' | 'calendar' | 'graduation' | 'shield';
+export type SiteAnnouncementCtaStyle = 'link' | 'pill' | 'outline';
+export type SiteAnnouncementSurface = 'brand' | 'solid' | 'gradient' | 'semantic';
+export type SiteAnnouncementTone = 'info' | 'success' | 'warning' | 'danger';
+export type SiteAnnouncementAlignment = 'center' | 'split';
+export type SiteAnnouncementTheme = 'adaptive' | 'high_contrast';
+export type SiteAnnouncementPosition = 'above_header' | 'below_header' | 'bottom';
+export type SiteAnnouncementScroll = 'static' | 'sticky';
+export type SiteAnnouncementDismissDuration = 'session' | '24h' | '7d' | 'permanent';
+export type SiteAnnouncementStatus = 'active' | 'inactive' | 'scheduled';
+export type SiteAnnouncementDevice = 'all' | 'mobile' | 'desktop';
+export type SiteAnnouncementAudience = 'all' | 'anonymous' | 'authenticated';
+
+export interface SiteAnnouncementCta {
+  label: string;
+  href: string;
+  openInNewTab: boolean;
+  style: SiteAnnouncementCtaStyle;
+}
+
+export interface SiteAnnouncementProgress {
+  current: number;
+  target: number;
+  unit: string;
+}
+
+export interface SiteAnnouncementSlide {
+  source: SiteAnnouncementSource;
+  text: string;
+  mobileText: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+export interface SiteAnnouncementItem {
+  id: string;
+  kind: SiteAnnouncementKind;
+  source: SiteAnnouncementSource;
+  badge: string;
+  icon: SiteAnnouncementIcon | '';
+  text: string;
+  mobileText: string;
+  cta: SiteAnnouncementCta;
+  couponCode: string;
+  expiredText: string;
+  progress: SiteAnnouncementProgress;
+  slides: SiteAnnouncementSlide[];
+  surface: SiteAnnouncementSurface;
+  semanticTone: SiteAnnouncementTone;
+  bgColor: string;
+  textColor: string;
+  alignment: SiteAnnouncementAlignment;
+  themeMode: SiteAnnouncementTheme;
+  position: SiteAnnouncementPosition;
+  scrollBehavior: SiteAnnouncementScroll;
+  dismissible: boolean;
+  dismissDuration: SiteAnnouncementDismissDuration;
+  rotationSeconds: number;
+  status: SiteAnnouncementStatus;
+  priority: number;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  includePaths: string[];
+  excludePaths: string[];
+  device: SiteAnnouncementDevice;
+  audience: SiteAnnouncementAudience;
+  utmCampaign: string;
+  allowOnProtected: boolean;
+}
+
+export interface SiteAnnouncementBar {
+  enabled: boolean;
+  items: SiteAnnouncementItem[];
+}
+
+export interface PublicNewsHeadline {
+  title: string;
+  slug: string;
+}
+
 // The design with every default filled in: what the home page renders
 export interface SiteDesignChoice {
   style: SiteStyle;
+  sectionRadius: SiteSectionRadius;
   order: SiteOrderedKey[];
-  variants: Record<SiteSectionKey, string>;
+  variants: Record<SiteVariantKey, string>;
+  announcementBar: SiteAnnouncementBar;
+  // Only the blocks the platform restyled; the rest follow the style
+  sectionStyles: SiteSectionStyles;
 }

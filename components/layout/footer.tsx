@@ -3,10 +3,11 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { JSX } from 'react';
-import { ArrowUpRight, BookOpen, FileText, LifeBuoy, LogIn, Mail, ShieldCheck } from 'lucide';
+import { ArrowUpRight, BookOpen, FileText, LifeBuoy, LogIn, Mail, MapPin, Phone, ShieldCheck } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { useSite } from '@/components/providers/site';
+import { resolveGoogleMapsEmbedUrl } from '@/lib/site-sections';
 import { BrandMark } from './brand-mark';
 import { NavLabel } from './nav-label';
 import { SocialLinks } from './social-links';
@@ -32,6 +33,9 @@ export const Footer = (): JSX.Element => {
   // Site sections without Contacto, which has its own column
   const sections = siteConfig.navigation.filter(({ href }) => href !== '/contact');
   const linkClass = (href: string): string => `group inline-flex items-center gap-2.5 text-sm transition-colors ${pathname === href ? 'text-brand' : 'text-muted-foreground hover:text-brand'}`;
+  const { address, city, mapsUrl } = siteConfig.office;
+  const hasLocation = Boolean(mapsUrl || address || city);
+  const mapEmbedUrl = resolveGoogleMapsEmbedUrl({ mapsUrl, address, city });
 
   return (
     <footer className="border-t border-border bg-surface">
@@ -98,6 +102,49 @@ export const Footer = (): JSX.Element => {
             </Link>
           </section>
         </div>
+
+        {hasLocation && (
+          <section aria-labelledby="footer-location" className="mb-8 grid gap-5 rounded-2xl border border-border bg-background/85 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,1.25fr)] lg:items-center">
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand" aria-hidden="true">
+                  <MorphIcon icon={MapPin} size={16} />
+                </span>
+                <h2 id="footer-location" className="text-sm font-semibold text-foreground">
+                  Ubicación y mapa
+                </h2>
+              </div>
+              {address && <p className="text-sm font-medium text-foreground">{address}</p>}
+              {city && <p className="text-xs text-muted-foreground">{city}</p>}
+              {siteConfig.phone && (
+                <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <MorphIcon icon={Phone} size={13} />
+                  <span>{siteConfig.phone}</span>
+                </p>
+              )}
+              {mapsUrl && (
+                <div>
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="btn-alt mt-1 h-9 px-4 text-xs">
+                    <MorphIcon icon={MapPin} size={14} />
+                    <span>Abrir en Google Maps</span>
+                    <MorphIcon icon={ArrowUpRight} size={13} />
+                  </a>
+                </div>
+              )}
+            </div>
+            {mapEmbedUrl && (
+              <div className="overflow-hidden rounded-xl border border-border bg-muted">
+                <iframe
+                  src={mapEmbedUrl}
+                  title={`Mapa de ubicación de ${siteConfig.name}`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="h-44 w-full border-0 md:h-48"
+                />
+              </div>
+            )}
+          </section>
+        )}
 
         <nav aria-label="Legal" className="flex flex-wrap gap-x-6 gap-y-3 border-t border-border py-6">
           {siteConfig.legal.map(({ href, label }, index): JSX.Element => (
