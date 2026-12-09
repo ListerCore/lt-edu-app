@@ -77,3 +77,18 @@ test('the generated client carries sectionStyles and section images both ways', 
   assert.equal(sec.imageUrl, 'https://cdn.example.com/s.png');
   assert.equal(sec.items[0].imageUrl, 'https://cdn.example.com/a.png');
 });
+
+test('extended mediaMode and mediaPosition options are preserved and emitted as data attributes', () => {
+  for (const [mediaMode, mediaPosition] of [
+    ['hover_reveal', 'cover_card'],
+    ['hover_caption', 'section_bg'],
+    ['image_only', 'section_split'],
+  ] as const) {
+    const resolved = resolveSectionStyle({ mediaMode, mediaPosition });
+    assert.equal(resolved.mediaMode, mediaMode);
+    assert.equal(resolved.mediaPosition, mediaPosition);
+    const props = sectionStyleProps(resolved);
+    assert.equal(props?.attrs['data-ss-mmode'], mediaMode);
+    assert.equal(props?.attrs['data-ss-mpos'], mediaPosition);
+  }
+});

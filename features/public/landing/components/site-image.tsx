@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 export const SiteImage = ({ src, alt, className }: { src: string | undefined; alt: string; className?: string }): JSX.Element | null => {
   const [failed, setFailed] = useState<string>('');
   const url = (src ?? '').trim();
-  if (!url.startsWith('https://') || failed === url) return null;
+  const allowed = url.startsWith('https://') || url.startsWith('/api/files/sites/');
+  if (!allowed || failed === url) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- arbitrary https hosts chosen by the institution; next/image would need each one allowed
     <img src={url} alt={alt} loading="lazy" decoding="async" onError={(): void => setFailed(url)} className={cn('site-image block aspect-video w-full rounded-(--site-radius-sm) object-cover', className)} />

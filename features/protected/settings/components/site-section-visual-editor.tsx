@@ -140,7 +140,12 @@ export const SiteSectionVisualEditor = ({ k, label, value, variant, previewSite,
           </Group>
         )}
         {!hasCardMedia(k) && (
-          <Group title="Imagen de la sección" hint="Ajustes de la imagen opcional bajo el título">
+          <Group title="Imagen de la sección" hint="Ajustes de la imagen opcional de la sección">
+            {choice(
+              'mediaPosition',
+              'Posición de la imagen de sección',
+              SECTION_STYLE_OPTIONS.mediaPosition.filter((o) => o.key === 'top' || o.key === 'section_bg' || o.key === 'section_split'),
+            )}
             {choice('imageAspect', 'Proporción de la imagen')}
             {choice('imageFit', 'Ajuste de la imagen')}
             {choice('imageRadius', 'Redondeo de la imagen')}
