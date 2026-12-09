@@ -61,7 +61,7 @@ export const SiteHeroField = ({ heroImage, canEdit, siteSaved, onDone }: SiteHer
             </button>
           )}
           <p className="w-full text-xs leading-5 text-muted-foreground">
-            {siteSaved ? 'JPG, PNG o WebP de hasta 600 KB, horizontal (1600 px de ancho) y sin textos encima. Se guarda al elegirla.' : 'Guarda primero el sitio web (botón «Guardar sitio web») y luego sube la portada.'}
+            {siteSaved ? 'Foto horizontal sin textos encima, de cualquier peso: se convierte a WebP y se optimiza sin perder calidad. Se guarda al elegirla.' : 'Guarda primero el sitio web (botón «Guardar sitio web») y luego sube la portada.'}
           </p>
         </div>
       )}

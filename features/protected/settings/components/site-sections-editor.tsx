@@ -175,7 +175,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
         <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
         <div className="sm:col-span-2">
-          <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Sube una imagen JPG, PNG o WebP de hasta 400 KB, o pega su dirección https." />
+          <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Sube una imagen (se convierte a WebP y se optimiza sin perder calidad) o pega su dirección https." />
         </div>
       </fieldset>
 

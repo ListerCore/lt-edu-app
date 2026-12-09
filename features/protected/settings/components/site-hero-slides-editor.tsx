@@ -11,6 +11,7 @@ import { extractYouTubeId, HERO_LOGO_POSITIONS, HERO_MEDIA_CONTROLS, parseHeroMe
 import type { SiteHeroMediaConfig, SiteHeroSlide } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { RadiusSliderPreview } from './radius-slider-preview';
+import { SiteImageUploadButton } from './site-image-upload-button';
 
 interface SiteHeroSlidesEditorProps {
   slides: SiteHeroSlide[];
@@ -214,21 +215,25 @@ export const SiteHeroSlidesEditor = ({ slides, media, canEdit, slidesError, medi
                 <div className="grid gap-3 sm:grid-cols-[1fr_7.5rem]">
                   <div className="space-y-3">
                     <FormField id={`${uid}-slide-url-${i}`} label={sl.kind === 'youtube' ? 'Enlace de YouTube' : sl.kind === 'video' ? 'URL directa del video (.mp4 / .webm)' : 'URL de la imagen'} hint={sl.kind === 'youtube' ? 'youtube.com/watch?v=…, youtu.be/… o /shorts/…' : undefined}>
-                      <Input
-                        id={`${uid}-slide-url-${i}`}
-                        value={sl.url}
-                        maxLength={SITE_HERO_LIMITS.url}
-                        inputMode="url"
-                        placeholder={sl.kind === 'youtube' ? 'https://www.youtube.com/watch?v=…' : sl.kind === 'video' ? 'https://…/recorrido.mp4' : 'https://…/aula.jpg'}
-                        onChange={(e): void => {
-                          const nextUrl = e.target.value;
-                          const detectedYt = extractYouTubeId(nextUrl);
-                          // Auto-switch from direct video to YouTube when a YouTube URL is pasted
-                          if (sl.kind === 'video' && detectedYt) setSlide(i, { kind: 'youtube', url: nextUrl });
-                          else setSlide(i, { url: nextUrl });
-                        }}
-                        className={controlClassName}
-                      />
+                      {/* Images may also be uploaded (optimized to WebP); the pasted address keeps working */}
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id={`${uid}-slide-url-${i}`}
+                          value={sl.url}
+                          maxLength={SITE_HERO_LIMITS.url}
+                          inputMode="url"
+                          placeholder={sl.kind === 'youtube' ? 'https://www.youtube.com/watch?v=…' : sl.kind === 'video' ? 'https://…/recorrido.mp4' : 'https://…/aula.jpg'}
+                          onChange={(e): void => {
+                            const nextUrl = e.target.value;
+                            const detectedYt = extractYouTubeId(nextUrl);
+                            // Auto-switch from direct video to YouTube when a YouTube URL is pasted
+                            if (sl.kind === 'video' && detectedYt) setSlide(i, { kind: 'youtube', url: nextUrl });
+                            else setSlide(i, { url: nextUrl });
+                          }}
+                          className={cn(controlClassName, 'min-w-0 flex-1')}
+                        />
+                        {sl.kind === 'image' && <SiteImageUploadButton label={`imagen del elemento ${i + 1}`} disabled={!canEdit} maxDimension={1920} onUploaded={(url): void => setSlide(i, { url })} />}
+                      </div>
                     </FormField>
 
                     {sl.kind === 'youtube' && ytId && (
@@ -254,7 +259,10 @@ export const SiteHeroSlidesEditor = ({ slides, media, canEdit, slidesError, medi
 
                     {sl.kind === 'video' && (
                       <FormField id={`${uid}-slide-poster-${i}`} label="Imagen previa del video (opcional)">
-                        <Input id={`${uid}-slide-poster-${i}`} value={sl.posterUrl} maxLength={SITE_HERO_LIMITS.url} inputMode="url" placeholder="https://…/portada.jpg" onChange={(e): void => setSlide(i, { posterUrl: e.target.value })} className={controlClassName} />
+                        <div className="flex items-center gap-2">
+                          <Input id={`${uid}-slide-poster-${i}`} value={sl.posterUrl} maxLength={SITE_HERO_LIMITS.url} inputMode="url" placeholder="https://…/portada.jpg" onChange={(e): void => setSlide(i, { posterUrl: e.target.value })} className={cn(controlClassName, 'min-w-0 flex-1')} />
+                          <SiteImageUploadButton label={`imagen previa del elemento ${i + 1}`} disabled={!canEdit} maxDimension={1920} onUploaded={(posterUrl): void => setSlide(i, { posterUrl })} />
+                        </div>
                       </FormField>
                     )}
                   </div>

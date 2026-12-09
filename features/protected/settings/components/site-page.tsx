@@ -24,6 +24,7 @@ import { ComingSoonBadge, SiteFutureHeroLibrary, SiteFutureLandingTypes, SiteFut
 import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSectionLibrary } from './site-future-libraries';
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
+import { SiteImageUploadButton } from './site-image-upload-button';
 import { SiteVideoField } from './site-video-field';
 import { previewSiteOf } from '../lib/section-preview-site';
 import { SiteSectionsEditor } from './site-sections-editor';
@@ -40,6 +41,8 @@ interface TextField {
   inputMode?: 'url' | 'email' | 'tel' | 'numeric';
   // A compact textarea that keeps line breaks (the API keeps them too)
   multiline?: boolean;
+  // Image address that may also be uploaded from the computer (optimized to WebP); value is the longest side kept
+  uploadMaxDimension?: number;
 }
 
 const identity: TextField[] = [
@@ -48,7 +51,7 @@ const identity: TextField[] = [
   { key: 'description', label: 'Descripción', placeholder: 'Una o dos líneas sobre la institución, para buscadores y la portada', max: 300, wide: true },
 ];
 const images: TextField[] = [
-  { key: 'logoUrl', label: 'URL del logo', placeholder: 'https://res.cloudinary.com/…/escudo.png', max: 500, inputMode: 'url', hint: 'PNG cuadrado con fondo transparente (512 × 512). También se usa como ícono de la pestaña.', wide: true },
+  { key: 'logoUrl', label: 'URL del logo', placeholder: 'https://res.cloudinary.com/…/escudo.png', max: 500, inputMode: 'url', hint: 'Pega la dirección (Cloudinary u otra https) o usa «Subir imagen»: se convierte a WebP sin perder calidad. Ideal: cuadrado con fondo transparente (512 × 512). También se usa como ícono de la pestaña.', wide: true, uploadMaxDimension: 1024 },
 ];
 const contact: TextField[] = [
   { key: 'phone', label: 'Teléfono', placeholder: 'Ej.: (066) 31 2345', max: 40, inputMode: 'tel' },
@@ -193,11 +196,17 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
     });
     setDemoLoadedNotice(true);
   };
-  const field = ({ key, label, placeholder, max, hint, wide, inputMode, multiline }: TextField): JSX.Element => (
+  const field = ({ key, label, placeholder, max, hint, wide, inputMode, multiline, uploadMaxDimension }: TextField): JSX.Element => (
     <div key={key} className={wide ? 'sm:col-span-2' : undefined}>
       <FormField id={`site-${key}`} label={label} hint={hint} error={errors[key]}>
         {multiline ? (
           <Textarea id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} rows={3} disabled={!canEdit} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={cn(controlClassName, 'min-h-0 resize-y')} />
+        ) : uploadMaxDimension ? (
+          // Image address: the pasted URL (Cloudinary…) stays editable and the upload button fills it with the WebP
+          <div className="flex items-center gap-2">
+            <Input id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} disabled={!canEdit} inputMode={inputMode} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={cn(controlClassName, 'min-w-0 flex-1')} />
+            {canEdit && <SiteImageUploadButton label={label.replace(/^URL del? /i, '').toLowerCase()} maxDimension={uploadMaxDimension} onUploaded={(url): void => setField(key, url)} />}
+          </div>
         ) : (
           <Input id={`site-${key}`} value={values[key]} placeholder={placeholder} maxLength={max} disabled={!canEdit} inputMode={inputMode} onChange={(e): void => setField(key, e.target.value)} aria-invalid={Boolean(errors[key])} className={controlClassName} />
         )}
