@@ -28,9 +28,33 @@ const MIN_SIDE = 320;
 // Decodes the file into a drawable bitmap, honoring the EXIF orientation of phone photos
 const decode = async (file: File): Promise<ImageBitmap> => createImageBitmap(file, { imageOrientation: 'from-image' });
 
-// Encodes the canvas; resolves null when the browser cannot produce the asked type
-const encode = (canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> =>
-  new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && blob.type === type ? blob : null), type, quality));
+// Native encoder: resolves null when the browser cannot produce WebP (Safari silently hands back a PNG instead)
+const encodeNative = (canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> =>
+  new Promise((resolve) => canvas.toBlob((blob) => resolve(blob && blob.type === 'image/webp' ? blob : null), 'image/webp', quality));
+
+// libwebp compiled to WASM, for browsers without a native WebP encoder. Loaded only when needed, so Chrome, Edge and
+// Firefox never download it
+const encodeWasm = async (canvas: HTMLCanvasElement, quality: number): Promise<Blob> => {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  const { default: encodeWebp } = await import('@jsquash/webp/encode');
+  // Same scale as the canvas quality (0–1 → 0–100); alpha_quality stays at libwebp's lossless-looking default
+  const buffer = await encodeWebp(ctx.getImageData(0, 0, canvas.width, canvas.height), { quality: Math.round(quality * 100) });
+  return new Blob([buffer], { type: 'image/webp' });
+};
+
+// Whether the native encoder works, learned on the first try and remembered for the session
+let nativeWebp: boolean | undefined;
+
+// Always yields WebP: native when available, WASM otherwise
+const encode = async (canvas: HTMLCanvasElement, quality: number): Promise<Blob> => {
+  if (nativeWebp !== false) {
+    const blob = await encodeNative(canvas, quality);
+    nativeWebp = blob !== null;
+    if (blob) return blob;
+  }
+  return encodeWasm(canvas, quality);
+};
 
 // Draws the bitmap at the given size with high-quality smoothing; the canvas stays transparent so PNG logos keep alpha
 const draw = (bitmap: ImageBitmap, width: number, height: number): HTMLCanvasElement => {
@@ -45,11 +69,11 @@ const draw = (bitmap: ImageBitmap, width: number, height: number): HTMLCanvasEle
   return canvas;
 };
 
-// New file name with the extension of the encoded type
-const renamed = (name: string, type: string): string => `${name.replace(/\.[^.]+$/, '') || 'imagen'}.${type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg'}`;
+// New file name with the .webp extension
+const renamed = (name: string): string => `${name.replace(/\.[^.]+$/, '') || 'imagen'}.webp`;
 
-// Optimizes a picture into WebP within the budget. Falls back to JPEG (opaque pictures) or PNG when the browser
-// cannot encode WebP (old Safari). Throws a Spanish message when the file is not an image or cannot fit at all
+// Optimizes a picture into WebP within the budget, in every browser (Safari goes through the WASM encoder). Throws a
+// Spanish message when the file is not an image or cannot fit at all
 export const optimizeImageToWebp = async (file: File, { maxBytes, maxDimension }: OptimizeImageOptions): Promise<OptimizedImage> => {
   if (!OPTIMIZABLE_IMAGE_TYPES.includes(file.type)) throw new Error('El archivo debe ser una imagen JPG, PNG, WebP o AVIF.');
 
@@ -64,22 +88,22 @@ export const optimizeImageToWebp = async (file: File, { maxBytes, maxDimension }
     const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
     let width = Math.max(1, Math.round(bitmap.width * scale));
     let height = Math.max(1, Math.round(bitmap.height * scale));
-    // JPEG has no alpha: only a safe fallback when the source was already opaque
-    const fallbackType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-
     for (;;) {
       const canvas = draw(bitmap, width, height);
       for (const quality of QUALITIES) {
-        const blob = (await encode(canvas, 'image/webp', quality)) ?? (await encode(canvas, fallbackType, quality));
-        if (!blob) throw new Error('Tu navegador no pudo convertir la imagen.');
+        let blob: Blob;
+        try {
+          blob = await encode(canvas, quality);
+        } catch {
+          // The WASM encoder could not load (offline, blocked) or failed: never upload a non-WebP file instead
+          throw new Error('Tu navegador no pudo convertir la imagen a WebP. Revisa tu conexión e inténtalo de nuevo.');
+        }
         if (blob.size <= maxBytes) {
           // A small original that is already lighter than the re-encode is kept as is (only when no resize happened)
           const keepOriginal = scale === 1 && width === bitmap.width && file.size <= blob.size && file.size <= maxBytes && file.type === 'image/webp';
-          const out = keepOriginal ? file : new File([blob], renamed(file.name, blob.type), { type: blob.type, lastModified: Date.now() });
+          const out = keepOriginal ? file : new File([blob], renamed(file.name), { type: 'image/webp', lastModified: Date.now() });
           return { file: out, originalBytes: file.size, width, height };
         }
-        // PNG ignores quality: no point walking the ladder
-        if (blob.type === 'image/png') break;
       }
       // Still too heavy at the lowest quality: shrink and try again, down to a readable minimum
       if (Math.max(width, height) * SHRINK < MIN_SIDE) throw new Error('La imagen es demasiado pesada incluso optimizada. Prueba con una más pequeña.');
