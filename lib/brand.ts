@@ -145,5 +145,8 @@ export const cloudinaryWidth = (url: string, width: number): string => {
 // Path the browser loads a site's cover from: the relay of app/api/files/sites/[slug]/hero/[file]
 export const siteHeroPath = (institution: string, file: string): string => `/api/files/sites/${encodeURIComponent(institution)}/hero/${encodeURIComponent(file)}`;
 
+// Same for an image uploaded to a home block or card: app/api/files/sites/[slug]/media/[file]
+export const siteMediaPath = (institution: string, file: string): string => `/api/files/sites/${encodeURIComponent(institution)}/media/${encodeURIComponent(file)}`;
+
 // Same for its cover video: app/api/files/sites/[slug]/video/[file]
 export const siteVideoPath = (institution: string, file: string): string => `/api/files/sites/${encodeURIComponent(institution)}/video/${encodeURIComponent(file)}`;

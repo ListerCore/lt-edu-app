@@ -1,18 +1,21 @@
 'use client';
 
-import { useState, type JSX, type KeyboardEvent } from 'react';
-import { ArrowDown, ArrowUp, FileText, Paintbrush, Plus, RotateCcw, Trash2 } from 'lucide';
+import { useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { ArrowDown, ArrowUp, FileText, Paintbrush, Plus, RotateCcw, Trash2, Upload } from 'lucide';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { controlClassName } from '@/features/protected/academic/components/academic-ui';
+import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { siteMediaPath } from '@/lib/brand';
 import { isEmptySectionStyle, type SiteBreakpoint } from '@/lib/site-section-styles';
-import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, HTTPS_URL, PLATFORM_SCREENS, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
+import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, HTTPS_URL, PLATFORM_SCREENS, SITE_MEDIA_NAME, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
 import type { SiteConfig, SiteDesignChoice, SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteSectionStyle, SiteStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { SITE_SECTION_IMAGE_TYPES, useSiteSectionImage } from '../hooks/use-site-section-image';
 import { SiteSectionVisualEditor } from './site-section-visual-editor';
 
 interface EditorProps {
@@ -34,24 +37,64 @@ interface EditorProps {
 type Mode = 'content' | 'visual';
 
 // Optional https image with a small thumbnail; a wrong address is flagged here and again by the API
+// Optional image of a block or card: uploaded from the computer (kept by lt-edu-api, the field holds its name) or an
+// https address pasted by hand
 const ImageUrlField = ({ id, label, value, canEdit, onChange, hint }: { id: string; label: string; value: string; canEdit: boolean; onChange: (v: string) => void; hint?: string }): JSX.Element => {
+  const slug = useInstitutionSlug();
+  const input = useRef<HTMLInputElement>(null);
+  const { isPending, upload } = useSiteSectionImage();
   const url = value.trim();
-  const invalid = url !== '' && !HTTPS_URL.test(url);
+  const uploaded = SITE_MEDIA_NAME.test(url);
+  const invalid = url !== '' && !uploaded && !HTTPS_URL.test(url);
+  const thumb = uploaded ? siteMediaPath(slug, url) : url && !invalid ? url : '';
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-xs font-medium text-foreground">
         {label}
       </label>
       <div className="flex items-center gap-2">
-        <Input id={id} type="url" inputMode="url" value={value} maxLength={500} placeholder="https://… (opcional)" disabled={!canEdit} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} onChange={(e): void => onChange(e.target.value)} className={cn(controlClassName, 'h-9')} />
-        {url && !invalid && (
-          // eslint-disable-next-line @next/next/no-img-element -- thumbnail of an arbitrary https address being typed
-          <img src={url} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-md border border-border object-cover" />
+        {uploaded ? (
+          <span id={id} className="flex h-9 min-w-0 flex-1 items-center rounded-md border border-input bg-secondary/50 px-3 text-sm text-muted-foreground">
+            Imagen subida
+          </span>
+        ) : (
+          <Input id={id} type="url" inputMode="url" value={value} maxLength={500} placeholder="https://… o sube una imagen (opcional)" disabled={!canEdit} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} onChange={(e): void => onChange(e.target.value)} className={cn(controlClassName, 'h-9')} />
+        )}
+        {thumb && (
+          // eslint-disable-next-line @next/next/no-img-element -- thumbnail of the uploaded image or the address being typed
+          <img src={thumb} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-md border border-border object-cover" />
+        )}
+        {canEdit && (
+          <>
+            <input
+              ref={input}
+              type="file"
+              accept={SITE_SECTION_IMAGE_TYPES.join(',')}
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(e): void => {
+                const file = e.target.files?.[0];
+                // Cleared so choosing the same file again still fires
+                e.target.value = '';
+                if (file) upload(file, onChange);
+              }}
+            />
+            <button type="button" className="btn-alt h-9 shrink-0 px-3 text-sm" disabled={isPending} onClick={(): void => input.current?.click()} aria-label={`${uploaded ? 'Cambiar' : 'Subir'} ${label.toLowerCase()}`}>
+              <MorphIcon icon={Upload} size={15} />
+              {isPending ? 'Subiendo…' : uploaded ? 'Cambiar' : 'Subir'}
+            </button>
+            {url && (
+              <button type="button" className="btn-alt h-9 shrink-0 px-2.5 text-sm text-destructive" disabled={isPending} onClick={(): void => onChange('')} aria-label={`Quitar ${label.toLowerCase()}`} title="Quitar imagen">
+                <MorphIcon icon={Trash2} size={15} />
+              </button>
+            )}
+          </>
         )}
       </div>
       {invalid ? (
         <p id={`${id}-error`} className="text-xs text-destructive">
-          Usa una dirección completa que empiece con https://.
+          Sube la imagen o usa una dirección completa que empiece con https://.
         </p>
       ) : (
         hint && <p className="text-[11px] text-muted-foreground">{hint}</p>
@@ -132,7 +175,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
         <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
         <div className="sm:col-span-2">
-          <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Pega la dirección https de una imagen (por ejemplo de Cloudinary)." />
+          <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Sube una imagen JPG, PNG o WebP de hasta 400 KB, o pega su dirección https." />
         </div>
       </fieldset>
 

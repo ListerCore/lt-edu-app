@@ -4,7 +4,7 @@ import { useAcademicForm } from '@/features/protected/academic/hooks/use-academi
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { ANNOUNCEMENT_HREF_PATTERN, ANNOUNCEMENT_ID_PATTERN, ANNOUNCEMENT_LIMITS } from '@/lib/announcement-bar';
-import { extractYouTubeId, HTTPS_URL, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, validateHeroHeadlinePattern } from '@/lib/site-sections';
+import { extractYouTubeId, HTTPS_URL, isSectionImage, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, validateHeroHeadlinePattern } from '@/lib/site-sections';
 import { isSocialUrl, SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { saveSiteAction } from '../actions/save-site';
 import type { FormState, Site, SiteValues } from '../types';
@@ -83,7 +83,7 @@ const validate = (v: SiteValues): Record<string, string> => {
     if (key === 'faq' && items.some((it) => !it.title.trim() || !it.text.trim())) errors['sections.faq'] = 'Cada pregunta necesita su respuesta.';
     if ((key === 'platform' || key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
     const images = [v.sections[key].imageUrl ?? '', ...items.map((it) => it.imageUrl ?? '')].map((u) => u.trim()).filter(Boolean);
-    if (images.some((u) => !HTTPS_URL.test(u))) errors[`sections.${key}`] = 'Escribe la dirección completa de cada imagen, con https://.';
+    if (images.some((u) => !isSectionImage(u))) errors[`sections.${key}`] = 'Sube la imagen o escribe su dirección completa, con https://.';
   }
   for (const [key, st] of Object.entries(v.design.sectionStyles)) {
     const colors = [st.backgroundColor, st.cardBackgroundColor, st.textColor, st.mutedColor, st.accentColor].filter(Boolean);

@@ -1,7 +1,7 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import { isHexColor } from '@/lib/brand';
+import { isHexColor, siteMediaPath } from '@/lib/brand';
 import { siteConfig } from '@/lib/site';
-import { resolveSiteHero } from '@/lib/site-sections';
+import { resolveSectionImages, resolveSiteHero } from '@/lib/site-sections';
 import type { SiteConfig, SiteSectionKey } from '@/lib/types';
 import type { SiteValues } from '../types';
 
@@ -32,7 +32,7 @@ const sampleLevels: Record<InstitutionType, Array<{ name: string; description: s
   ],
 };
 
-export const previewSiteOf = (v: SiteValues, type: InstitutionType, k: SiteSectionKey): SiteConfig => {
+export const previewSiteOf = (v: SiteValues, type: InstitutionType, k: SiteSectionKey, institution: string): SiteConfig => {
   const primary = isHexColor(v.primaryColor) ? v.primaryColor : '';
   const name = v.displayName.trim() || 'Tu institución';
   return {
@@ -50,7 +50,7 @@ export const previewSiteOf = (v: SiteValues, type: InstitutionType, k: SiteSecti
       accentColor: isHexColor(v.accentColor) ? v.accentColor : primary,
       hero: { badge: v.heroBadge, title: v.heroTitle, subtitle: v.heroSubtitle, highlights: v.highlights, ...resolveSiteHero(v.hero) },
       // The block is drawn even while it is off, so its look can be set before turning it on
-      sections: { ...v.sections, [k]: { ...v.sections[k], enabled: true } },
+      sections: resolveSectionImages({ ...v.sections, [k]: { ...v.sections[k], enabled: true } }, (file) => siteMediaPath(institution, file)),
       design: v.design,
       levels: sampleLevels[type],
       attentionModes: ['in_person', 'blended', 'distance'],

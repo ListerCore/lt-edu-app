@@ -1,10 +1,10 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { publicSiteRpc } from './api/grpc/institution';
-import { siteHeroPath, siteVideoPath } from './brand';
+import { siteHeroPath, siteMediaPath, siteVideoPath } from './brand';
 import { siteConfig } from './site';
 import { siteInstitution } from './site-institution';
-import { institutionTypeOf, resolveHighlights, resolveSiteDesign, resolveSiteHero, resolveSiteSections, structureLabel } from './site-sections';
+import { institutionTypeOf, resolveHighlights, resolveSectionImages, resolveSiteDesign, resolveSiteHero, resolveSiteSections, structureLabel } from './site-sections';
 import { socialLinksOf } from './social-networks';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SiteConfig, SiteDesignChoice, SiteOrderedKey, SiteSectionsContent } from './types';
@@ -59,7 +59,7 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
   // updatedAt is empty until dirección saves the site: nothing to apply
   if (!s?.updatedAt) return siteConfig;
   const institutionType = institutionTypeOf(result.data.institutionKind);
-  const sections = resolveSiteSections(s.sections, institutionType);
+  const sections = resolveSectionImages(resolveSiteSections(s.sections, institutionType), (file) => siteMediaPath(institution, file));
   const design = resolveSiteDesign(s.design);
   const levels = result.data.levels.map(({ name, description, grades }) => ({ name, description, grades }));
   const attentionModes = result.data.attentionModes;

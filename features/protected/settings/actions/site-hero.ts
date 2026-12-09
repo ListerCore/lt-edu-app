@@ -56,3 +56,14 @@ export const removeSiteVideoAction = async (slug: string): Promise<AcademicResul
   updateTag(SITE_TAG);
   return { ok: true, data: null, message: 'Video de portada quitado.' };
 };
+
+// Uploads an image for a home block or card (multipart "file"); lt-edu-api checks its type and weight, keeps it and
+// answers its name, which the form keeps in imageUrl until Guardar
+export const uploadSiteSectionImageAction = async (slug: string, form: FormData): Promise<AcademicResult<string>> => {
+  const token = await sessionToken();
+  if (!token) return signedOut;
+  if (!SLUG_PATTERN.test(slug)) return { ok: false, message: 'No encontramos la institución.' };
+  const result = await apiUpload<{ image: string }>(`/panel/sites/${slug}/media`, form, { token });
+  if (!result.ok) return { ok: false, message: result.error.message };
+  return { ok: true, data: result.data.image, message: 'Imagen subida. Guarda el sitio web para publicarla.' };
+};

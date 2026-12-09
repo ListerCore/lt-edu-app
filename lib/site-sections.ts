@@ -465,6 +465,18 @@ export const heroCtaLabel: Record<InstitutionType, string> = { EBR: 'Matricúlat
 // Same rule as the API's siteHrefPattern
 export const SITE_HREF = /^(https:\/\/[^\s<>"\\]+|\/|\/[^/\s<>"\\][^\s<>"\\]*|#[A-Za-z0-9_-]+)$/;
 export const HTTPS_URL = /^https:\/\/[^\s<>"]+$/;
+// Name of an image uploaded to a block or card (lt-edu-api keeps the file; the site relays it)
+export const SITE_MEDIA_NAME = /^[0-9a-f]{32}\.(jpg|png|webp)$/;
+// A block or card image is an https address or an uploaded file
+export const isSectionImage = (v: string): boolean => HTTPS_URL.test(v) || SITE_MEDIA_NAME.test(v);
+
+// The sections with every uploaded image name turned into the address the browser loads it from
+export const resolveSectionImages = (sections: SiteSectionsContent, src: (file: string) => string): SiteSectionsContent => {
+  const of = (v: string | undefined): string | undefined => (v && SITE_MEDIA_NAME.test(v) ? src(v) : v);
+  return Object.fromEntries(
+    Object.entries(sections).map(([k, sec]) => [k, typeof sec === 'object' && sec && 'items' in sec ? { ...sec, imageUrl: of(sec.imageUrl), items: sec.items.map((it) => ({ ...it, imageUrl: of(it.imageUrl) })) } : sec]),
+  ) as SiteSectionsContent;
+};
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 // Strict parser for https YouTube URLs (watch, youtu.be, shorts, embed, live); returns 11-char ID or ''.
