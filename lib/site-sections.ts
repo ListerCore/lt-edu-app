@@ -6,13 +6,18 @@ import type {
   SiteBackgroundStyle,
   SiteDesignChoice,
   SiteHeroAlign,
+  SiteHeroBlockSize,
   SiteHeroContent,
+  SiteHeroContentBlockKey,
   SiteHeroCtaIcon,
   SiteHeroCtaSize,
   SiteHeroFontStyle,
+  SiteHeroFrameStyle,
   SiteHeroHighlightStyle,
   SiteHeroLogoPosition,
+  SiteHeroMediaAlign,
   SiteHeroMediaControlsMode,
+  SiteHeroMediaPosition,
   SiteHeroMediaRadius,
   SiteHeroPromoIcon,
   SiteHeroPromoNoteStyle,
@@ -276,16 +281,16 @@ export const HERO_HIGHLIGHT_STYLES: Array<{ key: SiteHeroHighlightStyle; label: 
 ];
 
 export const HERO_TITLE_SIZES: Array<{ key: SiteHeroTitleSize; label: string; sample: string }> = [
-  { key: 'compact', label: 'Compacto', sample: '1.75–2.6rem' },
-  { key: 'default', label: 'Estándar', sample: '2.1–3.4rem' },
+  { key: 'compact', label: 'Pequeño', sample: '1.75–2.6rem' },
+  { key: 'default', label: 'Mediano', sample: '2.1–3.4rem' },
   { key: 'large', label: 'Grande', sample: '2.4–4.0rem' },
-  { key: 'display', label: 'Extra', sample: '2.7–4.6rem' },
+  { key: 'display', label: 'Extra grande', sample: '2.7–4.6rem' },
 ];
 
 export const HERO_SUBTITLE_SIZES: Array<{ key: SiteHeroSubtitleSize; label: string }> = [
-  { key: 'sm', label: 'Compacto' },
-  { key: 'md', label: 'Estándar' },
-  { key: 'lg', label: 'Amplio' },
+  { key: 'sm', label: 'Pequeño' },
+  { key: 'md', label: 'Mediano' },
+  { key: 'lg', label: 'Grande' },
 ];
 
 export const HERO_FONT_STYLES: Array<{ key: SiteHeroFontStyle; label: string; hint: string; fontFamily: string }> = [
@@ -297,9 +302,99 @@ export const HERO_FONT_STYLES: Array<{ key: SiteHeroFontStyle; label: string; hi
 ];
 
 export const HERO_CTA_SIZES: Array<{ key: SiteHeroCtaSize; label: string }> = [
-  { key: 'md', label: 'Estándar' },
-  { key: 'lg', label: 'Destacado' },
+  { key: 'sm', label: 'Pequeño' },
+  { key: 'md', label: 'Mediano' },
+  { key: 'lg', label: 'Grande' },
 ];
+
+export const HERO_MEDIA_POSITIONS: Array<{ key: SiteHeroMediaPosition; label: string }> = [
+  { key: 'right', label: 'Texto izq · Multimedia der' },
+  { key: 'left', label: 'Multimedia izq · Texto der' },
+  { key: 'bottom', label: 'Texto arriba · Multimedia abajo' },
+  { key: 'top', label: 'Multimedia arriba · Texto abajo' },
+];
+
+export const HERO_MEDIA_ALIGNS: Array<{ key: 'start' | 'title' | 'center' | 'end'; label: string; hint: string }> = [
+  { key: 'start', label: 'Arriba', hint: 'Alineado con el borde superior de la portada.' },
+  { key: 'title', label: 'Nivel título', hint: 'Alineado con el título principal (debajo de la etiqueta).' },
+  { key: 'center', label: 'Centro', hint: 'Centrado verticalmente respecto al contenido.' },
+  { key: 'end', label: 'Abajo', hint: 'Alineado con los botones inferiores.' },
+];
+
+export const HERO_MEDIA_OFFSET_RE = /^offset:([0-9]|[1-9][0-9]|1[0-5][0-9]|160)px$/;
+
+export const isValidHeroMediaAlign = (val: string | undefined): val is SiteHeroMediaAlign =>
+  Boolean(val && (HERO_MEDIA_ALIGNS.some(({ key }) => key === val) || HERO_MEDIA_OFFSET_RE.test(val)));
+
+export const parseHeroMediaOffsetPx = (align: SiteHeroMediaAlign | undefined): number | null => {
+  if (!align || align === 'start') return 0;
+  if (align === 'title') return 32;
+  const m = align.match(/^offset:(\d+)px$/);
+  return m ? Math.min(160, Math.max(0, Number.parseInt(m[1], 10))) : null;
+};
+
+export const resolveHeroMediaVerticalProps = (align: SiteHeroMediaAlign | undefined): { className: string; style?: Record<string, string> } => {
+  if (align === 'center') return { className: 'lg:self-center' };
+  if (align === 'end') return { className: 'lg:self-end' };
+  const px = parseHeroMediaOffsetPx(align) ?? 0;
+  return px > 0 ? { className: 'lg:self-start lg:mt-(--hero-media-mt)', style: { '--hero-media-mt': `${px}px` } } : { className: 'lg:self-start' };
+};
+
+export const HERO_FRAME_STYLES: Array<{ key: SiteHeroFrameStyle; label: string; hint: string }> = [
+  { key: 'none', label: 'Sin marco', hint: 'Flota directo sobre el fondo.' },
+  { key: 'subtle', label: 'Marco sutil adaptable', hint: 'Borde y superficie suaves que cambian entre modo claro y oscuro.' },
+  { key: 'card', label: 'Tarjeta destacada', hint: 'Contenedor con acento institucional adaptable a claro y oscuro.' },
+  { key: 'media_only', label: 'Solo marco en multimedia', hint: 'Bisel adaptable únicamente alrededor de la foto o video.' },
+];
+
+export const HERO_BLOCK_SIZES: Array<{ key: SiteHeroBlockSize; label: string }> = [
+  { key: 'sm', label: 'Pequeño' },
+  { key: 'md', label: 'Mediano' },
+  { key: 'lg', label: 'Grande' },
+];
+
+export const HERO_CONTENT_BLOCKS: Array<{ key: SiteHeroContentBlockKey; label: string }> = [
+  { key: 'badge', label: 'Etiqueta superior' },
+  { key: 'title', label: 'Título principal (H1)' },
+  { key: 'subtitle', label: 'Subtítulo' },
+  { key: 'lines', label: 'Frases con ícono y respaldo' },
+  { key: 'promo', label: 'Banda de promoción' },
+  { key: 'highlights', label: 'Tarjetas destacadas' },
+  { key: 'ctas', label: 'Botones de acción' },
+];
+
+export const DEFAULT_HERO_CONTENT_ORDER: SiteHeroContentBlockKey[] = ['badge', 'title', 'subtitle', 'lines', 'promo', 'highlights', 'ctas'];
+
+export const resolveHeroContentOrder = (order: string[] | undefined): SiteHeroContentBlockKey[] => {
+  const validSet = new Set<string>(DEFAULT_HERO_CONTENT_ORDER);
+  const out: SiteHeroContentBlockKey[] = [];
+  for (const item of order ?? []) {
+    if (validSet.has(item) && !out.includes(item as SiteHeroContentBlockKey)) {
+      out.push(item as SiteHeroContentBlockKey);
+    }
+  }
+  for (const fallback of DEFAULT_HERO_CONTENT_ORDER) {
+    if (!out.includes(fallback)) out.push(fallback);
+  }
+  return out;
+};
+
+// Shared light/dark adaptive frames used by both InstitutionHeroSplit and SiteHeroLivePreview
+export const splitHeroOuterFrameClass: Record<SiteHeroFrameStyle, string> = {
+  none: '',
+  media_only: '',
+  subtle:
+    'rounded-[calc(var(--site-radius)+0.5rem)] border border-slate-200/90 bg-slate-50/85 ring-1 ring-slate-950/[0.03] shadow-[0_14px_38px_-22px_rgb(15_23_42/0.16)] dark:border-white/[0.12] dark:bg-slate-900/55 dark:ring-white/[0.04] dark:shadow-[0_18px_46px_-22px_rgb(0_0_0/0.7)]',
+  card: 'rounded-[calc(var(--site-radius)+0.5rem)] border border-brand/25 bg-linear-to-br from-white via-slate-50/95 to-brand-soft/40 ring-1 ring-brand/10 shadow-[0_20px_50px_-24px_rgb(15_23_42/0.22)] dark:border-brand/35 dark:from-slate-900/90 dark:via-slate-900/75 dark:to-brand-soft/20 dark:ring-white/[0.06] dark:shadow-[0_22px_56px_-24px_rgb(0_0_0/0.78)]',
+};
+
+export const splitHeroMediaBezelClass: Record<SiteHeroFrameStyle, string> = {
+  none: '',
+  subtle: 'rounded-[1.6rem] border border-slate-200/90 bg-white/90 p-1.5 shadow-sm dark:border-white/[0.12] dark:bg-white/[0.05]',
+  card: 'rounded-[1.65rem] border border-brand/20 bg-white/95 p-2 shadow-md dark:border-white/15 dark:bg-slate-950/65',
+  media_only:
+    'rounded-[1.65rem] border border-slate-200/95 bg-white/95 p-2 shadow-md ring-1 ring-slate-950/[0.04] dark:border-white/15 dark:bg-slate-900/80 dark:ring-white/[0.06]',
+};
 
 export const splitHeroFontStyle = (style: SiteHeroFontStyle | undefined): { headingFont?: string; accentFont?: string } => {
   const chosen = style ?? 'modern';
@@ -397,7 +492,25 @@ export const emptySiteHero = (): SiteHeroContent => ({
   promo: { enabled: false, label: '', oldValue: '', value: '', note: '', icon: 'tag', tone: 'warm', noteStyle: 'pill' },
   primaryCta: { label: '', href: '', icon: '' },
   slides: [],
-  layout: { align: 'left', titleGradient: 'asterisks', hideBadge: false, hideSubtitle: false, hideHighlights: false, highlightStyle: 'soft', hidePrimaryCta: false, titleSize: 'default', subtitleSize: 'md', fontStyle: 'modern', ctaSize: 'md' },
+  layout: {
+    align: 'left',
+    titleGradient: 'asterisks',
+    hideBadge: false,
+    hideSubtitle: false,
+    hideHighlights: false,
+    highlightStyle: 'soft',
+    hidePrimaryCta: false,
+    titleSize: 'default',
+    subtitleSize: 'md',
+    fontStyle: 'modern',
+    ctaSize: 'md',
+    mediaPosition: 'right',
+    frameStyle: 'none',
+    sectionSize: 'md',
+    mediaSize: 'md',
+    contentOrder: [...DEFAULT_HERO_CONTENT_ORDER],
+    mediaAlign: 'start',
+  },
   featureLine: { enabled: false, icon: 'laptop', text: '' },
   trustLine: { enabled: false, icon: 'landmark', text: '' },
   secondaryCta: { hide: false, kind: 'whatsapp', label: '', href: '', icon: '', style: 'whatsapp' },
@@ -413,7 +526,25 @@ export const resolveSiteHero = (
         promo?: Partial<{ enabled: boolean; label: string; oldValue: string; value: string; note: string; icon: string; tone: string; noteStyle: string }>;
         primaryCta?: Partial<{ label: string; href: string; icon: string }>;
         slides?: Array<Partial<{ kind: string; url: string; alt: string; posterUrl: string; caption: string }>>;
-        layout?: Partial<{ align: string; titleGradient: string; hideBadge: boolean; hideSubtitle: boolean; hideHighlights: boolean; highlightStyle: string; hidePrimaryCta: boolean; titleSize: string; subtitleSize: string; fontStyle: string; ctaSize: string }>;
+        layout?: Partial<{
+          align: string;
+          titleGradient: string;
+          hideBadge: boolean;
+          hideSubtitle: boolean;
+          hideHighlights: boolean;
+          highlightStyle: string;
+          hidePrimaryCta: boolean;
+          titleSize: string;
+          subtitleSize: string;
+          fontStyle: string;
+          ctaSize: string;
+          mediaPosition: string;
+          frameStyle: string;
+          sectionSize: string;
+          mediaSize: string;
+          contentOrder: string[];
+          mediaAlign: string;
+        }>;
         featureLine?: Partial<{ enabled: boolean; icon: string; text: string }>;
         trustLine?: Partial<{ enabled: boolean; icon: string; text: string }>;
         secondaryCta?: Partial<{ hide: boolean; kind: string; label: string; href: string; icon: string; style: string }>;
@@ -449,6 +580,12 @@ export const resolveSiteHero = (
       subtitleSize: pickKey(remote?.layout?.subtitleSize, HERO_SUBTITLE_SIZES, base.layout.subtitleSize),
       fontStyle: pickKey(remote?.layout?.fontStyle, HERO_FONT_STYLES, base.layout.fontStyle),
       ctaSize: pickKey(remote?.layout?.ctaSize, HERO_CTA_SIZES, base.layout.ctaSize),
+      mediaPosition: pickKey(remote?.layout?.mediaPosition, HERO_MEDIA_POSITIONS, base.layout.mediaPosition),
+      frameStyle: pickKey(remote?.layout?.frameStyle, HERO_FRAME_STYLES, base.layout.frameStyle),
+      sectionSize: pickKey(remote?.layout?.sectionSize, HERO_BLOCK_SIZES, base.layout.sectionSize),
+      mediaSize: pickKey(remote?.layout?.mediaSize, HERO_BLOCK_SIZES, base.layout.mediaSize),
+      contentOrder: resolveHeroContentOrder(remote?.layout?.contentOrder),
+      mediaAlign: isValidHeroMediaAlign(remote?.layout?.mediaAlign) ? remote.layout.mediaAlign : base.layout.mediaAlign,
     },
     featureLine: { ...base.featureLine, ...remote?.featureLine },
     trustLine: { ...base.trustLine, ...remote?.trustLine },
@@ -684,26 +821,70 @@ export const clampHeroTitleSize = (text: string, chosen: SiteHeroTitleSize): Sit
   return chosen;
 };
 
-// Complete realistic demo configuration so admins can preview every landing section, button, map & radius immediately
-export const buildDemoSiteShowcasePreset = (current: { logoUrl: string; primaryColor: string; accentColor: string; type: InstitutionType }) => {
+// Converts a tenant Google Maps link (full URL, coordinates, place) or address/city into a safe https embed URL
+export const resolveGoogleMapsEmbedUrl = ({ mapsUrl, address, city }: { mapsUrl: string; address: string; city: string }): string => {
+  const raw = mapsUrl.trim();
+  if (raw) {
+    try {
+      const u = new URL(raw);
+      if (u.protocol === 'https:' && (u.hostname.includes('google.') || u.hostname === 'maps.app.goo.gl' || u.hostname === 'goo.gl')) {
+        if (u.pathname.startsWith('/maps/embed') || u.searchParams.get('output') === 'embed') {
+          return u.toString();
+        }
+        const q = u.searchParams.get('q') ?? u.searchParams.get('query');
+        if (q) return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed`;
+        const atMatch = u.pathname.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+        if (atMatch) return `https://maps.google.com/maps?q=${atMatch[1]},${atMatch[2]}&z=16&output=embed`;
+        const placeMatch = u.pathname.match(/\/maps\/place\/([^/]+)/);
+        if (placeMatch?.[1]) {
+          return `https://maps.google.com/maps?q=${encodeURIComponent(decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')))}&z=16&output=embed`;
+        }
+      }
+    } catch {
+      // fall through to address/city query
+    }
+  }
+  const fallbackQuery = [address.trim(), city.trim()].filter(Boolean).join(', ');
+  if (!fallbackQuery) return '';
+  return `https://maps.google.com/maps?q=${encodeURIComponent(fallbackQuery)}&z=16&output=embed`;
+};
+
+// Complete realistic dev-only demo configuration preserving real deployed institution identity & contacts when present
+export const buildDemoSiteShowcasePreset = (current: {
+  displayName?: string;
+  tagline?: string;
+  description?: string;
+  logoUrl: string;
+  primaryColor: string;
+  accentColor: string;
+  phone?: string;
+  whatsappNumber?: string;
+  address?: string;
+  city?: string;
+  mapsUrl?: string;
+  emailInfo?: string;
+  emailSupport?: string;
+  emailPrivacy?: string;
+  type: InstitutionType;
+}) => {
   const baseSections = defaultSiteSections(current.type);
   const sectionVariants = Object.fromEntries(SITE_SECTION_KEYS.map((k) => [k, SITE_VARIANTS[k][0].key])) as Record<SiteSectionKey, string>;
   return {
-    displayName: 'Colegio San Martín de Porres',
-    tagline: 'Excelencia educativa · Inicial, Primaria y Secundaria',
-    description: 'Formación integral con acompañamiento cercano, aulas modernas y plataforma digital para familias y estudiantes.',
+    displayName: current.displayName?.trim() ?? '',
+    tagline: current.tagline?.trim() || 'Excelencia educativa · Inicial, Primaria y Secundaria',
+    description: current.description?.trim() || 'Formación integral con acompañamiento cercano, aulas modernas y plataforma digital para familias y estudiantes.',
     logoUrl: HTTPS_URL.test(current.logoUrl) ? current.logoUrl : '',
     primaryColor: current.primaryColor || '#1d4ed8',
     accentColor: current.accentColor || '#0ea5e9',
-    phone: '(066) 31-4820',
-    whatsappNumber: '51987654321',
+    phone: current.phone?.trim() || '(066) 31-4820',
+    whatsappNumber: current.whatsappNumber?.trim() || '51987654321',
     whatsappMessage: 'Hola, quisiera información sobre vacantes y matrícula 2026.',
-    emailInfo: 'admision@sanmartin.edu.pe',
-    emailSupport: 'soporte@sanmartin.edu.pe',
-    emailPrivacy: 'privacidad@sanmartin.edu.pe',
-    address: 'Av. Mariscal Cáceres 420, Huamanga',
-    city: 'Ayacucho, Perú',
-    mapsUrl: 'https://maps.google.com/?q=-13.1631,-74.2236',
+    emailInfo: current.emailInfo?.trim() || 'admision@institucion.edu.pe',
+    emailSupport: current.emailSupport?.trim() || 'soporte@institucion.edu.pe',
+    emailPrivacy: current.emailPrivacy?.trim() || 'privacidad@institucion.edu.pe',
+    address: current.address?.trim() || 'Av. Mariscal Cáceres 420, Huamanga',
+    city: current.city?.trim() || 'Ayacucho, Perú',
+    mapsUrl: current.mapsUrl?.trim() || 'https://maps.google.com/?q=-13.1631,-74.2236',
     heroBadge: 'ADMISIÓN 2026 · VACANTES ABIERTAS',
     heroTitle: 'Educación que *transforma* el futuro de tus hijos',
     heroSubtitle: 'Aprendizaje activo, inglés intensivo y seguimiento diario en nuestra *plataforma escolar*.\nInicial, Primaria y Secundaria en un solo campus.',
@@ -717,8 +898,8 @@ export const buildDemoSiteShowcasePreset = (current: { logoUrl: string; primaryC
       promo: { enabled: true, label: 'MATRÍCULA 2026', oldValue: 'S/ 350', value: 'S/ 250', note: 'Sin cuota de ingreso', icon: 'sparkles', tone: 'warm', noteStyle: 'pill' },
       primaryCta: { label: 'Matricúlate hoy', href: '#matricula', icon: 'graduation' },
       slides: [
-        { kind: 'youtube', url: 'https://www.youtube.com/watch?v=SXcFYnHSG08', alt: 'Presentación institucional', posterUrl: '', caption: 'Conoce nuestro campus' },
         { kind: 'image', url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1280&q=80', alt: 'Estudiantes trabajando en aula moderna', posterUrl: '', caption: 'Aulas equipadas' },
+        { kind: 'image', url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1280&q=80', alt: 'Campus educativo y biblioteca escolar', posterUrl: '', caption: 'Campus institucional' },
       ],
       layout: {
         align: 'left',
@@ -732,6 +913,12 @@ export const buildDemoSiteShowcasePreset = (current: { logoUrl: string; primaryC
         subtitleSize: 'md',
         fontStyle: 'modern',
         ctaSize: 'md',
+        mediaPosition: 'right',
+        frameStyle: 'subtle',
+        sectionSize: 'md',
+        mediaSize: 'md',
+        contentOrder: [...DEFAULT_HERO_CONTENT_ORDER],
+        mediaAlign: 'start',
       },
       featureLine: { enabled: true, icon: 'laptop', text: 'Plataforma *ListerCore* para familias y estudiantes' },
       trustLine: { enabled: true, icon: 'landmark', text: 'Autorizado por el *Ministerio de Educación*' },

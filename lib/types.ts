@@ -91,7 +91,12 @@ export type SiteHeroHighlightStyle = 'soft' | 'solid';
 export type SiteHeroTitleSize = 'compact' | 'default' | 'large' | 'display';
 export type SiteHeroSubtitleSize = 'sm' | 'md' | 'lg';
 export type SiteHeroFontStyle = 'modern' | 'editorial' | 'geometric' | 'humanist' | 'tech';
-export type SiteHeroCtaSize = 'md' | 'lg';
+export type SiteHeroCtaSize = 'sm' | 'md' | 'lg';
+export type SiteHeroMediaPosition = 'right' | 'left' | 'bottom' | 'top';
+export type SiteHeroFrameStyle = 'none' | 'subtle' | 'card' | 'media_only';
+export type SiteHeroBlockSize = 'sm' | 'md' | 'lg';
+export type SiteHeroContentBlockKey = 'badge' | 'title' | 'subtitle' | 'lines' | 'promo' | 'highlights' | 'ctas';
+export type SiteHeroMediaAlign = 'start' | 'title' | 'center' | 'end' | `offset:${number}px`;
 export type SiteHeroSecondaryKind = 'whatsapp' | 'custom';
 export type SiteHeroSecondaryStyle = 'whatsapp' | 'outline' | 'soft';
 export type SiteHeroMediaControlsMode = 'dock' | 'overlay' | 'minimal';
@@ -139,6 +144,12 @@ export interface SiteHeroLayout {
   subtitleSize: SiteHeroSubtitleSize;
   fontStyle: SiteHeroFontStyle;
   ctaSize: SiteHeroCtaSize;
+  mediaPosition: SiteHeroMediaPosition;
+  frameStyle: SiteHeroFrameStyle;
+  sectionSize: SiteHeroBlockSize;
+  mediaSize: SiteHeroBlockSize;
+  contentOrder: SiteHeroContentBlockKey[];
+  mediaAlign: SiteHeroMediaAlign;
 }
 
 export interface SiteHeroLine {

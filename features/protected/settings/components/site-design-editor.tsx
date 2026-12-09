@@ -188,6 +188,12 @@ export const SiteHeroTypeEditor = ({
   <fieldset disabled={!canEdit}>
     <legend className="text-sm font-semibold text-foreground">Tipo de portada (Hero)</legend>
     <p className="mt-0.5 mb-3 text-xs text-muted-foreground">Elige la composición de la primera pantalla y configura aquí sus textos, destacados, botones y multimedia.</p>
+    {/* The vivid style draws its own cover (institution-hero-vivid): the type picked here only applies to the other styles */}
+    {design.style === 'vivid' && (
+      <p role="note" className="mb-3 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-xs leading-5 text-foreground">
+        Con el estilo <strong>Vistoso</strong> la portada es la propia del estilo: usa la foto o el video de portada, la etiqueta, el título, el subtítulo y los destacados de abajo. El tipo que elijas aquí se aplica cuando vuelvas a otro estilo.
+      </p>
+    )}
     <div role="radiogroup" aria-label="Tipo de portada" className="grid gap-3 sm:grid-cols-2">
       {SITE_HERO_VARIANTS.map(({ key, label, hint }) => (
         <label
@@ -216,7 +222,7 @@ export const SiteHeroTypeEditor = ({
         </label>
       ))}
     </div>
-    {design.variants.hero === 'split_showcase' ? splitShowcaseSlot : coverHeroSlot}
+    {design.variants.hero === 'split_showcase' && design.style !== 'vivid' ? splitShowcaseSlot : coverHeroSlot}
   </fieldset>
 );
 

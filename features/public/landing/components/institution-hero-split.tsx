@@ -1,63 +1,61 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { JSX, ReactNode } from 'react';
+import type { CSSProperties, JSX, ReactNode } from 'react';
 import {
   ArrowRight,
   Award,
-  BadgeCheck,
-  BookOpen,
   CalendarDays,
   Clock,
   Flame,
-  Globe,
   GraduationCap,
-  Heart,
   Landmark,
   Laptop,
   LogIn,
-  MapPin,
   MessageCircle,
   PenLine,
   Percent,
   Phone,
   Send,
-  ShieldCheck,
-  Smartphone,
   Sparkles,
   Star,
   Tag,
-  Users,
-  Video,
 } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { cloudinarySized } from '@/lib/brand';
 import { revealDelay } from '@/lib/reveal';
-import { clampHeroTitleSize, heroCtaLabel, resolveHeroMediaRadiusCss, SITE_HREF, splitHeroFontStyle, splitHeroSubtitleClass, splitHeroTitleClass } from '@/lib/site-sections';
-import type { SiteBackgroundStyle, SiteConfig, SiteHeroHighlightStyle, SiteHeroPromoTone, SiteHeroSecondaryStyle, SiteHeroSlide, SiteHighlight } from '@/lib/types';
+import {
+  clampHeroTitleSize,
+  DEFAULT_HERO_CONTENT_ORDER,
+  heroCtaLabel,
+  plainTitle,
+  resolveHeroMediaRadiusCss,
+  resolveHeroMediaVerticalProps,
+  SITE_HREF,
+  splitHeroFontStyle,
+  splitHeroMediaBezelClass,
+  splitHeroOuterFrameClass,
+  splitHeroSubtitleClass,
+  splitHeroTitleClass,
+} from '@/lib/site-sections';
+import type {
+  SiteBackgroundStyle,
+  SiteConfig,
+  SiteHeroBlockSize,
+  SiteHeroContentBlockKey,
+  SiteHeroCtaSize,
+  SiteHeroFrameStyle,
+  SiteHeroHighlightStyle,
+  SiteHeroMediaPosition,
+  SiteHeroPromoTone,
+  SiteHeroSecondaryStyle,
+  SiteHeroSlide,
+  SiteHighlight,
+} from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { benefitIcons } from '../data/benefit-icons';
 import { HeroShowcaseMedia } from './hero-showcase-media';
 import { Highlighted } from './highlighted';
-
-const benefitIcons: Record<string, IconInput> = {
-  award: Award,
-  graduation: GraduationCap,
-  clock: Clock,
-  calendar: CalendarDays,
-  smartphone: Smartphone,
-  laptop: Laptop,
-  video: Video,
-  globe: Globe,
-  landmark: Landmark,
-  users: Users,
-  book: BookOpen,
-  shield: ShieldCheck,
-  'badge-check': BadgeCheck,
-  sparkles: Sparkles,
-  map: MapPin,
-  heart: Heart,
-  star: Star,
-};
 
 const ctaIcons: Record<string, IconInput> = {
   graduation: GraduationCap,
@@ -92,31 +90,83 @@ const secondaryCtaStyles: Record<SiteHeroSecondaryStyle, string> = {
   soft: 'inline-flex items-center justify-center gap-2 rounded-full border border-brand/20 bg-brand-soft font-semibold text-brand transition-colors hover:bg-brand/15 focus-visible:ring-3 focus-visible:ring-brand/30 focus-visible:outline-none',
 };
 
-// Grid of the highlight cards for each count, so one to four never leave a gap
-const highlightGrid: Record<number, string> = {
-  1: 'grid-cols-1 sm:max-w-sm',
-  2: 'grid-cols-1 sm:grid-cols-2',
-  3: 'grid-cols-1 sm:grid-cols-3',
-  4: 'grid-cols-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4',
+const ctaSizes: Record<SiteHeroCtaSize, string> = {
+  sm: 'h-10 px-5 text-sm',
+  md: 'h-12 px-6 text-base',
+  lg: 'h-13 px-7 text-base md:text-lg',
 };
 
-const HighlightCards = ({ items, style, centered }: { items: SiteHighlight[]; style: SiteHeroHighlightStyle; centered: boolean }): JSX.Element => {
+const sectionPaddingBySize: Record<SiteHeroBlockSize, string> = {
+  sm: 'py-6 lg:py-8',
+  md: 'pt-8 pb-12 lg:pt-10 lg:pb-16',
+  lg: 'pt-12 pb-16 lg:pt-16 lg:pb-24',
+};
+
+const framePaddingBySize: Record<SiteHeroBlockSize, string> = {
+  sm: 'p-4 md:p-6 lg:p-7',
+  md: 'p-6 md:p-8 lg:p-9',
+  lg: 'p-7 md:p-10 lg:p-12',
+};
+
+const gridGapBySize: Record<SiteHeroBlockSize, string> = {
+  sm: 'gap-5 lg:gap-8',
+  md: 'gap-7 lg:gap-10',
+  lg: 'gap-10 lg:gap-14',
+};
+
+const stackGapBySize: Record<SiteHeroBlockSize, string> = {
+  sm: 'space-y-3',
+  md: 'space-y-4',
+  lg: 'space-y-5',
+};
+
+const horizontalGridBySize: Record<'right' | 'left', Record<SiteHeroBlockSize, string>> = {
+  right: {
+    sm: 'lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.78fr)]',
+    md: 'lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]',
+    lg: 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.22fr)]',
+  },
+  left: {
+    sm: 'lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.3fr)]',
+    md: 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]',
+    lg: 'lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.9fr)]',
+  },
+};
+
+const verticalMediaWidthBySize: Record<SiteHeroBlockSize, string> = {
+  sm: 'mx-auto w-full max-w-xl',
+  md: 'mx-auto w-full max-w-3xl',
+  lg: 'mx-auto w-full max-w-5xl',
+};
+
+// Container-aware highlight card grid so 4 cards form a spacious 2x2 grid in split mode and 4 across when stacked
+const highlightGrid: Record<number, string> = {
+  1: 'grid-cols-1 max-w-md',
+  2: 'grid-cols-1 @[20rem]:grid-cols-2',
+  3: 'grid-cols-1 @[20rem]:grid-cols-2 @[38rem]:grid-cols-3',
+  4: 'grid-cols-1 @[20rem]:grid-cols-2 @[46rem]:grid-cols-4',
+};
+
+const HighlightCards = ({ items, style, centered, size = 'md' }: { items: SiteHighlight[]; style: SiteHeroHighlightStyle; centered: boolean; size?: SiteHeroBlockSize }): JSX.Element => {
   // Icons only when dirección chose at least one; the others then take a neutral star so the cards line up
   const withIcons = items.some(({ icon }) => icon);
   const solid = style === 'solid';
+  const cardPad = size === 'sm' ? 'p-2.5' : size === 'lg' ? 'p-4' : 'p-3';
+  const iconBox = size === 'sm' ? 'size-8' : size === 'lg' ? 'size-10' : 'size-9';
+  const titleCls = size === 'sm' ? 'text-xs' : size === 'lg' ? 'text-base' : 'text-sm';
   return (
-    <ul data-reveal style={revealDelay(240)} className={cn('mt-6 grid gap-3', highlightGrid[items.length], centered && items.length === 1 && 'mx-auto')}>
+    <ul data-reveal style={revealDelay(240)} className={cn('grid gap-3', highlightGrid[items.length], centered && items.length === 1 && 'mx-auto')}>
       {items.map(
         ({ title, text, icon }, i): JSX.Element => (
-          <li key={`${title}-${i}`} className="flex items-start gap-2.5 rounded-(--site-radius-sm) border border-(--site-card-border) bg-(--site-card) p-3 text-left shadow-(--site-shadow)">
+          <li key={`${title}-${i}`} className={cn('flex items-start gap-2.5 rounded-(--site-radius-sm) border border-(--site-card-border) bg-(--site-card) text-left shadow-(--site-shadow)', cardPad)}>
             {withIcons && (
-              <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-(--site-radius-sm)', solid ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand')}>
-                <MorphIcon icon={benefitIcons[icon] ?? Star} size={17} />
+              <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center rounded-(--site-radius-sm)', iconBox, solid ? 'bg-brand-solid text-white' : 'bg-brand-soft text-brand')}>
+                <MorphIcon icon={benefitIcons[icon] ?? Star} size={size === 'sm' ? 15 : 17} />
               </span>
             )}
             <span className="min-w-0">
-              <span className="block text-sm leading-tight font-semibold [overflow-wrap:anywhere] text-foreground">{title}</span>
-              {text && <span className="mt-0.5 block text-xs leading-4 [overflow-wrap:anywhere] text-muted-foreground">{text}</span>}
+              <span className={cn('block leading-snug font-semibold wrap-break-word text-foreground', titleCls)}>{title}</span>
+              {text && <span className="mt-0.5 block text-xs leading-4 wrap-break-word text-muted-foreground">{text}</span>}
             </span>
           </li>
         ),
@@ -147,11 +197,21 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
   const centered = layout?.align === 'center';
   const bgVariant = (brand?.design.variants.background as SiteBackgroundStyle | undefined) ?? 'grid';
   const fonts = splitHeroFontStyle(layout?.fontStyle);
-  const effectiveTitleSize = clampHeroTitleSize(hero?.title || site.name, layout?.titleSize ?? 'default');
+  const rawTitle = hero?.title || site.name;
+  const effectiveTitleSize = clampHeroTitleSize(rawTitle, layout?.titleSize ?? 'default');
   const titleSizeClass = splitHeroTitleClass[effectiveTitleSize];
   const subtitleSizeClass = splitHeroSubtitleClass[layout?.subtitleSize ?? 'md'];
-  const ctaLarge = layout?.ctaSize === 'lg';
-  const ctaSizeClass = ctaLarge ? 'h-13 px-7 text-base md:text-lg' : 'h-12 px-6 text-base';
+  const ctaSizeClass = ctaSizes[layout?.ctaSize ?? 'md'];
+  const mediaPosition: SiteHeroMediaPosition = layout?.mediaPosition ?? 'right';
+  const frameStyle: SiteHeroFrameStyle = layout?.frameStyle ?? 'none';
+  const sectionSize: SiteHeroBlockSize = layout?.sectionSize ?? 'md';
+  const mediaSize: SiteHeroBlockSize = layout?.mediaSize ?? 'md';
+  const isHorizontal = mediaPosition === 'right' || mediaPosition === 'left';
+  const isMediaFirst = mediaPosition === 'left' || mediaPosition === 'top';
+  const mediaVert = resolveHeroMediaVerticalProps(layout?.mediaAlign);
+  const hasOuterFrame = frameStyle === 'subtle' || frameStyle === 'card';
+  const contentOrder = layout?.contentOrder ?? DEFAULT_HERO_CONTENT_ORDER;
+
   const highlights = layout?.hideHighlights ? [] : (hero?.highlights ?? []);
   const promo = hero?.promo;
   const showPromo = Boolean(promo?.enabled && promo.value.trim());
@@ -184,36 +244,36 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
 
   // Media: dirección's slides, else the uploaded cover image, else the brand card below
   const slides: SiteHeroSlide[] = hero?.slides.length ? hero.slides : brand?.heroUrl ? [{ kind: 'image', url: brand.heroUrl, alt: `Portada de ${site.name}`, posterUrl: '', caption: '' }] : [];
+  const mediaRadiusCss = resolveHeroMediaRadiusCss(hero?.media.radius);
 
-  return (
-    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
-      {bgVariant !== 'none' && <div aria-hidden="true" className="absolute inset-0 -z-1 bg-[radial-gradient(ellipse_at_85%_0%,var(--brand-soft),transparent_55%)]" />}
-      <div className="mx-auto grid w-full max-w-[84rem] gap-10 px-6 pt-10 pb-14 md:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-center lg:gap-12 lg:pt-14 lg:pb-20">
-        <div className={cn('min-w-0 overflow-hidden', centered && 'text-center')} style={fonts.accentFont ? { fontFamily: fonts.accentFont } : undefined}>
-          {showBadge && (
-            <p data-reveal className={cn('inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-semibold tracking-wider [overflow-wrap:anywhere] text-muted-foreground uppercase backdrop-blur-sm')}>
-              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
-              {hero?.badge || site.tagline}
-            </p>
-          )}
-
-          <h1
-            id="hero-title"
-            data-reveal
-            style={{ ...revealDelay(60), ...(fonts.headingFont ? { fontFamily: fonts.headingFont } : {}) }}
-            className={cn('mt-4 max-w-full leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-foreground', titleSizeClass, layout?.titleGradient === 'full' && 'text-gradient')}
-          >
-            {layout?.titleGradient === 'full' ? hero?.title || site.name : <Highlighted text={hero?.title || site.name} />}
-          </h1>
-
-          {showSubtitle && (
-            <p data-reveal style={revealDelay(110)} className={cn('mt-4 max-w-xl font-medium whitespace-pre-line text-pretty [overflow-wrap:anywhere] text-foreground/85', subtitleSizeClass, centered && 'mx-auto')}>
-              <Highlighted text={subtitleText} markClassName="font-bold text-brand" />
-            </p>
-          )}
-
+  const blocks: Record<SiteHeroContentBlockKey, JSX.Element | null> = {
+    badge: showBadge ? (
+      <p key="badge" data-reveal className={cn('inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 text-xs font-semibold tracking-wider [overflow-wrap:anywhere] text-muted-foreground uppercase backdrop-blur-sm')}>
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
+        {hero?.badge || site.tagline}
+      </p>
+    ) : null,
+    title: (
+      <h1
+        key="title"
+        id="hero-title"
+        data-reveal
+        style={{ ...revealDelay(60), ...(fonts.headingFont ? { fontFamily: fonts.headingFont } : {}) }}
+        className={cn('max-w-full leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-foreground', titleSizeClass, layout?.titleGradient === 'full' && 'text-gradient')}
+      >
+        {layout?.titleGradient === 'full' ? plainTitle(rawTitle) : <Highlighted text={rawTitle} />}
+      </h1>
+    ),
+    subtitle: showSubtitle ? (
+      <p key="subtitle" data-reveal style={revealDelay(110)} className={cn('max-w-xl font-medium whitespace-pre-line text-pretty [overflow-wrap:anywhere] text-foreground/85', subtitleSizeClass, centered && 'mx-auto')}>
+        <Highlighted text={subtitleText} markClassName="font-bold text-brand" />
+      </p>
+    ) : null,
+    lines:
+      showFeatureLine || showTrustLine ? (
+        <div key="lines" className="space-y-1.5">
           {showFeatureLine && featureLine && (
-            <p data-reveal style={revealDelay(140)} className={cn('mt-2.5 flex max-w-full items-center gap-2 text-base font-semibold [overflow-wrap:anywhere] text-foreground md:text-lg', centered ? 'justify-center' : 'justify-start')}>
+            <p data-reveal style={revealDelay(140)} className={cn('flex max-w-full items-center gap-2 text-base font-semibold [overflow-wrap:anywhere] text-foreground md:text-lg', centered ? 'justify-center' : 'justify-start')}>
               {featureLine.icon && (
                 <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand">
                   <MorphIcon icon={benefitIcons[featureLine.icon] ?? Laptop} size={16} />
@@ -224,9 +284,8 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
               </span>
             </p>
           )}
-
           {showTrustLine && trustLine && (
-            <p data-reveal style={revealDelay(160)} className={cn('mt-1.5 flex max-w-full items-center gap-1.5 text-sm font-medium [overflow-wrap:anywhere] text-muted-foreground md:text-base', centered ? 'justify-center' : 'justify-start')}>
+            <p data-reveal style={revealDelay(160)} className={cn('flex max-w-full items-center gap-1.5 text-sm font-medium [overflow-wrap:anywhere] text-muted-foreground md:text-base', centered ? 'justify-center' : 'justify-start')}>
               {trustLine.icon && (
                 <span aria-hidden="true" className="inline-flex shrink-0 text-brand">
                   <MorphIcon icon={benefitIcons[trustLine.icon] ?? Landmark} size={15} />
@@ -237,70 +296,101 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
               </span>
             </p>
           )}
-
-          {showPromo && promo && (
-            <p data-reveal style={revealDelay(190)} className={cn('mt-5 inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border px-4 py-2.5 shadow-xs', promoToneStyles[promo.tone ?? 'warm'])}>
-              {promo.icon && promoIcons[promo.icon] && (
-                <span aria-hidden="true" className="text-amber-700 dark:text-amber-300">
-                  <MorphIcon icon={promoIcons[promo.icon]} size={15} />
-                </span>
-              )}
-              {promo.label && <span className="text-xs font-extrabold tracking-[0.1em] uppercase">{promo.label}</span>}
-              {promo.oldValue && (
-                <span className="text-sm font-medium text-rose-500/80 line-through dark:text-rose-400">
-                  <span className="sr-only">Antes: </span>
-                  {promo.oldValue}
-                </span>
-              )}
-              <span className="text-2xl font-extrabold tracking-tight text-brand">
-                {promo.oldValue && <span className="sr-only">Ahora: </span>}
-                {promo.value}
-              </span>
-              {promo.note && (promo.noteStyle === 'text' ? <span className="text-xs font-bold text-(--brand-accent)">{promo.note}</span> : <span className="pill bg-brand-solid text-white">{promo.note}</span>)}
-            </p>
+        </div>
+      ) : null,
+    promo:
+      showPromo && promo ? (
+        <p key="promo" data-reveal style={revealDelay(190)} className={cn('inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border px-4 py-2.5 shadow-xs', promoToneStyles[promo.tone ?? 'warm'])}>
+          {promo.icon && promoIcons[promo.icon] && (
+            <span aria-hidden="true" className="text-amber-700 dark:text-amber-300">
+              <MorphIcon icon={promoIcons[promo.icon]} size={15} />
+            </span>
           )}
-
-          {highlights.length > 0 && <HighlightCards items={highlights} style={layout?.highlightStyle ?? 'soft'} centered={centered} />}
-
-          {(!layout?.hidePrimaryCta || showSecondary) && (
-            <div data-reveal style={revealDelay(280)} className={cn('mt-7 flex flex-wrap gap-3', centered && 'justify-center')}>
-              {!layout?.hidePrimaryCta && (
-                <CtaLink href={ctaHref} className={cn('btn-brand rounded-full shadow-sm', ctaSizeClass)}>
-                  <MorphIcon icon={ctaIcon} size={18} />
-                  <span>{ctaLabel}</span>
-                </CtaLink>
-              )}
-              {showSecondary &&
-                (secIsCustom ? (
-                  <CtaLink href={secCustomHref} className={cn(secondaryCtaStyles[secStyle], ctaSizeClass)}>
-                    {secIcon && <MorphIcon icon={secIcon} size={18} />}
-                    <span>{secLabel}</span>
-                  </CtaLink>
-                ) : (
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={cn(secondaryCtaStyles[secStyle], ctaSizeClass)}>
-                    <Image src="/icons/whatsapp-icon.svg" alt="" width={20} height={20} unoptimized className={cn('size-5', secStyle === 'whatsapp' && 'brightness-0 invert')} />
-                    <span>{secLabel}</span>
-                  </a>
-                ))}
-            </div>
+          {promo.label && <span className="text-xs font-extrabold tracking-[0.1em] uppercase">{promo.label}</span>}
+          {promo.oldValue && (
+            <span className="text-sm font-medium text-rose-500/80 line-through dark:text-rose-400">
+              <span className="sr-only">Antes: </span>
+              {promo.oldValue}
+            </span>
           )}
+          <span className="text-2xl font-extrabold tracking-tight text-brand">
+            {promo.oldValue && <span className="sr-only">Ahora: </span>}
+            {promo.value}
+          </span>
+          {promo.note && (promo.noteStyle === 'text' ? <span className="text-xs font-bold text-(--brand-accent)">{promo.note}</span> : <span className="pill bg-brand-solid text-white">{promo.note}</span>)}
+        </p>
+      ) : null,
+    highlights: highlights.length > 0 ? <HighlightCards key="highlights" items={highlights} style={layout?.highlightStyle ?? 'soft'} centered={centered} size={sectionSize} /> : null,
+    ctas:
+      !layout?.hidePrimaryCta || showSecondary ? (
+        <div key="ctas" data-reveal style={revealDelay(280)} className={cn('flex flex-wrap gap-3 pt-1', centered && 'justify-center')}>
+          {!layout?.hidePrimaryCta && (
+            <CtaLink href={ctaHref} className={cn('btn-brand rounded-full shadow-sm', ctaSizeClass)}>
+              <MorphIcon icon={ctaIcon} size={18} />
+              <span>{ctaLabel}</span>
+            </CtaLink>
+          )}
+          {showSecondary &&
+            (secIsCustom ? (
+              <CtaLink href={secCustomHref} className={cn(secondaryCtaStyles[secStyle], ctaSizeClass)}>
+                {secIcon && <MorphIcon icon={secIcon} size={18} />}
+                <span>{secLabel}</span>
+              </CtaLink>
+            ) : (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={cn(secondaryCtaStyles[secStyle], ctaSizeClass)}>
+                <Image src="/icons/whatsapp-icon.svg" alt="" width={20} height={20} unoptimized className={cn('size-5', secStyle === 'whatsapp' && 'brightness-0 invert')} />
+                <span>{secLabel}</span>
+              </a>
+            ))}
+        </div>
+      ) : null,
+  };
+
+  return (
+    <section aria-labelledby="hero-title" className={cn('relative isolate overflow-hidden px-6 md:px-8', sectionPaddingBySize[sectionSize])}>
+      {bgVariant !== 'none' && <div aria-hidden="true" className="absolute inset-0 -z-1 bg-[radial-gradient(ellipse_at_85%_0%,var(--brand-soft),transparent_55%)]" />}
+      <div
+        className={cn(
+          'mx-auto grid w-full max-w-[84rem] lg:items-start',
+          gridGapBySize[sectionSize],
+          isHorizontal ? horizontalGridBySize[mediaPosition as 'right' | 'left'][mediaSize] : 'grid-cols-1',
+          splitHeroOuterFrameClass[frameStyle],
+          hasOuterFrame && framePaddingBySize[sectionSize],
+        )}
+      >
+        <div className={cn('min-w-0 overflow-hidden @container', stackGapBySize[sectionSize], centered && 'text-center')} style={fonts.accentFont ? { fontFamily: fonts.accentFont } : undefined}>
+          {contentOrder.map((key) => blocks[key])}
         </div>
 
-        <div data-reveal style={revealDelay(160)} className="min-w-0">
-          {slides.length > 0 ? (
-            <HeroShowcaseMedia slides={slides} logo={logo} name={site.name} config={hero?.media} />
-          ) : (
-            // Nothing uploaded yet: the brand card (logo over the brand gradient), never an empty frame
-            <div style={{ borderRadius: resolveHeroMediaRadiusCss(hero?.media.radius) }} className="relative flex aspect-video flex-col items-center justify-center gap-4 overflow-hidden p-8 shadow-(--site-shadow) [background:var(--hero-name)] lg:aspect-[16/10]">
-              <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.22),transparent_55%)]" />
-              {logo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- external logo, already sized by Cloudinary
-                <img src={logo} alt={`Escudo de ${site.name}`} className="relative w-[min(45%,13rem)] drop-shadow-2xl" />
-              ) : (
-                <span className="relative text-center text-3xl font-semibold tracking-tight text-balance text-white drop-shadow md:text-4xl">{site.name}</span>
-              )}
-            </div>
+        <div
+          data-reveal
+          style={{ ...revealDelay(160), ...(isHorizontal ? mediaVert.style : {}) } as CSSProperties}
+          className={cn(
+            'min-w-0',
+            isHorizontal && mediaVert.className,
+            isMediaFirst && (isHorizontal ? 'lg:order-first' : 'order-first'),
+            !isHorizontal && verticalMediaWidthBySize[mediaSize],
           )}
+        >
+          <div
+            className={splitHeroMediaBezelClass[frameStyle]}
+            style={frameStyle !== 'none' ? { borderRadius: `calc(${mediaRadiusCss} + 6px)` } : undefined}
+          >
+            {slides.length > 0 ? (
+              <HeroShowcaseMedia slides={slides} logo={logo} name={site.name} config={hero?.media} />
+            ) : (
+              // Nothing uploaded yet: the brand card (logo over the brand gradient), never an empty frame
+              <div style={{ borderRadius: mediaRadiusCss }} className="relative flex aspect-video flex-col items-center justify-center gap-4 overflow-hidden p-8 shadow-(--site-shadow) [background:var(--hero-name)] lg:aspect-[16/10]">
+                <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(255_255_255/0.22),transparent_55%)]" />
+                {logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- external logo, already sized by Cloudinary
+                  <img src={logo} alt={`Escudo de ${site.name}`} className="relative w-[min(45%,13rem)] drop-shadow-2xl" />
+                ) : (
+                  <span className="relative text-center text-3xl font-semibold tracking-tight text-balance text-white drop-shadow md:text-4xl">{site.name}</span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

@@ -368,7 +368,8 @@ export const PublicAnnouncementShellClient = ({ institutionSlug, latestNews, nav
     );
   };
 
-  const hasWhatsApp = Boolean(site.whatsapp.number.trim());
+  // The WhatsApp button and the social dock (SiteWhatsApp) float bottom right: the bottom bar leaves them room
+  const hasFloatingButtons = Boolean(site.whatsapp.number.trim()) || (site.brand?.social.length ?? 0) > 0;
 
   return (
     <div
@@ -390,7 +391,7 @@ export const PublicAnnouncementShellClient = ({ institutionSlug, latestNews, nav
         renderBar(
           cn(
             'fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-40 overflow-hidden rounded-xl shadow-lg',
-            hasWhatsApp ? 'right-20 md:right-24' : 'right-3 md:left-6 md:right-6',
+            hasFloatingButtons ? 'right-20 md:right-24' : 'right-3 md:left-6 md:right-6',
           ),
         )}
     </div>

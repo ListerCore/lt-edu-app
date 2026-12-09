@@ -88,9 +88,9 @@ const fetchSite = async (institution: string): Promise<SiteConfig> => {
     },
     office: {
       ...siteConfig.office,
-      address: pick(s.address, siteConfig.office.address),
-      city: pick(s.city, siteConfig.office.city),
-      mapsUrl: pick(s.mapsUrl, siteConfig.office.mapsUrl),
+      address: s.address.trim(),
+      city: s.city.trim(),
+      mapsUrl: s.mapsUrl.trim(),
     },
     brand: {
       logoUrl: s.logoUrl,

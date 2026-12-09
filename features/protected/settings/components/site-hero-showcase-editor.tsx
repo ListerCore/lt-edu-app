@@ -3,7 +3,9 @@
 import Image from 'next/image';
 import { useId, type JSX } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Award,
   BadgeCheck,
   BookOpen,
@@ -22,6 +24,7 @@ import {
   PenLine,
   Percent,
   Phone,
+  RotateCcw,
   Send,
   ShieldCheck,
   Smartphone,
@@ -41,11 +44,17 @@ import { controlClassName } from '@/features/protected/academic/components/acade
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import {
   BENEFIT_ICONS,
+  DEFAULT_HERO_CONTENT_ORDER,
   HERO_ALIGNMENTS,
+  HERO_BLOCK_SIZES,
+  HERO_CONTENT_BLOCKS,
   HERO_CTA_ICONS,
   HERO_CTA_SIZES,
   HERO_FONT_STYLES,
+  HERO_FRAME_STYLES,
   HERO_HIGHLIGHT_STYLES,
+  HERO_MEDIA_ALIGNS,
+  HERO_MEDIA_POSITIONS,
   HERO_PROMO_ICONS,
   HERO_PROMO_NOTE_STYLES,
   HERO_PROMO_TONES,
@@ -55,9 +64,10 @@ import {
   HERO_TITLE_GRADIENTS,
   HERO_TITLE_SIZES,
   heroCtaLabel,
+  parseHeroMediaOffsetPx,
   SITE_HERO_LIMITS,
 } from '@/lib/site-sections';
-import type { SiteBackgroundStyle, SiteHeroContent, SiteHeroPromoIcon, SiteHighlight } from '@/lib/types';
+import type { SiteBackgroundStyle, SiteHeroContent, SiteHeroContentBlockKey, SiteHeroPromoIcon, SiteHighlight } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { SiteHeroLivePreview } from './site-hero-live-preview';
 import { SiteHeroSlidesEditor } from './site-hero-slides-editor';
@@ -240,6 +250,7 @@ export const SiteHeroShowcaseEditor = ({
         titleGradient: 'full',
         highlightStyle: 'solid',
         ctaSize: 'lg',
+        frameStyle: 'subtle',
       },
       promo: { ...promo, tone: 'warm', noteStyle: 'text' },
       secondaryCta: { ...secondaryCta, style: 'whatsapp' },
@@ -251,16 +262,29 @@ export const SiteHeroShowcaseEditor = ({
     }
   };
 
-  const componentToggles: Array<{ label: string; checked: boolean; onToggle: (next: boolean) => void }> = [
-    { label: 'Etiqueta superior', checked: !layout.hideBadge, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideBadge: !v } }) },
-    { label: 'Subtítulo', checked: !layout.hideSubtitle, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideSubtitle: !v } }) },
-    { label: 'Frase con ícono', checked: featureLine.enabled, onToggle: (v): void => onChange({ ...hero, featureLine: { ...featureLine, enabled: v } }) },
-    { label: 'Línea de respaldo', checked: trustLine.enabled, onToggle: (v): void => onChange({ ...hero, trustLine: { ...trustLine, enabled: v } }) },
-    { label: 'Promoción', checked: promo.enabled, onToggle: (v): void => onChange({ ...hero, promo: { ...promo, enabled: v } }) },
-    { label: 'Tarjetas chiquitas', checked: !layout.hideHighlights, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideHighlights: !v } }) },
-    { label: 'Botón principal', checked: !layout.hidePrimaryCta, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hidePrimaryCta: !v } }) },
-    { label: 'Botón WhatsApp / secundario', checked: !secondaryCta.hide, onToggle: (v): void => onChange({ ...hero, secondaryCta: { ...secondaryCta, hide: !v } }) },
-  ];
+  const contentOrder = layout.contentOrder ?? DEFAULT_HERO_CONTENT_ORDER;
+  const moveContentBlock = (from: number, to: number): void => {
+    if (to < 0 || to >= contentOrder.length) return;
+    const next = [...contentOrder];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    onChange({ ...hero, layout: { ...layout, contentOrder: next } });
+  };
+
+  const blockToggleMap: Partial<Record<SiteHeroContentBlockKey, { checked: boolean; onToggle: (next: boolean) => void }>> = {
+    badge: { checked: !layout.hideBadge, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideBadge: !v } }) },
+    subtitle: { checked: !layout.hideSubtitle, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideSubtitle: !v } }) },
+    lines: {
+      checked: featureLine.enabled || trustLine.enabled,
+      onToggle: (v): void => onChange({ ...hero, featureLine: { ...featureLine, enabled: v }, trustLine: { ...trustLine, enabled: v } }),
+    },
+    promo: { checked: promo.enabled, onToggle: (v): void => onChange({ ...hero, promo: { ...promo, enabled: v } }) },
+    highlights: { checked: !layout.hideHighlights, onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hideHighlights: !v } }) },
+    ctas: {
+      checked: !layout.hidePrimaryCta || !secondaryCta.hide,
+      onToggle: (v): void => onChange({ ...hero, layout: { ...layout, hidePrimaryCta: !v }, secondaryCta: { ...secondaryCta, hide: !v } }),
+    },
+  };
 
   const primaryPreviewIcon = ctaIconMap[primaryCta.icon] ?? GraduationCap;
   const secondaryPreviewIcon = secondaryCta.icon ? (ctaIconMap[secondaryCta.icon] ?? ArrowRight) : null;
@@ -283,9 +307,150 @@ export const SiteHeroShowcaseEditor = ({
         onApplyShowcasePreset={applyShowcasePreset}
       />
 
-        {/* Master Component Visibility & Typography / Sizing */}
+        {/* Master Component Visibility, Position, Order, Frame, Sizes & Typography */}
         <fieldset disabled={!canEdit} className="space-y-5 rounded-xl border border-border bg-background p-4">
-          <legend className="px-1 text-sm font-semibold text-foreground">Disposición, tipografía y tamaño de títulos</legend>
+          <legend className="px-1 text-sm font-semibold text-foreground">Posición, orden, tamaños, marco adaptable y tipografía</legend>
+
+          {/* Split Position & Theme-Adaptive Frame */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-muted-foreground">Posición en modo dividido</span>
+              <div role="radiogroup" aria-label="Posición en modo dividido" className="grid grid-cols-2 gap-1.5 rounded-lg bg-secondary p-1">
+                {HERO_MEDIA_POSITIONS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={layout.mediaPosition === key}
+                    onClick={(): void => onChange({ ...hero, layout: { ...layout, mediaPosition: key } })}
+                    className={cn('rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors', layout.mediaPosition === key ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-muted-foreground">Marco para distinguir la portada (claro y oscuro)</span>
+              <div role="radiogroup" aria-label="Marco adaptable de portada" className="grid grid-cols-2 gap-1.5">
+                {HERO_FRAME_STYLES.map(({ key, label, hint }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={layout.frameStyle === key}
+                    title={hint}
+                    onClick={(): void => onChange({ ...hero, layout: { ...layout, frameStyle: key } })}
+                    className={cn(
+                      'rounded-lg border px-2.5 py-2 text-left text-xs transition-colors',
+                      layout.frameStyle === key ? 'border-brand bg-brand-soft font-semibold text-foreground' : 'border-border text-muted-foreground hover:bg-secondary hover:text-foreground',
+                    )}
+                  >
+                    <span className="block font-semibold text-foreground">{label}</span>
+                    <span className="line-clamp-1 text-[10px] opacity-80">{hint}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="block text-xs font-medium text-muted-foreground">Posición vertical del multimedia (arriba ↔ abajo)</span>
+                <p className="text-[11px] text-muted-foreground">Sube o baja el video/imagen respecto al texto cuando está a la derecha o izquierda.</p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={0}
+                  max={160}
+                  step={4}
+                  disabled={!canEdit || layout.mediaPosition === 'top' || layout.mediaPosition === 'bottom'}
+                  aria-label="Desplazamiento vertical del multimedia en píxeles"
+                  value={parseHeroMediaOffsetPx(layout.mediaAlign) ?? 0}
+                  onChange={(e): void => {
+                    const px = Math.min(160, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+                    onChange({ ...hero, layout: { ...layout, mediaAlign: px === 0 ? 'start' : `offset:${px}px` } });
+                  }}
+                  className="h-8 w-16 rounded-md border border-input bg-background px-2 text-center text-xs font-semibold text-foreground tabular-nums disabled:opacity-50"
+                />
+                <span className="text-xs text-muted-foreground">px</span>
+              </div>
+            </div>
+            <div role="radiogroup" aria-label="Alineación vertical del multimedia" className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1 sm:grid-cols-4">
+              {HERO_MEDIA_ALIGNS.map(({ key, label, hint }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  title={hint}
+                  aria-checked={layout.mediaAlign === key}
+                  disabled={!canEdit || layout.mediaPosition === 'top' || layout.mediaPosition === 'bottom'}
+                  onClick={(): void => onChange({ ...hero, layout: { ...layout, mediaAlign: key } })}
+                  className={cn(
+                    'rounded-md px-2 py-1.5 text-xs font-medium transition-colors disabled:opacity-50',
+                    layout.mediaAlign === key ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={160}
+              step={4}
+              disabled={!canEdit || layout.mediaPosition === 'top' || layout.mediaPosition === 'bottom'}
+              aria-label="Deslizador de posición vertical del multimedia"
+              value={parseHeroMediaOffsetPx(layout.mediaAlign) ?? 0}
+              onChange={(e): void => {
+                const px = Math.min(160, Math.max(0, Number.parseInt(e.target.value, 10) || 0));
+                onChange({ ...hero, layout: { ...layout, mediaAlign: px === 0 ? 'start' : `offset:${px}px` } });
+              }}
+              className="h-2 w-full cursor-pointer accent-(--brand) disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </div>
+
+          <div className="grid gap-4 border-t border-border pt-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-muted-foreground">Tamaño general de la portada</span>
+              <div role="radiogroup" aria-label="Tamaño general de la portada" className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1">
+                {HERO_BLOCK_SIZES.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={layout.sectionSize === key}
+                    onClick={(): void => onChange({ ...hero, layout: { ...layout, sectionSize: key } })}
+                    className={cn('rounded-md px-2 py-1.5 text-xs font-medium transition-colors', layout.sectionSize === key ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium text-muted-foreground">Tamaño del panel multimedia</span>
+              <div role="radiogroup" aria-label="Tamaño del panel multimedia" className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1">
+                {HERO_BLOCK_SIZES.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={layout.mediaSize === key}
+                    onClick={(): void => onChange({ ...hero, layout: { ...layout, mediaSize: key } })}
+                    className={cn('rounded-md px-2 py-1.5 text-xs font-medium transition-colors', layout.mediaSize === key ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground')}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -389,14 +554,55 @@ export const SiteHeroShowcaseEditor = ({
             </div>
           </div>
 
-          {/* Component visibility switches */}
-          <div className="grid gap-2.5 border-t border-border pt-3 sm:grid-cols-2 lg:grid-cols-4">
-            {componentToggles.map(({ label, checked, onToggle }) => (
-              <label key={label} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground">
-                <span>{label}</span>
-                <Switch checked={checked} disabled={!canEdit} onCheckedChange={onToggle} />
-              </label>
-            ))}
+          {/* Component Order & Visibility */}
+          <div className="space-y-2 border-t border-border pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Orden y visibilidad de elementos de la portada</span>
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={(): void => onChange({ ...hero, layout: { ...layout, contentOrder: [...DEFAULT_HERO_CONTENT_ORDER] } })}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <MorphIcon icon={RotateCcw} size={11} />
+                Restablecer orden
+              </button>
+            </div>
+            <ol className="divide-y divide-border rounded-xl border border-border bg-surface/40">
+              {contentOrder.map((blockKey, i) => {
+                const label = HERO_CONTENT_BLOCKS.find((b) => b.key === blockKey)?.label ?? blockKey;
+                const toggle = blockToggleMap[blockKey];
+                return (
+                  <li key={blockKey} className="flex items-center gap-2 px-3 py-2 text-xs">
+                    <span className="w-4 font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
+                    <span className="flex-1 font-medium text-foreground">{label}</span>
+                    {toggle ? (
+                      <Switch checked={toggle.checked} disabled={!canEdit} onCheckedChange={toggle.onToggle} aria-label={`Mostrar ${label}`} />
+                    ) : (
+                      <span className="pill bg-secondary text-[10px] text-muted-foreground">Principal</span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Subir ${label}`}
+                      disabled={!canEdit || i === 0}
+                      onClick={(): void => moveContentBlock(i, i - 1)}
+                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
+                      <MorphIcon icon={ArrowUp} size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Bajar ${label}`}
+                      disabled={!canEdit || i === contentOrder.length - 1}
+                      onClick={(): void => moveContentBlock(i, i + 1)}
+                      className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                    >
+                      <MorphIcon icon={ArrowDown} size={13} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
           {errors['hero.layout'] && <p className="text-sm text-destructive">{errors['hero.layout']}</p>}
         </fieldset>

@@ -154,6 +154,8 @@ const CollapsibleSection = ({
 
 const DESIGN_SECTION_IDS = ['site-brand', 'site-design', 'site-hero-design', 'site-sections-design', 'site-announcement-bar', 'site-landing-types', 'site-hero-library', 'site-layout-library', 'site-section-library', 'site-builder-platform'] as const;
 
+const IS_DEV_DEMO_ENABLED = process.env.NODE_ENV !== 'production';
+
 // canDesign (the platform superadmin) adds the logo, the colors and the design of the site; dirección never sees them
 const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; type: InstitutionType; canEdit: boolean; canDesign: boolean; onSaved: () => void }): JSX.Element => {
   const { values, errors, isPending, setField, submit } = useSaveSite({ site, type, canDesign, onSaved });
@@ -168,9 +170,20 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
 
   const loadDemoData = (): void => {
     const preset = buildDemoSiteShowcasePreset({
+      displayName: '',
+      tagline: values.tagline,
+      description: values.description,
       logoUrl: values.logoUrl,
       primaryColor: values.primaryColor,
       accentColor: values.accentColor,
+      phone: values.phone,
+      whatsappNumber: values.whatsappNumber,
+      address: values.address,
+      city: values.city,
+      mapsUrl: values.mapsUrl,
+      emailInfo: values.emailInfo,
+      emailSupport: values.emailSupport,
+      emailPrivacy: values.emailPrivacy,
       type,
     });
     (Object.keys(preset) as Array<keyof typeof preset>).forEach((k) => {
@@ -229,7 +242,8 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
   const accent = isHexColor(values.accentColor) ? values.accentColor : primary;
   const logo = HTTPS_URL.test(values.logoUrl) ? values.logoUrl : '';
   const errorKeys = Object.keys(errors).filter((k) => Boolean(errors[k]));
-  const isSplitHero = values.design.variants.hero === 'split_showcase';
+  // The vivid style draws its own cover from the cover texts and highlights, so the split cover's editor stays out
+  const isSplitHero = values.design.variants.hero === 'split_showcase' && values.design.style !== 'vivid';
   const hasContentErrors = errorKeys.some((k) => isVisibleInTab(k, 'content'));
   const hasDesignErrors = errorKeys.some((k) => isVisibleInTab(k, 'design'));
   const inactiveErrorTab: SiteTab | null = canDesign
@@ -375,7 +389,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
               <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">Cada bloque empieza comprimido como etiqueta: haz clic en cualquiera para editar marca, fondo, redondeo, portada, secciones o anuncios.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {canEdit && (
+              {canEdit && IS_DEV_DEMO_ENABLED && (
                 <button type="button" onClick={loadDemoData} className="btn-alt h-8 px-3 text-xs">
                   <MorphIcon icon={WandSparkles} size={13} />
                   Cargar datos de prueba
@@ -457,7 +471,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
             icon={Sparkles}
             title="Portada principal (Hero) y destacados"
             description="Fondo completo o Dividido con multimedia: textos, tipografía, íconos, botones WhatsApp y reproductor."
-            summaryTag={isSplitHero ? 'Dividido con multimedia' : 'Fondo completo'}
+            summaryTag={values.design.style === 'vivid' ? 'Portada del estilo Vistoso' : isSplitHero ? 'Dividido con multimedia' : 'Fondo completo'}
             hasError={Boolean(errors.heroBadge || errors.heroTitle || errors.heroSubtitle || errors.highlights || errors.whatsappNumber || errorKeys.some((k) => k.startsWith('hero.')))}
             isOpen={Boolean(openSections['site-hero-design'])}
             onToggle={(): void => toggleSection('site-hero-design')}

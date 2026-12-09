@@ -365,8 +365,20 @@ export interface SiteHeroLayout {
   subtitleSize: string;
   /** modern | editorial | geometric | humanist | tech, or empty (modern) */
   fontStyle: string;
-  /** md | lg, or empty (md) */
+  /** sm | md | lg, or empty (md) */
   ctaSize: string;
+  /** right | left | bottom | top, or empty (right) */
+  mediaPosition: string;
+  /** none | subtle | card | media_only, or empty (none) */
+  frameStyle: string;
+  /** sm | md | lg, or empty (md) */
+  sectionSize: string;
+  /** sm | md | lg, or empty (md) */
+  mediaSize: string;
+  /** Order of badge, title, subtitle, lines, promo, highlights, ctas; missing blocks append in default order */
+  contentOrder: string[];
+  /** start | title | center | end | offset:<0..160>px, or empty (start) */
+  mediaAlign: string;
 }
 
 export interface SiteHeroLine {
@@ -3447,6 +3459,12 @@ function createBaseSiteHeroLayout(): SiteHeroLayout {
     subtitleSize: "",
     fontStyle: "",
     ctaSize: "",
+    mediaPosition: "",
+    frameStyle: "",
+    sectionSize: "",
+    mediaSize: "",
+    contentOrder: [],
+    mediaAlign: "",
   };
 }
 
@@ -3484,6 +3502,24 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
     }
     if (message.ctaSize !== "") {
       writer.uint32(90).string(message.ctaSize);
+    }
+    if (message.mediaPosition !== "") {
+      writer.uint32(98).string(message.mediaPosition);
+    }
+    if (message.frameStyle !== "") {
+      writer.uint32(106).string(message.frameStyle);
+    }
+    if (message.sectionSize !== "") {
+      writer.uint32(114).string(message.sectionSize);
+    }
+    if (message.mediaSize !== "") {
+      writer.uint32(122).string(message.mediaSize);
+    }
+    for (const v of message.contentOrder) {
+      writer.uint32(130).string(v!);
+    }
+    if (message.mediaAlign !== "") {
+      writer.uint32(138).string(message.mediaAlign);
     }
     return writer;
   },
@@ -3587,6 +3623,54 @@ export const SiteHeroLayout: MessageFns<SiteHeroLayout> = {
             }
 
             message.ctaSize = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.mediaPosition = reader.string();
+            continue;
+          }
+          case 13: {
+            if (tag !== 106) {
+              break;
+            }
+
+            message.frameStyle = reader.string();
+            continue;
+          }
+          case 14: {
+            if (tag !== 114) {
+              break;
+            }
+
+            message.sectionSize = reader.string();
+            continue;
+          }
+          case 15: {
+            if (tag !== 122) {
+              break;
+            }
+
+            message.mediaSize = reader.string();
+            continue;
+          }
+          case 16: {
+            if (tag !== 130) {
+              break;
+            }
+
+            message.contentOrder.push(reader.string());
+            continue;
+          }
+          case 17: {
+            if (tag !== 138) {
+              break;
+            }
+
+            message.mediaAlign = reader.string();
             continue;
           }
         }

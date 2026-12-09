@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { CSSProperties, JSX, ReactNode } from 'react';
-import { Award, BookOpen, Building2, CalendarDays, Check, ChevronDown, Clock, GraduationCap, Heart, Laptop, MapPin, MessageCircle, Send, ShieldCheck, Smartphone, Star, Users, Video } from 'lucide';
+import { Building2, Check, ChevronDown, Laptop, MessageCircle, Send, Star, Users } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { revealDelay } from '@/lib/reveal';
 import { ATTENTION_MODES, attentionModeLabel, structureLabel } from '@/lib/site-sections';
 import type { AttentionMode, SiteConfig, SiteSectionContent } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { benefitIcons } from '../data/benefit-icons';
 import { Highlighted } from './highlighted';
 
 // Blocks of an institution's home below its cover (Configuración › Sitio web). Each one hides itself when it is off or
@@ -18,21 +19,6 @@ export interface BlockProps {
   // Tinted background, so consecutive blocks alternate
   alt: boolean;
 }
-
-const benefitIcons: Record<string, IconInput> = {
-  award: Award,
-  graduation: GraduationCap,
-  clock: Clock,
-  calendar: CalendarDays,
-  smartphone: Smartphone,
-  video: Video,
-  users: Users,
-  book: BookOpen,
-  shield: ShieldCheck,
-  map: MapPin,
-  heart: Heart,
-  star: Star,
-};
 
 const modeIcons: Record<AttentionMode, IconInput> = { in_person: Building2, blended: Users, distance: Laptop };
 

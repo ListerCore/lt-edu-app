@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronRight, MapPin } from 'lucide';
 import { OfficeMap } from './office-map';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { getSite } from '@/lib/site-server';
+import { resolveGoogleMapsEmbedUrl } from '@/lib/site-sections';
 import { contactAssurances, contactChannelsOf } from '../data/contact-data';
 import { ContactRequestForm } from './contact-request-form';
 
@@ -11,6 +12,7 @@ import { ContactRequestForm } from './contact-request-form';
 export const ContactPage = async (): Promise<JSX.Element> => {
   const siteConfig = await getSite();
   const contactChannels = contactChannelsOf(siteConfig.emails);
+  const mapEmbedUrl = resolveGoogleMapsEmbedUrl({ mapsUrl: siteConfig.office.mapsUrl, address: siteConfig.office.address, city: siteConfig.office.city });
   return (
   <>
     <section aria-labelledby="contact-title">
@@ -94,20 +96,36 @@ export const ContactPage = async (): Promise<JSX.Element> => {
             )}
           </ul>
 
-          <a href={siteConfig.office.mapsUrl} target="_blank" rel="noopener noreferrer" className="group mt-6 inline-flex items-center gap-2 self-start text-sm font-medium text-foreground transition-colors hover:text-brand">
-            <MorphIcon icon={MapPin} size={16} className="text-brand" />
-            <span className="link-underline">{siteConfig.office.city} · Abrir en Google Maps</span>
-            <MorphIcon icon={ArrowUpRight} size={14} />
-          </a>
+          {siteConfig.office.mapsUrl && (
+            <a href={siteConfig.office.mapsUrl} target="_blank" rel="noopener noreferrer" className="group mt-6 inline-flex items-center gap-2 self-start text-sm font-medium text-foreground transition-colors hover:text-brand">
+              <MorphIcon icon={MapPin} size={16} className="text-brand" />
+              <span className="link-underline">{siteConfig.office.city || 'Ver ubicación'} · Abrir en Google Maps</span>
+              <MorphIcon icon={ArrowUpRight} size={14} />
+            </a>
+          )}
         </div>
 
         <div className="lg:col-span-7">
           {siteConfig.brand ? (
-            // An institution's own site has its address and Google Maps link, not map coordinates
-            <div className="flex h-full min-h-64 flex-col justify-center gap-3 rounded-2xl border border-border bg-surface p-8">
-              <MorphIcon icon={MapPin} size={28} className="text-brand" />
-              <p className="text-lg font-semibold text-foreground">{siteConfig.office.address}</p>
-              <p className="text-muted-foreground">{siteConfig.office.city}</p>
+            <div className="flex h-full min-h-64 flex-col justify-center gap-4 rounded-2xl border border-border bg-surface p-6 md:p-8">
+              <div className="flex items-start gap-3">
+                <MorphIcon icon={MapPin} size={24} className="mt-0.5 shrink-0 text-brand" />
+                <div>
+                  {siteConfig.office.address && <p className="text-lg font-semibold text-foreground">{siteConfig.office.address}</p>}
+                  {siteConfig.office.city && <p className="text-sm text-muted-foreground">{siteConfig.office.city}</p>}
+                </div>
+              </div>
+              {mapEmbedUrl && (
+                <div className="overflow-hidden rounded-xl border border-border bg-muted">
+                  <iframe
+                    src={mapEmbedUrl}
+                    title={`Ubicación de ${siteConfig.name} en Google Maps`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="h-64 w-full border-0 md:h-80"
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <OfficeMap zoom={16} className="h-80 bg-background md:h-112 lg:h-full lg:min-h-112" />
