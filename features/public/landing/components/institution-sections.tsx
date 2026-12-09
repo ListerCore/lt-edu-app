@@ -10,6 +10,7 @@ import type { AttentionMode, SiteConfig, SiteSectionContent, SiteSectionKey } fr
 import { cn } from '@/lib/utils';
 import { benefitIcons } from '../data/benefit-icons';
 import { Highlighted } from './highlighted';
+import { InstitutionAcademicArchitecture } from './institution-academic-architecture';
 import { SiteImage } from './site-image';
 
 // Blocks of an institution's home below its cover (Configuración › Sitio web). Each one hides itself when it is off or
@@ -206,16 +207,20 @@ const GradeChips = ({ name, grades }: { name: string; grades: string[] }): JSX.E
     </ul>
   ) : null;
 
-// Levels and grades straight from the academic structure
+// Levels and grades straight from the academic structure (or hierarchical architecture diagram)
 export const InstitutionStructure = ({ site, alt }: BlockProps): JSX.Element | null => {
   const s = site.brand?.sections.structure;
   const levels = site.brand?.levels ?? [];
-  if (!s?.enabled || levels.length === 0) return null;
+  const variant = site.brand?.design.variants.structure;
+  const isArchitecture = variant === 'architecture';
+  if (!s?.enabled || (levels.length === 0 && !(isArchitecture && s.items.length > 0))) return null;
   const block = { ...s, title: s.title || structureLabel[site.institutionType].title };
   return (
     <Section id="estructura" alt={alt} site={site} k="structure">
       <Heading id="estructura-title" block={block} />
-      {site.brand?.design.variants.structure === 'cards' ? (
+      {isArchitecture ? (
+        <InstitutionAcademicArchitecture site={site} />
+      ) : variant === 'cards' ? (
         <ol className="site-grid mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
           {levels.map(({ name, description, grades }, i): JSX.Element => (
             <li key={name} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-item flex flex-col p-6')}>

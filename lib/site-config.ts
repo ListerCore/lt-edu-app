@@ -68,6 +68,7 @@ const institutionNavigation = (sections: SiteSectionsContent, design: SiteDesign
 export const institutionSiteConfig = (s: InstitutionSiteSource, ctx: InstitutionSiteContext): SiteConfig => {
   const sections = resolveSectionImages(resolveSiteSections(s.sections, ctx.institutionType), (file) => siteMediaPath(ctx.institution, file));
   const design = resolveSiteDesign(s.design);
+  const hasStructure = ctx.levels.length > 0 || (design.variants.structure === 'architecture' && sections.structure.items.length > 0);
   // The institution's own name: never the platform's (H-02), even before dirección writes a display name
   const name = pick(s.displayName, pick(ctx.institutionName, siteConfig.name));
   return {
@@ -75,7 +76,7 @@ export const institutionSiteConfig = (s: InstitutionSiteSource, ctx: Institution
     institutionType: ctx.institutionType,
     // The platform's home sections (#modules, #roles…) present ListerCore itself: an institution's menu links to the
     // blocks its own home shows, then to the pages it has
-    navigation: [...institutionNavigation(sections, design, ctx.institutionType, ctx.levels.length > 0, ctx.attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
+    navigation: [...institutionNavigation(sections, design, ctx.institutionType, hasStructure, ctx.attentionModes.length > 0), ...siteConfig.navigation.filter(({ href }) => !href.includes('#'))],
     domain: ctx.domain,
     name,
     tagline: pick(s.tagline, siteConfig.tagline),

@@ -17,6 +17,7 @@ import type { SiteConfig, SiteDesignChoice, SiteSectionContent, SiteSectionItem,
 import { cn } from '@/lib/utils';
 import { SITE_SECTION_IMAGE_TYPES, useSiteSectionImage } from '../hooks/use-site-section-image';
 import { SiteSectionVisualEditor } from './site-section-visual-editor';
+import { SiteStructureArchitectureEditor } from './site-structure-architecture-editor';
 
 interface EditorProps {
   sections: SiteSectionsContent;
@@ -26,6 +27,8 @@ interface EditorProps {
   canEdit: boolean;
   errors: Record<string, string>;
   onChange: (next: SiteSectionsContent) => void;
+  structureVariant?: string;
+  onStructureVariantChange?: (variant: string) => void;
   // The platform superadmin also gets each block's Editor visual (design.sectionStyles); dirección never does
   visual?: {
     design: SiteDesignChoice;
@@ -107,7 +110,7 @@ const tabs = (type: InstitutionType): Array<{ key: SiteSectionKey; label: string
   { key: 'platform', label: 'Aula virtual', hint: 'Tarjetas con pantallas de ejemplo de la plataforma, con los colores de la institución (hasta cuatro).' },
   { key: 'benefits', label: 'Beneficios', hint: 'Tarjetas con ícono que explican por qué elegir la institución (hasta seis).' },
   { key: 'modalities', label: 'Formas de atención', hint: 'Se muestran las formas de atención del Perfil académico; aquí describes cada una.' },
-  { key: 'structure', label: structureLabel[type].title, hint: 'Se llena sola con la estructura académica activa. Aquí solo cambias el título y la descripción.' },
+  { key: 'structure', label: structureLabel[type].title, hint: 'Muestra los ciclos o niveles activos automáticamente, o arma el diagrama de arquitectura académica con un clic desde los datos del sistema.' },
   { key: 'enrollment', label: 'Matrícula', hint: 'Requisitos y pasos (hasta seis), con un botón «Quiero matricularme» que lleva a WhatsApp o al contacto.' },
   { key: 'faq', label: 'Preguntas frecuentes', hint: 'Preguntas con su respuesta, que se abren al hacer clic (hasta doce).' },
   { key: 'cta', label: 'Llamado final', hint: 'La franja de cierre con los botones de WhatsApp e Ingresar.' },
@@ -157,7 +160,7 @@ const ItemList = ({ label, items, max, canEdit, addLabel, onChange, render, blan
   </fieldset>
 );
 
-const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSectionKey; value: SiteSectionContent; type: InstitutionType; canEdit: boolean; error?: string; onChange: (next: SiteSectionContent) => void }): JSX.Element => {
+const SectionFields = ({ k, value, type, canEdit, error, structureVariant, onStructureVariantChange, onChange }: { k: SiteSectionKey; value: SiteSectionContent; type: InstitutionType; canEdit: boolean; error?: string; structureVariant?: string; onStructureVariantChange?: (variant: string) => void; onChange: (next: SiteSectionContent) => void }): JSX.Element => {
   const set = (patch: Partial<SiteSectionContent>): void => onChange({ ...value, ...patch });
   const text = (id: string, label: string, v: string, max: number, onValue: (v: string) => void, placeholder = '', hint?: string): JSX.Element => (
     <FormField id={id} label={label} hint={hint}>
@@ -256,6 +259,17 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
         </fieldset>
       )}
 
+      {k === 'structure' && (
+        <SiteStructureArchitectureEditor
+          items={value.items}
+          type={type}
+          variant={structureVariant ?? 'timeline'}
+          canEdit={canEdit}
+          onChange={(items): void => set({ items })}
+          onVariantChange={onStructureVariantChange}
+        />
+      )}
+
       {k === 'enrollment' && (
         <div className="grid gap-6 lg:grid-cols-2">
           <ItemList
@@ -311,7 +325,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
 };
 
 // Configuración › Sitio web › Secciones de la portada: one tab per block, each with its switch and its suggested texts
-export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onChange, visual }: EditorProps): JSX.Element => {
+export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onChange, structureVariant, onStructureVariantChange, visual }: EditorProps): JSX.Element => {
   const list = tabs(type).filter(({ key }) => key !== 'platform' || style === 'vivid');
   const [active, setActive] = useState<SiteSectionKey>('benefits');
   // Content or Editor visual: kept when moving between blocks, and the form keeps every value meanwhile
@@ -421,7 +435,16 @@ export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onC
             </button>
           )}
         </div>
-        <SectionFields k={current.key} value={value} type={type} canEdit={canEdit} error={errors[`sections.${current.key}`]} onChange={set} />
+        <SectionFields
+          k={current.key}
+          value={value}
+          type={type}
+          canEdit={canEdit}
+          error={errors[`sections.${current.key}`]}
+          structureVariant={structureVariant ?? visual?.design.variants.structure}
+          onStructureVariantChange={onStructureVariantChange}
+          onChange={set}
+        />
         </div>
         )}
       </div>

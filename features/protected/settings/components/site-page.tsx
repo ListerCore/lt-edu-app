@@ -409,7 +409,15 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
 
         {!canDesign && (
           <Section id="site-sections" icon={Layers} title="Secciones de la portada" description="Los bloques que siguen a la portada en la página de inicio. Empiezan con textos sugeridos para este tipo de institución: ajústalos, apágalos o vuelve a los valores por defecto.">
-            <SiteSectionsEditor sections={values.sections} style={values.design.style} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+            <SiteSectionsEditor
+              sections={values.sections}
+              style={values.design.style}
+              type={type}
+              canEdit={canEdit}
+              errors={errors}
+              structureVariant={values.design.variants.structure}
+              onChange={(next): void => setField('sections', next)}
+            />
           </Section>
         )}
       </div>
@@ -591,6 +599,12 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
                 type={type}
                 canEdit={canEdit}
                 errors={errors}
+                structureVariant={values.design.variants.structure}
+                onStructureVariantChange={
+                  canDesign
+                    ? (v): void => setField('design', { ...values.design, variants: { ...values.design.variants, structure: v } })
+                    : undefined
+                }
                 onChange={(next): void => setField('sections', next)}
                 visual={
                   customizationLevel === 'advanced'

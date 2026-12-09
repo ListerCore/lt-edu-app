@@ -25,7 +25,7 @@ const hasContent = (key: SiteOrderedKey, site: SiteConfig): boolean => {
   if (!s.enabled) return false;
   // Part of the vivid look only: the other styles stay as they were
   if (key === 'platform' && brand.design.style !== 'vivid') return false;
-  if (key === 'structure') return brand.levels.length > 0;
+  if (key === 'structure') return brand.levels.length > 0 || (brand.design.variants.structure === 'architecture' && s.items.length > 0);
   if (key === 'modalities') return Boolean(s.title.trim()) && brand.attentionModes.length > 0;
   return Boolean(s.title.trim()) && s.items.length > 0;
 };

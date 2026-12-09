@@ -52,7 +52,7 @@ import type {
 export const SITE_SECTION_KEYS: SiteSectionKey[] = ['platform', 'benefits', 'modalities', 'structure', 'enrollment', 'faq', 'cta'];
 
 // Limits the API enforces (see lt-edu-api validateSections)
-export const SITE_SECTION_LIMITS = { platform: 4, benefits: 6, faq: 12, enrollment: 16, steps: 6 } as const;
+export const SITE_SECTION_LIMITS = { platform: 4, benefits: 6, structure: 24, faq: 12, enrollment: 16, steps: 6 } as const;
 
 export const ATTENTION_MODES: AttentionMode[] = ['in_person', 'blended', 'distance'];
 export const attentionModeLabel: Record<AttentionMode, string> = { in_person: 'Presencial', blended: 'Semipresencial', distance: 'A distancia' };
@@ -193,6 +193,7 @@ export const SITE_VARIANTS: Record<SiteSectionKey, Array<{ key: string; label: s
   structure: [
     { key: 'timeline', label: 'Línea de tiempo' },
     { key: 'cards', label: 'Tarjetas' },
+    { key: 'architecture', label: 'Arquitectura académica' },
   ],
   enrollment: [
     { key: 'timeline', label: 'Línea de pasos' },

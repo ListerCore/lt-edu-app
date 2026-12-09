@@ -4,7 +4,7 @@ import { useAcademicForm } from '@/features/protected/academic/hooks/use-academi
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { ANNOUNCEMENT_HREF_PATTERN, ANNOUNCEMENT_ID_PATTERN, ANNOUNCEMENT_LIMITS } from '@/lib/announcement-bar';
-import { extractYouTubeId, HTTPS_URL, isSectionImage, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, validateHeroHeadlinePattern } from '@/lib/site-sections';
+import { extractYouTubeId, HTTPS_URL, isSectionImage, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, SITE_SECTION_LIMITS, validateHeroHeadlinePattern } from '@/lib/site-sections';
 import { sitePopupStyleError } from '@/lib/site-popup';
 import { designTokensErrors } from '@/lib/site-design-tokens';
 import { isSocialUrl, SOCIAL_NETWORKS } from '@/lib/social-networks';
@@ -83,7 +83,8 @@ const validate = (v: SiteValues): Record<string, string> => {
   for (const key of SITE_SECTION_KEYS) {
     const items = v.sections[key].items.filter((it) => it.title.trim() || it.text.trim());
     if (key === 'faq' && items.some((it) => !it.title.trim() || !it.text.trim())) errors['sections.faq'] = 'Cada pregunta necesita su respuesta.';
-    if ((key === 'platform' || key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
+    if ((key === 'platform' || key === 'benefits' || key === 'structure' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
+    if (key === 'structure' && items.length > SITE_SECTION_LIMITS.structure) errors['sections.structure'] = `Hasta ${SITE_SECTION_LIMITS.structure} elementos en esta sección.`;
     const images = [v.sections[key].imageUrl ?? '', ...items.map((it) => it.imageUrl ?? '')].map((u) => u.trim()).filter(Boolean);
     if (images.some((u) => !isSectionImage(u))) errors[`sections.${key}`] = 'Sube la imagen o escribe su dirección completa, con https://.';
   }
