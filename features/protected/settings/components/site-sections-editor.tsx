@@ -300,9 +300,18 @@ export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onC
       <div role="tablist" aria-label="Secciones de la portada" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
         {list.map(({ key, label }) => (
           <button key={key} type="button" role="tab" id={`sec-tab-${key}`} aria-selected={key === current.key} aria-controls="sec-panel" onClick={(): void => setActive(key)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors', key === current.key ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
-            <span aria-hidden="true" className={cn('size-1.5 rounded-full', sections[key].enabled ? 'bg-success' : 'bg-muted-foreground/40')} />
+            {/* Every mark follows the brand palette: a filled dot for a block that is shown, an empty ring for a hidden one,
+                and a brush for a block with its own design */}
+            <span title={sections[key].enabled ? 'Visible en el sitio' : 'Oculta'} className={cn('size-2 rounded-full border', sections[key].enabled ? 'border-current bg-current' : 'border-muted-foreground/50')}>
+              <span className="sr-only">{sections[key].enabled ? 'Visible' : 'Oculta'}</span>
+            </span>
             {label}
-            {visual?.design.sectionStyles[key] && <span className="size-1.5 rounded-full bg-brand" aria-label="con diseño propio" title="Con diseño propio" />}
+            {visual?.design.sectionStyles[key] && (
+              <span title="Con diseño propio" className="inline-flex">
+                <MorphIcon icon={Paintbrush} size={13} />
+                <span className="sr-only">con diseño propio</span>
+              </span>
+            )}
             {(errors[`sections.${key}`] || errors[`design.sectionStyles.${key}`]) && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
           </button>
         ))}
