@@ -55,7 +55,7 @@ const tenantSite = (overrides?: Partial<SiteConfig>): SiteConfig => ({
       faq: { enabled: true, kicker: '', title: 'FAQ', subtitle: '', items: [] },
       cta: { enabled: true, kicker: '', title: 'CTA', subtitle: '', items: [] },
     },
-    design: { style: 'modern', sectionRadius: '', order: ['benefits', 'modalities', 'structure', 'enrollment', 'faq'], variants: { hero: 'cover', background: 'grid', platform: 'screens', benefits: 'mosaic', modalities: 'cards', structure: 'timeline', enrollment: 'timeline', faq: 'split', cta: 'gradient' }, announcementBar: { enabled: false, items: [] } },
+    design: { style: 'modern', sectionRadius: '', order: ['benefits', 'modalities', 'structure', 'enrollment', 'faq'], variants: { hero: 'cover', background: 'grid', platform: 'screens', benefits: 'mosaic', modalities: 'cards', structure: 'timeline', enrollment: 'timeline', faq: 'split', cta: 'gradient' }, announcementBar: { enabled: false, items: [] }, sectionStyles: {} },
     levels: [{ name: 'Avanzado', description: '', grades: ['1.°', '2.°'] }],
     attentionModes: ['distance'],
   },

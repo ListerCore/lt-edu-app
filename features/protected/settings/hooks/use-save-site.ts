@@ -82,6 +82,13 @@ const validate = (v: SiteValues): Record<string, string> => {
     const items = v.sections[key].items.filter((it) => it.title.trim() || it.text.trim());
     if (key === 'faq' && items.some((it) => !it.title.trim() || !it.text.trim())) errors['sections.faq'] = 'Cada pregunta necesita su respuesta.';
     if ((key === 'platform' || key === 'benefits' || key === 'enrollment') && items.some((it) => !it.title.trim())) errors[`sections.${key}`] = 'Cada elemento necesita un título.';
+    const images = [v.sections[key].imageUrl ?? '', ...items.map((it) => it.imageUrl ?? '')].map((u) => u.trim()).filter(Boolean);
+    if (images.some((u) => !HTTPS_URL.test(u))) errors[`sections.${key}`] = 'Escribe la dirección completa de cada imagen, con https://.';
+  }
+  for (const [key, st] of Object.entries(v.design.sectionStyles)) {
+    const colors = [st.backgroundColor, st.cardBackgroundColor, st.textColor, st.mutedColor, st.accentColor].filter(Boolean);
+    if (colors.some((c) => !COLOR.test(c))) errors[`design.sectionStyles.${key}`] = 'Los colores personalizados deben usar el formato #rrggbb.';
+    else if ((st.background === 'custom' && !st.backgroundColor) || (st.cardBackground === 'custom' && !st.cardBackgroundColor)) errors[`design.sectionStyles.${key}`] = 'Elige el color del fondo personalizado.';
   }
   const ab = v.design.announcementBar;
   if (ab.items.length > ANNOUNCEMENT_LIMITS.items) errors['design.announcementBar'] = `Hasta ${ANNOUNCEMENT_LIMITS.items} barras de anuncios configuradas.`;

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type JSX } from 'react';
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2 } from 'lucide';
+import { useState, type JSX, type KeyboardEvent } from 'react';
+import { ArrowDown, ArrowUp, FileText, Paintbrush, Plus, RotateCcw, Trash2 } from 'lucide';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { MorphIcon } from '@/components/ui/morph-icon';
@@ -9,9 +9,11 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { controlClassName } from '@/features/protected/academic/components/academic-ui';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
-import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, PLATFORM_SCREENS, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
-import type { SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteStyle } from '@/lib/types';
+import { isEmptySectionStyle, type SiteBreakpoint } from '@/lib/site-section-styles';
+import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections, HTTPS_URL, PLATFORM_SCREENS, SITE_SECTION_LIMITS, structureLabel } from '@/lib/site-sections';
+import type { SiteConfig, SiteDesignChoice, SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteSectionStyle, SiteStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { SiteSectionVisualEditor } from './site-section-visual-editor';
 
 interface EditorProps {
   sections: SiteSectionsContent;
@@ -21,7 +23,42 @@ interface EditorProps {
   canEdit: boolean;
   errors: Record<string, string>;
   onChange: (next: SiteSectionsContent) => void;
+  // The platform superadmin also gets each block's Editor visual (design.sectionStyles); dirección never does
+  visual?: {
+    design: SiteDesignChoice;
+    previewSite: (k: SiteSectionKey) => SiteConfig;
+    onDesignChange: (next: SiteDesignChoice) => void;
+  };
 }
+
+type Mode = 'content' | 'visual';
+
+// Optional https image with a small thumbnail; a wrong address is flagged here and again by the API
+const ImageUrlField = ({ id, label, value, canEdit, onChange, hint }: { id: string; label: string; value: string; canEdit: boolean; onChange: (v: string) => void; hint?: string }): JSX.Element => {
+  const url = value.trim();
+  const invalid = url !== '' && !HTTPS_URL.test(url);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-xs font-medium text-foreground">
+        {label}
+      </label>
+      <div className="flex items-center gap-2">
+        <Input id={id} type="url" inputMode="url" value={value} maxLength={500} placeholder="https://… (opcional)" disabled={!canEdit} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} onChange={(e): void => onChange(e.target.value)} className={cn(controlClassName, 'h-9')} />
+        {url && !invalid && (
+          // eslint-disable-next-line @next/next/no-img-element -- thumbnail of an arbitrary https address being typed
+          <img src={url} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-md border border-border object-cover" />
+        )}
+      </div>
+      {invalid ? (
+        <p id={`${id}-error`} className="text-xs text-destructive">
+          Usa una dirección completa que empiece con https://.
+        </p>
+      ) : (
+        hint && <p className="text-[11px] text-muted-foreground">{hint}</p>
+      )}
+    </div>
+  );
+};
 
 const tabs = (type: InstitutionType): Array<{ key: SiteSectionKey; label: string; hint: string }> => [
   { key: 'platform', label: 'Aula virtual', hint: 'Tarjetas con pantallas de ejemplo de la plataforma, con los colores de la institución (hasta cuatro).' },
@@ -94,6 +131,9 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
         {text(`sec-${k}-kicker`, 'Etiqueta sobre el título', value.kicker, 60, (v) => set({ kicker: v }), 'Ej.: Matrícula abierta 2027', 'Opcional. Vacía no se muestra.')}
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}
         <div className="sm:col-span-2">{text(`sec-${k}-subtitle`, 'Descripción', value.subtitle, 300, (v) => set({ subtitle: v }))}</div>
+        <div className="sm:col-span-2">
+          <ImageUrlField id={`sec-${k}-image`} label="Imagen bajo el título" value={value.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => set({ imageUrl: v })} hint="Opcional. Pega la dirección https de una imagen (por ejemplo de Cloudinary)." />
+        </div>
       </fieldset>
 
       {k === 'platform' && (
@@ -118,6 +158,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
                 <Input aria-label={`Tarjeta ${i + 1}: título`} value={it.title} maxLength={60} placeholder="Ej.: Clases *en vivo*" disabled={!canEdit} onChange={(e): void => update({ title: e.target.value })} className={controlClassName} />
               </div>
               {area(`Tarjeta ${i + 1}: texto`, it.text, 200, (v) => update({ text: v }), 'Una línea que lo explique')}
+              <ImageUrlField id={`sec-${k}-item-${i}-image`} label={`Tarjeta ${i + 1}: imagen`} value={it.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => update({ imageUrl: v })} />
             </>
           )}
         />
@@ -145,6 +186,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
                 <Input aria-label={`Tarjeta ${i + 1}: título`} value={it.title} maxLength={60} placeholder="Ej.: Horarios flexibles" disabled={!canEdit} onChange={(e): void => update({ title: e.target.value })} className={controlClassName} />
               </div>
               {area(`Tarjeta ${i + 1}: texto`, it.text, 200, (v) => update({ text: v }), 'Una línea que lo explique')}
+              <ImageUrlField id={`sec-${k}-item-${i}-image`} label={`Tarjeta ${i + 1}: imagen`} value={it.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => update({ imageUrl: v })} />
             </>
           )}
         />
@@ -160,6 +202,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
               <div key={mode} className="space-y-2 rounded-xl border border-border p-3">
                 <p className="text-sm font-medium text-foreground">{attentionModeLabel[mode]}</p>
                 {area(`${attentionModeLabel[mode]}: descripción`, it.text, 300, (v) => update({ text: v }), 'Cómo funciona en la institución')}
+                <ImageUrlField id={`sec-${k}-${mode}-image`} label={`${attentionModeLabel[mode]}: imagen`} value={it.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => update({ imageUrl: v })} />
               </div>
             );
           })}
@@ -191,6 +234,7 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
               <>
                 <Input aria-label={`Paso ${i + 1}: título`} value={it.title} maxLength={160} placeholder="Ej.: Escríbenos" disabled={!canEdit} onChange={(e): void => update({ title: e.target.value })} className={controlClassName} />
                 {area(`Paso ${i + 1}: texto`, it.text, 300, (v) => update({ text: v }), 'Qué hace la persona en este paso')}
+                <ImageUrlField id={`sec-${k}-step-${i}-image`} label={`Paso ${i + 1}: imagen`} value={it.imageUrl ?? ''} canEdit={canEdit} onChange={(v): void => update({ imageUrl: v })} />
               </>
             )}
           />
@@ -221,12 +265,35 @@ const SectionFields = ({ k, value, type, canEdit, error, onChange }: { k: SiteSe
 };
 
 // Configuración › Sitio web › Secciones de la portada: one tab per block, each with its switch and its suggested texts
-export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onChange }: EditorProps): JSX.Element => {
+export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onChange, visual }: EditorProps): JSX.Element => {
   const list = tabs(type).filter(({ key }) => key !== 'platform' || style === 'vivid');
   const [active, setActive] = useState<SiteSectionKey>('benefits');
+  // Content or Editor visual: kept when moving between blocks, and the form keeps every value meanwhile
+  const [mode, setMode] = useState<Mode>('content');
+  const [viewport, setViewport] = useState<SiteBreakpoint>('desktop');
   const current = list.find(({ key }) => key === active) ?? list[0];
   const value = sections[current.key];
   const set = (next: SiteSectionContent): void => onChange({ ...sections, [current.key]: next });
+  const shownMode: Mode = visual ? mode : 'content';
+  const setStyle = (next: SiteSectionStyle | undefined): void => {
+    if (!visual) return;
+    const styles = { ...visual.design.sectionStyles };
+    if (!next || isEmptySectionStyle(next)) delete styles[current.key];
+    else styles[current.key] = next;
+    visual.onDesignChange({ ...visual.design, sectionStyles: styles });
+  };
+  const modes: Array<{ key: Mode; label: string; icon: typeof Plus }> = [
+    { key: 'content', label: 'Contenido', icon: FileText },
+    { key: 'visual', label: 'Editor visual', icon: Paintbrush },
+  ];
+  const onModeKey = (e: KeyboardEvent<HTMLButtonElement>): void => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next: Mode = mode === 'content' ? 'visual' : 'content';
+    setMode(next);
+    document.getElementById(`sec-mode-${next}`)?.focus();
+  };
+  const styleError = errors[`design.sectionStyles.${current.key}`] ?? errors['design.sectionStyles'];
 
   return (
     <div className="space-y-5">
@@ -235,12 +302,55 @@ export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onC
           <button key={key} type="button" role="tab" id={`sec-tab-${key}`} aria-selected={key === current.key} aria-controls="sec-panel" onClick={(): void => setActive(key)} className={cn('inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors', key === current.key ? 'bg-brand-soft text-brand' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
             <span aria-hidden="true" className={cn('size-1.5 rounded-full', sections[key].enabled ? 'bg-success' : 'bg-muted-foreground/40')} />
             {label}
-            {errors[`sections.${key}`] && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+            {visual?.design.sectionStyles[key] && <span className="size-1.5 rounded-full bg-brand" aria-label="con diseño propio" title="Con diseño propio" />}
+            {(errors[`sections.${key}`] || errors[`design.sectionStyles.${key}`]) && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
           </button>
         ))}
       </div>
 
       <div role="tabpanel" id="sec-panel" aria-labelledby={`sec-tab-${current.key}`} className="space-y-6 rounded-xl border border-border p-4 md:p-5">
+        {visual && (
+          <div role="tablist" aria-label={`Apartados de ${current.label}`} className="flex gap-1 rounded-lg bg-secondary p-1 sm:w-fit">
+            {modes.map(({ key, label, icon }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`sec-mode-${key}`}
+                aria-selected={shownMode === key}
+                aria-controls={`sec-mode-panel-${key}`}
+                tabIndex={shownMode === key ? 0 : -1}
+                onClick={(): void => setMode(key)}
+                onKeyDown={onModeKey}
+                className={cn('inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors sm:flex-none', shownMode === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+              >
+                <MorphIcon icon={icon} size={15} />
+                {label}
+                {key === 'content' && errors[`sections.${current.key}`] && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+                {key === 'visual' && styleError && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {visual && shownMode === 'visual' ? (
+          <div role="tabpanel" id="sec-mode-panel-visual" aria-labelledby="sec-mode-visual">
+            <SiteSectionVisualEditor
+              k={current.key}
+              label={current.label}
+              value={visual.design.sectionStyles[current.key]}
+              variant={visual.design.variants[current.key]}
+              previewSite={visual.previewSite(current.key)}
+              viewport={viewport}
+              canEdit={canEdit}
+              error={styleError}
+              onChange={setStyle}
+              onVariantChange={(v): void => visual.onDesignChange({ ...visual.design, variants: { ...visual.design.variants, [current.key]: v } })}
+              onViewportChange={setViewport}
+            />
+          </div>
+        ) : (
+        <div role={visual ? 'tabpanel' : undefined} id={visual ? 'sec-mode-panel-content' : undefined} aria-labelledby={visual ? 'sec-mode-content' : undefined} className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <label className="flex items-start gap-3">
             <Switch checked={value.enabled} disabled={!canEdit} onCheckedChange={(next): void => set({ ...value, enabled: next })} className="mt-1" />
@@ -257,6 +367,8 @@ export const SiteSectionsEditor = ({ sections, style, type, canEdit, errors, onC
           )}
         </div>
         <SectionFields k={current.key} value={value} type={type} canEdit={canEdit} error={errors[`sections.${current.key}`]} onChange={set} />
+        </div>
+        )}
       </div>
     </div>
   );

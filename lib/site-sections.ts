@@ -1,4 +1,5 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { resolveSectionStyles } from './site-section-styles';
 import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
 import type {
   AttentionMode,
@@ -212,7 +213,7 @@ export const SITE_HERO_VARIANTS: Array<{ key: SiteHeroVariant; label: string; hi
 ];
 
 // The stored design with every gap filled: known style, optional section rounding, every block once in order, variants
-export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown } | undefined): SiteDesignChoice => {
+export const resolveSiteDesign = (remote: { style: string; sectionRadius?: string; order: string[]; variants: Record<string, string>; announcementBar?: unknown; sectionStyles?: Parameters<typeof resolveSectionStyles>[0] } | undefined): SiteDesignChoice => {
   const style = SITE_STYLES.some(({ key }) => key === remote?.style) ? (remote?.style as SiteStyle) : 'modern';
   const sectionRadius: SiteSectionRadius = isValidSectionRadius(remote?.sectionRadius) ? (remote?.sectionRadius ?? '') : '';
   const order = [...new Set((remote?.order ?? []).filter((k): k is SiteOrderedKey => SITE_ORDERED_KEYS.includes(k as SiteOrderedKey)))];
@@ -224,7 +225,7 @@ export const resolveSiteDesign = (remote: { style: string; sectionRadius?: strin
   const background = SITE_BACKGROUND_STYLES.some(({ key }) => key === remote?.variants?.background) ? (remote?.variants.background as SiteBackgroundStyle) : SITE_BACKGROUND_STYLES[0].key;
   const variants: Record<SiteVariantKey, string> = { ...sectionVariants, hero, background };
   const announcementBar = resolveSiteAnnouncementBar(remote?.announcementBar as Parameters<typeof resolveSiteAnnouncementBar>[0]);
-  return { style, sectionRadius, order, variants, announcementBar };
+  return { style, sectionRadius, order, variants, announcementBar, sectionStyles: resolveSectionStyles(remote?.sectionStyles) };
 };
 
 // ---------- split cover content (dirección) ----------
@@ -748,7 +749,8 @@ const fromRemote = (s: Partial<SiteSectionContent> | undefined): SiteSectionCont
   kicker: s?.kicker ?? '',
   title: s?.title ?? '',
   subtitle: s?.subtitle ?? '',
-  items: (s?.items ?? []).map(({ key, title, text }) => ({ key, title, text })),
+  items: (s?.items ?? []).map(({ key, title, text, imageUrl }) => ({ key, title, text, imageUrl: imageUrl ?? '' })),
+  imageUrl: s?.imageUrl ?? '',
 });
 
 // The platform block came after the others: a site saved without it (no title, no cards) starts from the suggested one
@@ -951,6 +953,7 @@ export const buildDemoSiteShowcasePreset = (current: {
           },
         ],
       },
+      sectionStyles: {},
     } satisfies SiteDesignChoice,
   };
 };

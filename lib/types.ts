@@ -218,6 +218,8 @@ export interface SiteSectionItem {
   key: string;
   title: string;
   text: string;
+  // Optional https image of the card (platform, benefits, modalities and enrollment steps); empty shows none
+  imageUrl?: string;
 }
 
 export interface SiteSectionContent {
@@ -228,7 +230,52 @@ export interface SiteSectionContent {
   title: string;
   subtitle: string;
   items: SiteSectionItem[];
+  // Optional https image below the heading
+  imageUrl?: string;
 }
+
+// Visual editor of a home block (lib/site-section-styles.ts): every field empty follows the site style
+export interface SiteSectionResponsiveStyle {
+  // auto ('') | 1..4 (mobile up to 2, tablet up to 3)
+  columns: string;
+  align: string;
+  media: string;
+  padding: string;
+}
+
+export interface SiteSectionStyle {
+  align: string;
+  width: string;
+  padding: string;
+  gap: string;
+  mediaMode: string;
+  mediaPosition: string;
+  iconStyle: string;
+  iconShape: string;
+  iconSize: string;
+  imageAspect: string;
+  imageFit: string;
+  imageRadius: string;
+  titleSize: string;
+  titleWeight: string;
+  subtitleSize: string;
+  bodySize: string;
+  background: string;
+  backgroundColor: string;
+  cardBackground: string;
+  cardBackgroundColor: string;
+  textColor: string;
+  mutedColor: string;
+  accentColor: string;
+  cardRadius: string;
+  border: string;
+  shadow: string;
+  desktop: SiteSectionResponsiveStyle;
+  tablet: SiteSectionResponsiveStyle;
+  mobile: SiteSectionResponsiveStyle;
+}
+
+export type SiteSectionStyles = Partial<Record<SiteSectionKey, SiteSectionStyle>>;
 
 export type SiteSectionsContent = Record<SiteSectionKey, SiteSectionContent>;
 
@@ -338,4 +385,6 @@ export interface SiteDesignChoice {
   order: SiteOrderedKey[];
   variants: Record<SiteVariantKey, string>;
   announcementBar: SiteAnnouncementBar;
+  // Only the blocks the platform restyled; the rest follow the style
+  sectionStyles: SiteSectionStyles;
 }

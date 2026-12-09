@@ -25,6 +25,7 @@ import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSect
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
 import { SiteVideoField } from './site-video-field';
+import { previewSiteOf } from '../lib/section-preview-site';
 import { SiteSectionsEditor } from './site-sections-editor';
 import type { Site, SiteValues } from '../types';
 
@@ -525,13 +526,21 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
             title="Secciones de la portada (orden, diseño y contenido)"
             description="Orden, variante visual, íconos, beneficios, formas de atención, niveles, matrícula, preguntas y cierre."
             summaryTag={`${SITE_SECTION_KEYS.filter((k) => values.sections[k].enabled).length} de ${SITE_SECTION_KEYS.length} activas`}
-            hasError={Boolean(errors['design.variants'] || errorKeys.some((k) => k.startsWith('sections.')))}
+            hasError={Boolean(errors['design.variants'] || errorKeys.some((k) => k.startsWith('sections.') || k.startsWith('design.sectionStyles')))}
             isOpen={Boolean(openSections['site-sections-design'])}
             onToggle={(): void => toggleSection('site-sections-design')}
           >
             <div className="space-y-6">
               <SiteSectionsLayoutBar design={values.design} type={type} canEdit={canEdit} error={errors['design.variants']} onChange={(next): void => setField('design', next)} />
-              <SiteSectionsEditor sections={values.sections} style={values.design.style} type={type} canEdit={canEdit} errors={errors} onChange={(next): void => setField('sections', next)} />
+              <SiteSectionsEditor
+                sections={values.sections}
+                style={values.design.style}
+                type={type}
+                canEdit={canEdit}
+                errors={errors}
+                onChange={(next): void => setField('sections', next)}
+                visual={{ design: values.design, previewSite: (k) => previewSiteOf(values, type, k), onDesignChange: (next): void => setField('design', next) }}
+              />
             </div>
           </CollapsibleSection>
 

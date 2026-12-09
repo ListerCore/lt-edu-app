@@ -4,10 +4,11 @@ import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { revealDelay } from '@/lib/reveal';
+import { plainTitle } from '@/lib/site-sections';
 import type { PlatformScreen } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Highlighted } from './highlighted';
-import { card, Heading, Section, shown, type BlockProps } from './institution-sections';
+import { card, CardImage, Heading, Section, shown, type BlockProps } from './institution-sections';
 
 // "Así es tu aula virtual" (vivid style): cards with sample screens of the platform, drawn in markup so they take the
 // institution's colors and stay sharp. The samples are decorative and say so; they state nothing about the institution
@@ -111,29 +112,30 @@ export const InstitutionPlatform = ({ site, alt }: BlockProps): JSX.Element | nu
   if (!shown(s) || s.items.length === 0) return null;
   const sample = samples[site.institutionType];
   return (
-    <Section id="plataforma" alt={alt}>
+    <Section id="plataforma" alt={alt} site={site} k="platform">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)] lg:gap-14">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <Heading id="plataforma-title" block={s} />
           <p className="mt-6 text-sm text-muted-foreground">Las pantallas muestran datos de ejemplo.</p>
         </div>
-        <ul className="grid grid-cols-1 gap-(--site-gap) md:grid-cols-2">
-          {s.items.map(({ key, title, text }, i): JSX.Element => {
+        <ul className="site-grid grid grid-cols-1 gap-(--site-gap) md:grid-cols-2">
+          {s.items.map(({ key, title, text, imageUrl }, i): JSX.Element => {
             const { icon, Screen } = screens[key as PlatformScreen] ?? screens.class;
             return (
               <li key={`${title}-${i}`} data-reveal style={revealDelay(100 + i * 70)} className={cn(card, 'flex flex-col p-5')}>
+                <CardImage src={imageUrl} alt={plainTitle(title)} />
                 <div className="flex items-start gap-3.5">
-                  <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-(--site-radius-sm) bg-brand-soft text-brand">
+                  <span aria-hidden="true" className="site-icon flex size-11 shrink-0 items-center justify-center rounded-(--site-radius-sm) bg-brand-soft text-brand">
                     <MorphIcon icon={icon} size={20} />
                   </span>
-                  <div>
+                  <div className="site-item">
                     <h3 className="text-xl font-extrabold tracking-tight text-foreground">
                       <Highlighted text={title} />
                     </h3>
                     {text && <p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p>}
                   </div>
                 </div>
-                <div aria-hidden="true" className="mt-5 select-none">
+                <div aria-hidden="true" className="site-screen mt-5 select-none">
                   <Screen {...sample} />
                 </div>
               </li>

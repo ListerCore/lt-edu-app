@@ -4,15 +4,19 @@ import { Building2, Check, ChevronDown, Laptop, MessageCircle, Send, Star, Users
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { revealDelay } from '@/lib/reveal';
-import { ATTENTION_MODES, attentionModeLabel, structureLabel } from '@/lib/site-sections';
-import type { AttentionMode, SiteConfig, SiteSectionContent } from '@/lib/types';
+import { sectionStyleProps } from '@/lib/site-section-styles';
+import { ATTENTION_MODES, attentionModeLabel, plainTitle, structureLabel } from '@/lib/site-sections';
+import type { AttentionMode, SiteConfig, SiteSectionContent, SiteSectionKey } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { benefitIcons } from '../data/benefit-icons';
 import { Highlighted } from './highlighted';
+import { SiteImage } from './site-image';
 
 // Blocks of an institution's home below its cover (Configuración › Sitio web). Each one hides itself when it is off or
 // has nothing to show, and draws the layout the platform picked for it (design.variants). Corners, shadows and fills
-// come from the site style variables (app/globals.css, [data-site-style]). The ids are the targets of the menu links
+// come from the site style variables (app/globals.css, [data-site-style]). The ids are the targets of the menu links.
+// The site-* classes are the hooks of each block's visual editor (design.sectionStyles): container, heading, grid,
+// entry (a card with its icon or image), item (any other text entry), icon, image and actions
 
 export interface BlockProps {
   site: SiteConfig;
@@ -26,7 +30,7 @@ export const card = 'site-card rounded-(--site-radius) border border-(--site-car
 
 // Icon on the style's tile (brand gradient, solid color or a soft wash)
 const Tile = ({ icon, size = 20, className }: { icon: IconInput; size?: number; className?: string }): JSX.Element => (
-  <span aria-hidden="true" className={cn('flex size-12 shrink-0 items-center justify-center rounded-(--site-radius-sm) [background:var(--site-tile)] text-(--site-tile-fg)', className)}>
+  <span aria-hidden="true" className={cn('site-icon flex size-12 shrink-0 items-center justify-center rounded-(--site-radius-sm) [background:var(--site-tile)] text-(--site-tile-fg)', className)}>
     <MorphIcon icon={icon} size={size} />
   </span>
 );
@@ -42,18 +46,31 @@ export const Heading = ({ id, block, align = 'left' }: { id: string; block: Site
       <Highlighted text={block.title} />
     </h2>
     {block.subtitle && (
-      <p data-reveal style={revealDelay(90)} className="mt-4 text-lg leading-8 text-muted-foreground">
+      <p data-reveal style={revealDelay(90)} className="site-subtitle mt-4 text-lg leading-8 text-muted-foreground">
         {block.subtitle}
       </p>
     )}
+    <SiteImage src={block.imageUrl} alt={plainTitle(block.title)} className="site-section-image mt-8" />
   </div>
 );
 
-export const Section = ({ id, alt, children }: { id: string; alt: boolean; children: ReactNode }): JSX.Element => (
-  <section id={id} aria-labelledby={`${id}-title`} className={cn('site-section scroll-mt-16', alt ? 'bg-(--site-alt)' : 'bg-background')}>
-    <div className="mx-auto max-w-7xl px-6 py-20 md:px-8 md:py-28">{children}</div>
-  </section>
-);
+// A card's optional image (its alt is the card title)
+export const CardImage = ({ src, alt }: { src: string | undefined; alt: string }): JSX.Element => <SiteImage src={src} alt={alt} className="site-card-image mb-5" />;
+
+// The block's visual editor (design.sectionStyles[k]): attributes and variables only when the platform restyled it
+export const styleOf = (site: SiteConfig, k: SiteSectionKey): { attrs: Record<string, string>; style: CSSProperties | undefined } => {
+  const p = sectionStyleProps(site.brand?.design.sectionStyles?.[k]);
+  return { attrs: p?.attrs ?? {}, style: p?.style as CSSProperties | undefined };
+};
+
+export const Section = ({ id, alt, site, k, children }: { id: string; alt: boolean; site: SiteConfig; k: SiteSectionKey; children: ReactNode }): JSX.Element => {
+  const { attrs, style } = styleOf(site, k);
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} {...attrs} style={style} className={cn('site-section scroll-mt-16', alt ? 'bg-(--site-alt)' : 'bg-background')}>
+      <div className="site-container mx-auto max-w-7xl px-6 py-20 md:px-8 md:py-28">{children}</div>
+    </section>
+  );
+};
 
 export const shown = (s: SiteSectionContent | undefined): s is SiteSectionContent => Boolean(s?.enabled && s.title.trim());
 
@@ -66,19 +83,21 @@ export const InstitutionBenefits = ({ site, alt }: BlockProps): JSX.Element | nu
   const mosaic = site.brand?.design.variants.benefits === 'mosaic' && s.items.length > 2;
   const [first, ...rest] = s.items;
   return (
-    <Section id="beneficios" alt={alt}>
+    <Section id="beneficios" alt={alt} site={site} k="benefits">
       <Heading id="beneficios-title" block={s} />
       {mosaic ? (
-        <ul className="mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
-          <li data-reveal style={revealDelay(120)} className={cn('flex flex-col justify-end rounded-(--site-radius) p-8 [background:var(--site-feature)] text-(--site-feature-fg) shadow-(--site-shadow) md:col-span-2 lg:col-span-1', mosaicRows[Math.ceil(rest.length / 2)])}>
-            <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-(--site-radius-sm) bg-white/15">
+        <ul className="site-grid mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
+          <li data-reveal style={revealDelay(120)} className={cn('site-entry flex flex-col justify-end rounded-(--site-radius) p-8 [background:var(--site-feature)] text-(--site-feature-fg) shadow-(--site-shadow) md:col-span-2 lg:col-span-1', mosaicRows[Math.ceil(rest.length / 2)])}>
+            <CardImage src={first.imageUrl} alt={first.title} />
+            <span aria-hidden="true" className="site-feature-icon flex size-14 items-center justify-center rounded-(--site-radius-sm) bg-white/15">
               <MorphIcon icon={benefitIcons[first.key] ?? Star} size={26} />
             </span>
             <h3 className="mt-10 text-2xl font-semibold tracking-tight">{first.title}</h3>
             {first.text && <p className="mt-3 text-base leading-7 opacity-85">{first.text}</p>}
           </li>
-          {rest.map(({ key, title, text }, i): JSX.Element => (
-            <li key={`${title}-${i}`} data-reveal style={revealDelay(180 + i * 60)} className={cn(card, 'p-6', rest.length % 2 === 1 && i === rest.length - 1 && 'lg:col-span-2')}>
+          {rest.map(({ key, title, text, imageUrl }, i): JSX.Element => (
+            <li key={`${title}-${i}`} data-reveal style={revealDelay(180 + i * 60)} className={cn(card, 'site-entry p-6', rest.length % 2 === 1 && i === rest.length - 1 && 'lg:col-span-2')}>
+              <CardImage src={imageUrl} alt={title} />
               <Tile icon={benefitIcons[key] ?? Star} />
               <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
               {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
@@ -86,9 +105,10 @@ export const InstitutionBenefits = ({ site, alt }: BlockProps): JSX.Element | nu
           ))}
         </ul>
       ) : (
-        <ul className="mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-4">
-          {s.items.map(({ key, title, text }, i): JSX.Element => (
-            <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'p-6')}>
+        <ul className="site-grid mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-4">
+          {s.items.map(({ key, title, text, imageUrl }, i): JSX.Element => (
+            <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-entry p-6')}>
+              <CardImage src={imageUrl} alt={title} />
               <Tile icon={benefitIcons[key] ?? Star} />
               <h3 className="mt-5 text-lg font-semibold text-foreground">{title}</h3>
               {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
@@ -107,17 +127,18 @@ export const InstitutionModalities = ({ site, alt }: BlockProps): JSX.Element | 
   if (!shown(s) || modes.length === 0) return null;
   const entries = modes.map((mode) => {
     const entry = s.items.find(({ key }) => key === mode);
-    return { mode, title: entry?.title || attentionModeLabel[mode], text: entry?.text ?? '' };
+    return { mode, title: entry?.title || attentionModeLabel[mode], text: entry?.text ?? '', imageUrl: entry?.imageUrl };
   });
   return (
-    <Section id="modalidades" alt={alt}>
+    <Section id="modalidades" alt={alt} site={site} k="modalities">
       <Heading id="modalidades-title" block={s} />
       {site.brand?.design.variants.modalities === 'list' ? (
         <ul className="mt-12 max-w-4xl divide-y divide-border border-y border-border">
-          {entries.map(({ mode, title, text }, i): JSX.Element => (
-            <li key={mode} data-reveal style={revealDelay(120 + i * 60)} className="flex items-start gap-5 py-6">
+          {entries.map(({ mode, title, text, imageUrl }, i): JSX.Element => (
+            <li key={mode} data-reveal style={revealDelay(120 + i * 60)} className="site-entry flex items-start gap-5 py-6">
+              <SiteImage src={imageUrl} alt={title} className="site-card-image w-28 shrink-0" />
               <Tile icon={modeIcons[mode]} />
-              <div>
+              <div className="site-item">
                 <h3 className="text-lg font-semibold text-foreground">{title}</h3>
                 {text && <p className="mt-1 text-base leading-7 text-muted-foreground">{text}</p>}
               </div>
@@ -125,11 +146,12 @@ export const InstitutionModalities = ({ site, alt }: BlockProps): JSX.Element | 
           ))}
         </ul>
       ) : (
-        <ul className={cn('mt-12 grid gap-(--site-gap)', modes.length === 1 ? 'max-w-md' : modes.length === 2 ? 'sm:grid-cols-2 lg:max-w-4xl' : 'md:grid-cols-3')}>
-          {entries.map(({ mode, title, text }, i): JSX.Element => (
+        <ul className={cn('site-grid mt-12 grid gap-(--site-gap)', modes.length === 1 ? 'max-w-md' : modes.length === 2 ? 'sm:grid-cols-2 lg:max-w-4xl' : 'md:grid-cols-3')}>
+          {entries.map(({ mode, title, text, imageUrl }, i): JSX.Element => (
             <li key={mode} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'overflow-hidden')}>
               <div aria-hidden="true" className="h-1.5 [background:var(--site-feature)]" />
-              <div className="p-7">
+              <div className="site-entry p-7">
+                <CardImage src={imageUrl} alt={title} />
                 <Tile icon={modeIcons[mode]} size={22} className="size-14" />
                 <h3 className="mt-6 text-xl font-semibold text-foreground">{title}</h3>
                 {text && <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>}
@@ -160,12 +182,12 @@ export const InstitutionStructure = ({ site, alt }: BlockProps): JSX.Element | n
   if (!s?.enabled || levels.length === 0) return null;
   const block = { ...s, title: s.title || structureLabel[site.institutionType].title };
   return (
-    <Section id="estructura" alt={alt}>
+    <Section id="estructura" alt={alt} site={site} k="structure">
       <Heading id="estructura-title" block={block} />
       {site.brand?.design.variants.structure === 'cards' ? (
-        <ol className="mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
+        <ol className="site-grid mt-12 grid gap-(--site-gap) md:grid-cols-2 lg:grid-cols-3">
           {levels.map(({ name, description, grades }, i): JSX.Element => (
-            <li key={name} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'flex flex-col p-6')}>
+            <li key={name} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-item flex flex-col p-6')}>
               <span className="text-sm font-semibold text-brand tabular-nums">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="mt-2 text-xl font-semibold text-foreground">{name}</h3>
               {description && <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>}
@@ -176,11 +198,11 @@ export const InstitutionStructure = ({ site, alt }: BlockProps): JSX.Element | n
       ) : (
         // Timeline: a line joins the levels, left to right on wide screens and top to bottom on phones
         <div className="relative mt-14">
-          <span aria-hidden="true" className="absolute top-0 bottom-0 left-5 w-0.5 [background:var(--site-feature)] opacity-40 lg:hidden" />
-          <ol className="grid gap-10 lg:grid-cols-(--cols) lg:gap-8" style={{ '--cols': `repeat(${Math.min(levels.length, 4)}, minmax(0, 1fr))` } as CSSProperties}>
+          <span aria-hidden="true" className="site-connector absolute top-0 bottom-0 left-5 w-0.5 [background:var(--site-feature)] opacity-40 lg:hidden" />
+          <ol className="site-grid grid gap-10 lg:grid-cols-(--cols) lg:gap-8" style={{ '--cols': `repeat(${Math.min(levels.length, 4)}, minmax(0, 1fr))` } as CSSProperties}>
             {levels.map(({ name, description, grades }, i): JSX.Element => (
-              <li key={name} data-reveal style={revealDelay(120 + i * 80)} className="relative pl-16 lg:pl-0">
-                {i < levels.length - 1 && <span aria-hidden="true" className="absolute top-5 left-12 hidden h-0.5 w-[calc(100%-1rem)] [background:var(--site-feature)] opacity-40 lg:block" />}
+              <li key={name} data-reveal style={revealDelay(120 + i * 80)} className="site-item relative pl-16 lg:pl-0">
+                {i < levels.length - 1 && <span aria-hidden="true" className="site-connector absolute top-5 left-12 hidden h-0.5 w-[calc(100%-1rem)] [background:var(--site-feature)] opacity-40 lg:block" />}
                 <span aria-hidden="true" className="absolute top-0 left-0 flex size-10 items-center justify-center rounded-full [background:var(--site-tile)] text-sm font-semibold text-(--site-tile-fg) tabular-nums lg:relative">
                   {i + 1}
                 </span>
@@ -238,14 +260,15 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
   if (requirements.length === 0 && steps.length === 0) return null;
   const cards = site.brand?.design.variants.enrollment === 'cards';
   return (
-    <Section id="matricula" alt={alt}>
+    <Section id="matricula" alt={alt} site={site} k="enrollment">
       <Heading id="matricula-title" block={s} />
       {cards ? (
         <>
           {steps.length > 0 && (
-            <ol className="mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-(--cols)" style={{ '--cols': `repeat(${Math.min(steps.length, 4)}, minmax(0, 1fr))` } as CSSProperties}>
-              {steps.map(({ title, text }, i): JSX.Element => (
-                <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'relative overflow-hidden p-6')}>
+            <ol className="site-grid mt-12 grid gap-(--site-gap) sm:grid-cols-2 lg:grid-cols-(--cols)" style={{ '--cols': `repeat(${Math.min(steps.length, 4)}, minmax(0, 1fr))` } as CSSProperties}>
+              {steps.map(({ title, text, imageUrl }, i): JSX.Element => (
+                <li key={`${title}-${i}`} data-reveal style={revealDelay(120 + i * 60)} className={cn(card, 'site-entry relative overflow-hidden p-6')}>
+                  <CardImage src={imageUrl} alt={title} />
                   <span aria-hidden="true" className="text-gradient absolute -top-3 right-3 text-7xl font-bold opacity-25">
                     {i + 1}
                   </span>
@@ -268,13 +291,14 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
           {steps.length > 0 && (
             // Steps joined by a line: the path from the first message to the platform
             <ol data-reveal style={revealDelay(180)} className="relative space-y-8">
-              <span aria-hidden="true" className="absolute top-2 bottom-2 left-5 w-0.5 [background:var(--site-feature)] opacity-40" />
-              {steps.map(({ title, text }, i): JSX.Element => (
+              <span aria-hidden="true" className="site-connector absolute top-2 bottom-2 left-5 w-0.5 [background:var(--site-feature)] opacity-40" />
+              {steps.map(({ title, text, imageUrl }, i): JSX.Element => (
                 <li key={`${title}-${i}`} className="relative flex gap-5">
                   <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full [background:var(--site-tile)] text-sm font-semibold text-(--site-tile-fg) tabular-nums ring-4 ring-background" aria-hidden="true">
                     {i + 1}
                   </span>
-                  <div className="pt-1.5">
+                  <div className="site-item min-w-0 flex-1 pt-1.5">
+                    <SiteImage src={imageUrl} alt={title} className="site-card-image mb-4 max-w-md" />
                     <h3 className="text-lg font-semibold text-foreground">{title}</h3>
                     {text && <p className="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{text}</p>}
                   </div>
@@ -284,7 +308,7 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
           )}
         </div>
       )}
-      <div data-reveal style={revealDelay(240)} className="mt-12 flex flex-wrap gap-3">
+      <div data-reveal style={revealDelay(240)} className="site-actions mt-12 flex flex-wrap gap-3">
         <AskButton site={site} label="Quiero matricularme" />
       </div>
     </Section>
@@ -293,9 +317,9 @@ export const InstitutionEnrollment = ({ site, alt }: BlockProps): JSX.Element | 
 
 // Native <details>: works without JavaScript and keeps every answer in the page for search engines
 const Questions = ({ items, className }: { items: SiteSectionContent['items']; className?: string }): JSX.Element => (
-  <div data-reveal style={revealDelay(120)} className={cn('divide-y divide-border overflow-hidden rounded-(--site-radius) border border-(--site-card-border) bg-(--site-card)', className)}>
+  <div data-reveal style={revealDelay(120)} className={cn('site-surface divide-y divide-border overflow-hidden rounded-(--site-radius) border border-(--site-card-border) bg-(--site-card)', className)}>
     {items.map(({ title, text }, i): JSX.Element => (
-      <details key={`${title}-${i}`} className="group px-5 md:px-6">
+      <details key={`${title}-${i}`} className="site-item group px-5 md:px-6">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
           {title}
           <span className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true">
@@ -312,7 +336,7 @@ export const InstitutionFaq = ({ site, alt }: BlockProps): JSX.Element | null =>
   const s = site.brand?.sections.faq;
   if (!shown(s) || s.items.length === 0) return null;
   return (
-    <Section id="preguntas" alt={alt}>
+    <Section id="preguntas" alt={alt} site={site} k="faq">
       {site.brand?.design.variants.faq === 'simple' ? (
         <>
           <Heading id="preguntas-title" block={s} align="center" />
@@ -322,7 +346,7 @@ export const InstitutionFaq = ({ site, alt }: BlockProps): JSX.Element | null =>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
           <div className="lg:sticky lg:top-24 lg:self-start">
             <Heading id="preguntas-title" block={s} />
-            <div data-reveal style={revealDelay(150)} className="mt-8">
+            <div data-reveal style={revealDelay(150)} className="site-actions mt-8">
               <AskButton site={site} label="Escríbenos tu duda" />
             </div>
           </div>
