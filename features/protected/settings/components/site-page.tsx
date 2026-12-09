@@ -25,6 +25,7 @@ import { SiteFutureLayoutLibrary, SiteFuturePlatformCapabilities, SiteFutureSect
 import { SiteHeroField } from './site-hero-field';
 import { SiteHeroShowcaseEditor } from './site-hero-showcase-editor';
 import { SiteImageUploadButton } from './site-image-upload-button';
+import { SiteLivePreview } from './site-live-preview';
 import { SiteVideoField } from './site-video-field';
 import { previewSiteOf } from '../lib/section-preview-site';
 import { SiteSectionsEditor } from './site-sections-editor';
@@ -636,18 +637,22 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
         </div>
       )}
 
-      {canEdit && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3">
-          {inactiveErrorTab && (
-            <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="pill border border-destructive/30 bg-background px-3 py-1.5 text-destructive shadow-sm hover:bg-destructive/10">
-              Ver errores en {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
+      {/* Floating bar: the live preview for anyone who can open the page, saving only for editors */}
+      <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3">
+        <SiteLivePreview values={values} slug={slug} />
+        {canEdit && (
+          <>
+            {inactiveErrorTab && (
+              <button type="button" onClick={(): void => setActiveTab(inactiveErrorTab)} className="pill border border-destructive/30 bg-background px-3 py-1.5 text-destructive shadow-sm hover:bg-destructive/10">
+                Ver errores en {inactiveErrorTab === 'design' ? 'Diseño del sitio' : 'Contenido'}
+              </button>
+            )}
+            <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
+              {isPending ? 'Guardando…' : 'Guardar sitio web'}
             </button>
-          )}
-          <button type="submit" className="btn-brand shadow-lg" disabled={isPending}>
-            {isPending ? 'Guardando…' : 'Guardar sitio web'}
-          </button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </form>
   );
 };
