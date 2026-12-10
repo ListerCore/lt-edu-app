@@ -50,33 +50,61 @@ export type ComplaintField = keyof ComplaintFormValues;
 
 export type ComplaintErrors = Partial<Record<ComplaintField | 'captcha', string>>;
 
+// lt-edu-api's values for the document type and the kind of sheet
+export type ComplaintDocumentType = 'dni' | 'ce' | 'passport' | 'ruc';
+
+export type ComplaintKindValue = 'claim' | 'complaint';
+
+// Shape the form hands to the server action: lt-edu-api's contract (English snake_case, like the rest of its JSON).
+// The action adds institution_slug from the deployment's configuration, never from the browser
 export interface ComplaintPayload {
-  nombre: string;
-  tipo_documento: DocumentType;
-  numero_documento: string;
-  domicilio: string;
-  telefono: string;
+  full_name: string;
+  document_type: ComplaintDocumentType;
+  document_number: string;
+  address: string;
+  phone: string;
   email: string;
-  apoderado: string | null;
-  bien_contratado: string;
-  monto_reclamado: number | null;
-  tipo: ComplaintKind;
-  detalle: string;
-  pedido: string;
-  aceptado_at: string;
+  guardian_name: string | null;
+  service_description: string;
+  amount: number | null;
+  kind: ComplaintKindValue;
+  detail: string;
+  request: string;
+  accepted_at: string;
+}
+
+// Body of POST /api/v1/complaints
+export interface ComplaintBody extends ComplaintPayload {
+  institution_slug: string;
+}
+
+// 201 of POST /api/v1/complaints
+export interface ComplaintCreated {
+  id: string;
+  code: string;
+  filed_at: string;
+  // YYYY-MM-DD (America/Lima): the 15th business day
+  due_on: string;
 }
 
 export interface CreateComplaintResponse {
   ok: boolean;
   message: string;
   code?: string;
+  dueOn?: string;
+}
+
+export interface SubmittedComplaint {
+  code: string;
+  // Formatted for the screen; null when the API did not say (development without APP__API__URL)
+  dueOn: string | null;
 }
 
 export interface UseCreateComplaintResult {
   values: ComplaintFormValues;
   errors: ComplaintErrors;
   isPending: boolean;
-  submittedCode: string | null;
+  submitted: SubmittedComplaint | null;
   setField: <K extends ComplaintField>(field: K, value: ComplaintFormValues[K]) => void;
   // Turnstile widget and its single-use token (the token is sent with the form, lister-api verifies it)
   turnstileRef: RefObject<TurnstileInstance | null>;

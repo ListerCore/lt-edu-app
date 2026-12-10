@@ -5,14 +5,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { JSX } from 'react';
 import { ArrowLeft, ExternalLink, LogOut, Users } from 'lucide';
+import { Badge } from '@/components/ui/badge';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { AcademicPage, LoadError, PageSkeleton } from '@/features/protected/academic/components/academic-ui';
 import { useInstitutionSlug } from '@/features/protected/academic/hooks/use-institution-slug';
 import { DASHBOARD_PATH } from '@/features/protected/dashboard/data/dashboard-navigation';
-import { callServiceName, liveDay, liveSourceLabels, liveTime } from '../data/meetings-data';
+import { callServiceName, formatStay, linkClickLabels, liveDay, liveSourceLabels, liveTime } from '../data/meetings-data';
 import { useAttendance } from '../hooks/use-attendance';
 import { useJoinSession } from '../hooks/use-join-session';
-import type { JoinInfo, LiveSource } from '../types';
+import type { Attendee, JoinInfo, LiveProvider, LiveSource } from '../types';
 
 const LIVE_PATH = `${DASHBOARD_PATH}/live`;
 
@@ -46,7 +47,7 @@ export const LiveRoomPage = ({ source, id }: { source: LiveSource; id: string })
               Salir
             </Link>
           </div>
-          {session.isHost && <AttendeesPanel slug={slug} source={source} id={id} />}
+          {session.isHost && <AttendeesPanel slug={slug} source={source} id={id} provider={session.provider === 'platform' ? 'platform' : 'meet'} />}
         </div>
       )}
     </AcademicPage>
@@ -67,7 +68,7 @@ const MeetCard = ({ info }: { info: JoinInfo }): JSX.Element => {
   );
 };
 
-const AttendeesPanel = ({ slug, source, id }: { slug: string; source: LiveSource; id: string }): JSX.Element => {
+const AttendeesPanel = ({ slug, source, id, provider }: { slug: string; source: LiveSource; id: string; provider: LiveProvider }): JSX.Element => {
   const { data, error, reload } = useAttendance(slug, source, id, true);
   return (
     <aside aria-labelledby="live-attendees" className="space-y-3 rounded-2xl border border-border bg-background p-4">
@@ -84,16 +85,38 @@ const AttendeesPanel = ({ slug, source, id }: { slug: string; source: LiveSource
       ) : (
         <ul className="max-h-[60svh] space-y-2 overflow-y-auto">
           {data.map((a) => (
-            <li key={a.userId} className="text-sm">
-              <span className="block text-foreground">{a.displayName}</span>
-              <span className="block text-xs text-muted-foreground">
-                Entró a las {liveTime(a.firstAt)}
-                {a.joins > 1 ? ` · ${a.joins} veces` : ''}
-              </span>
-            </li>
+            <AttendeeRow key={a.userId} attendee={a} provider={provider} />
           ))}
         </ul>
       )}
     </aside>
+  );
+};
+
+// One attendee: the real time in the room when LiveKit confirmed it, otherwise only the click on "Unirse"
+const AttendeeRow = ({ attendee: a, provider }: { attendee: Attendee; provider: LiveProvider }): JSX.Element => {
+  const verified = a.attendanceKind === 'verified_livekit';
+  return (
+    <li className="text-sm">
+      <span className="flex flex-wrap items-center gap-1.5 text-foreground">
+        {a.displayName}
+        {verified && a.inRoom && <Badge variant="secondary">En sala</Badge>}
+        {verified && a.exitEstimated && <Badge variant="outline">Salida estimada</Badge>}
+        {!verified && <Badge variant="outline">{linkClickLabels[provider]}</Badge>}
+      </span>
+      <span className="block text-xs text-muted-foreground">
+        {verified ? (
+          <>
+            {formatStay(a.verifiedSeconds)} en sala · Entró a las {liveTime(a.verifiedFirstAt || a.firstAt)}
+            {a.connections > 1 ? ` · ${a.connections} conexiones` : ''}
+          </>
+        ) : (
+          <>
+            Entró a las {liveTime(a.firstAt)}
+            {a.joins > 1 ? ` · ${a.joins} veces` : ''}
+          </>
+        )}
+      </span>
+    </li>
   );
 };

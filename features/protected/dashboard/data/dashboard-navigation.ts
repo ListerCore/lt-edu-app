@@ -1,4 +1,4 @@
-import { Accessibility, Activity, Award, BadgeCheck, Bell, BellRing, BookOpen, Brain, Briefcase, CalendarDays, CalendarRange, ChartColumn, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Clock, FileCheck, FileSearch, FileSpreadsheet, FileText, FileUp, FolderOpen, GraduationCap, HandHeart, Handshake, HeartHandshake, Home, IdCard, Layers, LayoutDashboard, Library, LibraryBig, LifeBuoy, MessagesSquare, MonitorPlay, NotebookText, Palette, Scale, School, ScrollText, Settings, Shapes, ShieldAlert, ShieldCheck, Trophy, UserCheck, UserCog, Users, UsersRound, Video, Wallet } from 'lucide';
+import { Accessibility, Activity, Award, BadgeCheck, Bell, BellRing, BookMarked, BookOpen, Brain, Briefcase, CalendarDays, CalendarRange, ChartColumn, CircleUserRound, ClipboardCheck, ClipboardList, ClipboardPen, Clock, FileCheck, FileSearch, FileSpreadsheet, FileText, FileUp, FolderOpen, GraduationCap, HandHeart, Handshake, HeartHandshake, Headset, Home, IdCard, Inbox, Layers, LayoutDashboard, Library, LibraryBig, LifeBuoy, MessagesSquare, MonitorPlay, NotebookText, Palette, Scale, School, ScrollText, Settings, Shapes, ShieldAlert, ShieldCheck, Trophy, UserCheck, UserCog, Users, UsersRound, Video, Wallet } from 'lucide';
 import type { InstitutionType, Management, NavLabel, NavSection } from '../types';
 
 export const DASHBOARD_PATH = '/dashboard';
@@ -122,6 +122,15 @@ export const dashboardNavigation: NavSection[] = [
       { label: 'APAFA', icon: Handshake, href: path('apafa'), module: 'apafa' },
       { label: 'Reportes', icon: ChartColumn, href: path('reports'), module: 'reports' },
       { label: 'Cumplimiento DRE', icon: ShieldCheck, href: path('compliance'), module: 'compliance' },
+      {
+        // What visitors send from the institution's public site
+        label: 'Atención al público',
+        icon: Headset,
+        children: [
+          { label: 'Consultas', icon: Inbox, href: path('attention/contact'), module: 'contact-requests' },
+          { label: 'Libro de Reclamaciones', icon: BookMarked, href: path('attention/complaints'), module: 'complaints-book' },
+        ],
+      },
       {
         label: 'Configuración',
         icon: Settings,

@@ -37,14 +37,14 @@ const validate = (values: ContactRequestFormValues): ContactRequestErrors => {
 
 // Validated form values -> lt-edu-api payload; only called after validate() passes, so relation and topic are set
 const toPayload = (values: ContactRequestFormValues): ContactRequestPayload => ({
-  nombre: clean(values.fullName),
-  relacion: values.relation as ContactRequestPayload['relacion'],
+  full_name: clean(values.fullName),
+  relation: values.relation as ContactRequestPayload['relation'],
   email: values.email.trim().toLowerCase(),
-  telefono: values.phone.trim() || null,
-  motivo: values.topic as ContactRequestPayload['motivo'],
-  interes: clean(values.interest) || null,
-  mensaje: values.message.trim(),
-  consentimiento_at: new Date().toISOString(),
+  phone: values.phone.trim() || null,
+  topic: values.topic as ContactRequestPayload['topic'],
+  interest: clean(values.interest) || null,
+  message: values.message.trim(),
+  consent_at: new Date().toISOString(),
 });
 
 // Owns the inquiry form state and sends it to lt-edu-api through the server action

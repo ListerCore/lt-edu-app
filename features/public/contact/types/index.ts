@@ -41,16 +41,22 @@ export type ContactRequestField = keyof ContactRequestFormValues;
 
 export type ContactRequestErrors = Partial<Record<ContactRequestField | 'captcha', string>>;
 
-// Shape sent to lt-edu-api, snake_case like the other payloads
+// Shape the form hands to the server action: lt-edu-api's contract (English snake_case, like the rest of its JSON).
+// The action adds institution_slug from the deployment's configuration, never from the browser
 export interface ContactRequestPayload {
-  nombre: string;
-  relacion: ContactRelation;
+  full_name: string;
+  relation: ContactRelation;
   email: string;
-  telefono: string | null;
-  motivo: ContactTopic;
-  interes: string | null;
-  mensaje: string;
-  consentimiento_at: string;
+  phone: string | null;
+  topic: ContactTopic;
+  interest: string | null;
+  message: string;
+  consent_at: string;
+}
+
+// Body of POST /api/v1/contact-requests
+export interface ContactRequestBody extends ContactRequestPayload {
+  institution_slug: string;
 }
 
 export interface CreateContactRequestResponse {

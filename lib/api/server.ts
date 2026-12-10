@@ -39,6 +39,9 @@ const visitorHeaders = async (): Promise<Record<string, string>> => {
   return { ...(forwardedFor && { 'X-Forwarded-For': forwardedFor }), 'User-Agent': requestHeaders.get('user-agent') ?? 'lt-edu-app' };
 };
 
+// The message to show for a failed call: the first field the API rejected, if any, otherwise its message
+export const firstFieldError = (error: ApiError): string => Object.values(error.fields ?? {})[0] || error.message;
+
 // Calls lt-edu-api from the Next.js server
 export const apiRequest = async <T>(path: string, { method = 'GET', body, token, captchaToken }: ApiRequestOptions = {}): Promise<ApiResult<T>> => {
   const baseUrl = await runtimeBaseUrl();
@@ -80,5 +83,14 @@ const send = async <T>(url: string, init: RequestInit): Promise<ApiResult<T>> =>
   if (response.ok) return { ok: true, status: response.status, data: payload as T };
 
   const error = (payload as { error?: ApiError } | null)?.error;
-  return { ok: false, status: response.status, error: error?.message ? error : unavailable };
+  return { ok: false, status: response.status, error: error?.message ? error : httpError(response.status) };
+};
+
+// The API answered, but without its JSON error (a proxy page, an unknown route): say what happened instead of "no
+// pudimos conectar", which only fits when the request never reached it
+const httpError = (status: number): ApiError => {
+  if (status === 404) return { code: 'http_not_found', message: 'Este servicio no está disponible por ahora. Inténtalo más tarde o escríbenos por correo.' };
+  if (status === 429) return { code: 'rate_limited', message: 'Demasiados intentos desde tu conexión. Espera un minuto.' };
+  if (status >= 500) return { code: 'http_server_error', message: 'El servidor tuvo un problema al procesar tu solicitud. Inténtalo de nuevo en unos minutos.' };
+  return { code: 'http_error', message: 'No pudimos procesar tu solicitud. Revisa los datos e inténtalo de nuevo.' };
 };

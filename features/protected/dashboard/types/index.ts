@@ -65,7 +65,10 @@ export type ModuleKey =
   | 'classroom'
   | 'classroom-library'
   // Live sessions: live classes, virtual tutoring and psychology appointments, on the platform or on Google Meet
-  | 'live-classes';
+  | 'live-classes'
+  // Public attention (M01): inquiries of the site's contact form and the Libro de Reclamaciones virtual
+  | 'contact-requests'
+  | 'complaints-book';
 
 export type PermissionAction = 'view' | 'create' | 'update' | 'delete' | 'export';
 

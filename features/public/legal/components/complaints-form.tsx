@@ -45,9 +45,9 @@ const SheetHeading = ({ index, title }: { index: string; title: string }): JSX.E
 
 // Virtual Libro de Reclamaciones sheet; state and submission live in useCreateComplaint
 export const ComplaintsForm = (): JSX.Element => {
-  const { values, errors, isPending, submittedCode, turnstileRef, setCaptchaToken, setField, submit, reset } = useCreateComplaint();
+  const { values, errors, isPending, submitted, turnstileRef, setCaptchaToken, setField, submit, reset } = useCreateComplaint();
 
-  if (submittedCode) {
+  if (submitted) {
     return (
       <div role="status" className="flex flex-col items-start gap-6 p-6 md:p-10">
         <span className="flex size-14 items-center justify-center rounded-full bg-success/12 text-success">
@@ -55,9 +55,16 @@ export const ComplaintsForm = (): JSX.Element => {
         </span>
         <div>
           <p className="text-sm font-medium text-muted-foreground">Hoja de reclamación N.°</p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground">{submittedCode}</p>
+          <p className="mt-1 font-mono text-2xl font-semibold tracking-tight text-foreground">{submitted.code}</p>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-muted-foreground">
-            Enviaremos una copia a <span className="font-medium text-foreground">{values.email}</span>. Responderemos en un plazo máximo de 15 días hábiles.
+            Enviaremos una copia a <span className="font-medium text-foreground">{values.email}</span>. Responderemos en un plazo máximo de 15 días hábiles
+            {submitted.dueOn ? (
+              <>
+                , a más tardar el <span className="font-medium text-foreground">{submitted.dueOn}</span>.
+              </>
+            ) : (
+              '.'
+            )}
           </p>
         </div>
         <button type="button" onClick={reset} className="btn-alt">
