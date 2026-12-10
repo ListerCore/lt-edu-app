@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type JSX, type ReactNode } from 'react';
-import { Blocks, ChevronDown, Compass, Eye, Grid2x2, Image as ImageIcon, Layers, LayoutTemplate, Megaphone, Palette, PanelTop, Phone, Share2, Sparkles, Type, Video, WandSparkles } from 'lucide';
+import { Blocks, ChevronDown, Compass, Eye, Grid2x2, Info, Menu, Image as ImageIcon, Layers, LayoutTemplate, Megaphone, Palette, PanelTop, Phone, Share2, Sparkles, Type, Video, WandSparkles } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -33,6 +33,8 @@ import { SiteVideoField } from './site-video-field';
 import { previewSiteOf } from '../lib/section-preview-site';
 import { SiteSectionsEditor } from './site-sections-editor';
 import { SitePopupsTab } from './site-popups-tab';
+import { SiteAboutEditor } from './site-about-editor';
+import { SiteHeaderEditor } from './site-header-editor';
 import type { Site, SiteValues } from '../types';
 
 type TextKey = Exclude<keyof SiteValues, 'highlights' | 'hero' | 'sections' | 'design'>;
@@ -76,9 +78,9 @@ const cover: TextField[] = [
   { key: 'heroSubtitle', label: 'Subtítulo', placeholder: 'Ej.: Educación Básica Alternativa, ciclo Avanzado, 1.° a 4.° grado.', max: 300, wide: true, multiline: true, hint: 'Puedes usar saltos de línea para separar ideas cortas (la portada dividida y la del estilo Vistoso los respetan). Marca palabras con *asteriscos* para resaltarlas.' },
 ];
 
-type SiteTab = 'content' | 'design' | 'popups';
+type SiteTab = 'content' | 'design' | 'about' | 'popups';
 
-const SITE_TAB_LABELS: Record<SiteTab, string> = { content: 'Contenido', design: 'Diseño del sitio', popups: 'Anuncios' };
+const SITE_TAB_LABELS: Record<SiteTab, string> = { content: 'Contenido', design: 'Diseño del sitio', about: 'Nosotros', popups: 'Anuncios' };
 
 const isCoverErrorKey = (key: string): boolean => key === 'heroBadge' || key === 'heroTitle' || key === 'heroSubtitle' || key === 'highlights' || key.startsWith('hero.');
 
@@ -87,8 +89,11 @@ const isDesignOnlyErrorKey = (key: string): boolean => key === 'logoUrl' || key 
 // The home pop-up's look lives in design but is edited in its own tab (Anuncios)
 const isPopupErrorKey = (key: string): boolean => key === 'design.popup' || key.startsWith('design.popup.');
 
+// The "Nosotros" page lives in design too, but has its own tab
+const isAboutErrorKey = (key: string): boolean => key === 'design.about' || key.startsWith('design.about.');
+
 // Tab where the field behind a validation error is edited
-const tabOfErrorKey = (key: string): SiteTab => (isPopupErrorKey(key) ? 'popups' : isDesignOnlyErrorKey(key) ? 'design' : 'content');
+const tabOfErrorKey = (key: string): SiteTab => (isPopupErrorKey(key) ? 'popups' : isAboutErrorKey(key) ? 'about' : isDesignOnlyErrorKey(key) ? 'design' : 'content');
 
 const isVisibleInTab = (key: string, tab: SiteTab): boolean => tabOfErrorKey(key) === tab;
 
@@ -169,7 +174,7 @@ const CollapsibleSection = ({
   );
 };
 
-const DESIGN_SECTION_IDS = ['site-brand', 'site-design', 'site-hero-design', 'site-sections-design', 'site-announcement-bar', 'site-landing-types', 'site-hero-library', 'site-layout-library', 'site-section-library', 'site-builder-platform'] as const;
+const DESIGN_SECTION_IDS = ['site-brand', 'site-design', 'site-header', 'site-hero-design', 'site-sections-design', 'site-announcement-bar', 'site-landing-types', 'site-hero-library', 'site-layout-library', 'site-section-library', 'site-builder-platform'] as const;
 
 const IS_DEV_DEMO_ENABLED = process.env.NODE_ENV !== 'production';
 
@@ -274,6 +279,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
   const hasContentErrors = errorKeys.some((k) => isVisibleInTab(k, 'content'));
   const hasDesignErrors = errorKeys.some((k) => isVisibleInTab(k, 'design'));
   const hasPopupErrors = errorKeys.some((k) => isVisibleInTab(k, 'popups'));
+  const hasAboutErrors = errorKeys.some((k) => isVisibleInTab(k, 'about'));
   // First other tab holding an error, to point the superadmin there
   const inactiveErrorTab: SiteTab | null = canDesign ? (errorKeys.map(tabOfErrorKey).find((t) => t !== activeTab) ?? null) : null;
 
@@ -312,6 +318,20 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
               Diseño del sitio
               <span className="pill bg-brand-soft text-brand">Plataforma</span>
               {hasDesignErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="site-tab-about"
+              aria-selected={activeTab === 'about'}
+              aria-controls="site-panel-about"
+              onClick={(): void => setActiveTab('about')}
+              className={cn('-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors', activeTab === 'about' ? 'border-brand text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              <MorphIcon icon={Info} size={14} />
+              Nosotros
+              {values.design.about?.enabled && <span className="pill bg-success/12 text-success">Publicada</span>}
+              {hasAboutErrors && <span className="size-1.5 rounded-full bg-destructive" aria-label="con errores" />}
             </button>
             <button
               type="button"
@@ -527,6 +547,26 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
           )}
 
           <CollapsibleSection
+            id="site-header"
+            icon={Menu}
+            title="Encabezado: orden del menú y color de botones"
+            description="Cambia el orden de los enlaces del encabezado, oculta los que no quieras y elige el color de los botones del sitio."
+            summaryTag={values.design.header ? 'Personalizado' : 'Original'}
+            hasError={Boolean(errors['design.header'])}
+            isOpen={Boolean(openSections['site-header'])}
+            onToggle={(): void => toggleSection('site-header')}
+          >
+            <SiteHeaderEditor
+              header={values.design.header}
+              primaryColor={values.primaryColor}
+              canEdit={canEdit}
+              error={errors['design.header']}
+              // undefined is not sent, so saving goes back to the original header
+              onChange={(header): void => setField('design', { ...values.design, header })}
+            />
+          </CollapsibleSection>
+
+          <CollapsibleSection
             id="site-hero-design"
             icon={Sparkles}
             title="Portada principal (Hero) y destacados"
@@ -694,6 +734,18 @@ const SiteForm = ({ site, type, canEdit, canDesign, onSaved }: { site: Site; typ
           >
             <SiteFuturePlatformCapabilities />
           </CollapsibleSection>
+        </div>
+      )}
+
+      {canDesign && (
+        <div id="site-panel-about" role="tabpanel" aria-labelledby="site-tab-about" hidden={activeTab !== 'about'} className={cn(activeTab !== 'about' && 'hidden')}>
+          <SiteAboutEditor
+            about={values.design.about}
+            displayName={values.displayName}
+            canEdit={canEdit}
+            error={errors['design.about']}
+            onChange={(about): void => setField('design', { ...values.design, about })}
+          />
         </div>
       )}
 

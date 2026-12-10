@@ -1,5 +1,6 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SitePopupStyleChoice } from './site-popup';
+import type { SiteAboutPage, SiteHeaderStyle } from './site-about';
 
 export interface SiteLink {
   label: string;
@@ -442,4 +443,8 @@ export interface SiteDesignChoice {
   customizationLevel?: SiteCustomizationLevel;
   // Global design tokens of the public site; undefined when never configured
   tokens?: SiteDesignTokens;
+  // "Nosotros" page (/about); undefined while never configured: the page does not exist
+  about?: SiteAboutPage;
+  // Header menu order/visibility and button colors; undefined while never configured: the header looks as before
+  header?: SiteHeaderStyle;
 }

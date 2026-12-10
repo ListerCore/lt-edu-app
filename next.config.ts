@@ -13,7 +13,8 @@ const nextConfig: NextConfig = {
     },
   },
   cacheComponents: true,
-  partialPrefetching: true,
+  // Disabled: dynamic routes (/news/[slug], /seguimiento/[code]) return 500 __next_error__ under partialPrefetching in standalone builds
+  partialPrefetching: false,
   turbopack: {
     rules: {
       '*.css': {

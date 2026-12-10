@@ -25,6 +25,8 @@ export interface SiteSectionImageState {
   upload: (file: File, done: (name: string) => void, options?: SiteImageUploadOptions) => void;
   // Same upload, but hands the full public https address: for fields that only take URLs (logo, slides, posters)
   uploadAsUrl: (file: File, done: (url: string) => void, options?: SiteImageUploadOptions) => void;
+  // Several files one after another; done gets the stored names of the ones that went up, in order, once at the end
+  uploadMany: (files: File[], done: (names: string[]) => void, options?: SiteImageUploadOptions) => void;
 }
 
 // Images uploaded from Configuración › Sitio web: every file is re-encoded to WebP in the browser (light, same look)
@@ -33,27 +35,46 @@ export const useSiteSectionImage = (): SiteSectionImageState => {
   const slug = useInstitutionSlug();
   const [isPending, startTransition] = useTransition();
 
+  // Optimizes one file and uploads it; '' when it could not (the error toast is already shown)
+  const send = async (file: File, options: SiteImageUploadOptions | undefined, quiet: boolean): Promise<string> => {
+    // Optimize first: any size goes in, a WebP within the API limit comes out
+    let optimized: OptimizedImage;
+    try {
+      optimized = await optimizeImageToWebp(file, { maxBytes: TARGET_BYTES, maxDimension: options?.maxDimension ?? 1920 });
+    } catch (error) {
+      sileo.error({ title: 'No se pudo subir', description: `${file.name}: ${error instanceof Error ? error.message : 'No pudimos procesar la imagen.'}` });
+      return '';
+    }
+    const form = new FormData();
+    form.set('file', optimized.file);
+    const result = await runAcademicAction(uploadSiteSectionImageAction(slug, form));
+    if (!result.ok || !result.data) return '';
+    if (!quiet && optimized.file !== file) sileo.success({ title: 'Imagen optimizada', description: `${formatBytes(optimized.originalBytes)} → ${formatBytes(optimized.file.size)} en WebP (${optimized.width} × ${optimized.height} px).` });
+    return result.data;
+  };
+
   const upload = (file: File, done: (name: string) => void, options?: SiteImageUploadOptions): void => {
     startTransition(async (): Promise<void> => {
-      // Optimize first: any size goes in, a WebP within the API limit comes out
-      let optimized: OptimizedImage;
-      try {
-        optimized = await optimizeImageToWebp(file, { maxBytes: TARGET_BYTES, maxDimension: options?.maxDimension ?? 1920 });
-      } catch (error) {
-        sileo.error({ title: 'No se pudo subir', description: error instanceof Error ? error.message : 'No pudimos procesar la imagen.' });
-        return;
+      const name = await send(file, options, false);
+      if (name) done(name);
+    });
+  };
+
+  // One at a time, so the API is not flooded and a failed file does not stop the rest
+  const uploadMany = (files: File[], done: (names: string[]) => void, options?: SiteImageUploadOptions): void => {
+    startTransition(async (): Promise<void> => {
+      const names: string[] = [];
+      for (const file of files) {
+        const name = await send(file, options, true);
+        if (name) names.push(name);
       }
-      const form = new FormData();
-      form.set('file', optimized.file);
-      const result = await runAcademicAction(uploadSiteSectionImageAction(slug, form));
-      if (!result.ok || !result.data) return;
-      if (optimized.file !== file) sileo.success({ title: 'Imagen optimizada', description: `${formatBytes(optimized.originalBytes)} → ${formatBytes(optimized.file.size)} en WebP (${optimized.width} × ${optimized.height} px).` });
-      done(result.data);
+      if (names.length > 0) sileo.success({ title: names.length === 1 ? 'Foto subida' : `${names.length} fotos subidas`, description: 'Optimizadas en WebP. Recuerda guardar.' });
+      done(names);
     });
   };
 
   // The stored name served by the site's own relay, as an absolute address so URL-only fields accept it
   const uploadAsUrl = (file: File, done: (url: string) => void, options?: SiteImageUploadOptions): void => upload(file, (name): void => done(`${window.location.origin}${siteMediaPath(slug, name)}`), options);
 
-  return { isPending, upload, uploadAsUrl };
+  return { isPending, upload, uploadAsUrl, uploadMany };
 };

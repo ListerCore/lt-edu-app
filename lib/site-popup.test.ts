@@ -81,9 +81,9 @@ test('client validation only flags malformed colors', () => {
 test('the generated client carries design.popup both ways, and an old design has none', async () => {
   const { SiteDesign } = await import('./api/grpc/gen/ltedu/institution/v1/institution');
   const popup = { ...DEFAULT_SITE_POPUP_STYLE, variant: 'split' as const, borderRadius: 28, borderWidth: 'medium' as const, borderStyle: 'dashed' as const, borderColor: '#112233', backdropMode: 'blur' as const, backdropBlurAmount: 12, backdropTintColor: '#0f172a', backdropOpacity: 35 };
-  const bytes = SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: {}, popup }).finish();
+  const bytes = SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: {}, customizationLevel: '', popup }).finish();
   assert.deepEqual(resolveSitePopupStyle(SiteDesign.decode(bytes).popup), popup);
-  const old = SiteDesign.decode(SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: {} }).finish());
+  const old = SiteDesign.decode(SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: {}, customizationLevel: '' }).finish());
   assert.equal(old.popup, undefined);
 });
 

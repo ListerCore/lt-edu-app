@@ -42,7 +42,7 @@ type Mode = 'content' | 'visual';
 // Optional https image with a small thumbnail; a wrong address is flagged here and again by the API
 // Optional image of a block or card: uploaded from the computer (kept by lt-edu-api, the field holds its name) or an
 // https address pasted by hand
-const ImageUrlField = ({ id, label, value, canEdit, onChange, hint }: { id: string; label: string; value: string; canEdit: boolean; onChange: (v: string) => void; hint?: string }): JSX.Element => {
+export const ImageUrlField = ({ id, label, value, canEdit, onChange, hint }: { id: string; label: string; value: string; canEdit: boolean; onChange: (v: string) => void; hint?: string }): JSX.Element => {
   const slug = useInstitutionSlug();
   const input = useRef<HTMLInputElement>(null);
   const { isPending, upload } = useSiteSectionImage();
@@ -116,7 +116,7 @@ const tabs = (type: InstitutionType): Array<{ key: SiteSectionKey; label: string
   { key: 'cta', label: 'Llamado final', hint: 'La franja de cierre con los botones de WhatsApp e Ingresar.' },
 ];
 
-const move = <T,>(list: T[], from: number, to: number): T[] => {
+export const move = <T,>(list: T[], from: number, to: number): T[] => {
   if (to < 0 || to >= list.length) return list;
   const next = [...list];
   const [it] = next.splice(from, 1);
@@ -124,7 +124,7 @@ const move = <T,>(list: T[], from: number, to: number): T[] => {
   return next;
 };
 
-const IconButton = ({ label, icon, onClick, disabled, danger }: { label: string; icon: typeof Plus; onClick: () => void; disabled?: boolean; danger?: boolean }): JSX.Element => (
+export const IconButton = ({ label, icon, onClick, disabled, danger }: { label: string; icon: typeof Plus; onClick: () => void; disabled?: boolean; danger?: boolean }): JSX.Element => (
   <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cn('flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:pointer-events-none disabled:opacity-40', danger && 'hover:text-destructive')}>
     <MorphIcon icon={icon} size={15} />
   </button>

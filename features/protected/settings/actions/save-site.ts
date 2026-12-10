@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { runRpc } from '@/features/protected/academic/lib/run-rpc';
 import { institutionRpc } from '@/lib/api/grpc/institution';
 import { SITE_TAG } from '@/lib/site-server';
+import { siteDesignPayloadOf } from '../lib/site-design-payload';
 import { siteDraftOf } from '../lib/site-draft';
 import type { AcademicResult, Site, SiteValues } from '../types';
 
@@ -13,7 +14,7 @@ import type { AcademicResult, Site, SiteValues } from '../types';
 export const saveSiteAction = async (slug: string, v: SiteValues, canDesign: boolean): Promise<AcademicResult<Site>> => {
   const result = await runRpc(
     slug,
-    (token) => institutionRpc.saveSite({ institutionSlug: slug, site: { ...siteDraftOf(v), design: canDesign ? v.design : undefined, heroImage: '', heroVideo: '', updatedByName: '', updatedAt: '' } }, { token }),
+    (token) => institutionRpc.saveSite({ institutionSlug: slug, site: { ...siteDraftOf(v), design: canDesign ? siteDesignPayloadOf(v.design) : undefined, heroImage: '', heroVideo: '', updatedByName: '', updatedAt: '' } }, { token }),
     (d) => d.site,
     'Sitio web guardado.',
   );

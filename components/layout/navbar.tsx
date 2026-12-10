@@ -59,7 +59,7 @@ export const Navbar = (): JSX.Element => {
               <ThemeSwitcher />
               {signedIn && <UserMenu />}
               {signedIn === false && (
-                <Link href="/auth/signin" className="hidden h-8 items-center gap-1.5 rounded-full bg-brand-solid px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-solid-hover sm:inline-flex">
+                <Link href="/auth/signin" className="site-btn-primary hidden h-8 items-center gap-1.5 rounded-full bg-brand-solid px-4 text-[13px] font-semibold text-white transition-colors hover:bg-brand-solid-hover sm:inline-flex">
                   <MorphIcon icon={LogIn} size={14} />
                   Ingresar
                 </Link>
