@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+import type { IconInput } from 'morphicons/react';
 import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
 import type { SiteDesignChoice, SiteHeroContent, SiteHighlight, SiteSectionsContent } from '@/lib/types';
 import type { SitePopupStyleChoice } from '@/lib/site-popup';
+import type { PreviewFocus } from '@/lib/site-preview';
 import type { Announcement, UseGetAnnouncementsResult } from '@/features/protected/announcements/types';
 
 export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
@@ -297,4 +300,66 @@ export interface SitePopupsTabProps extends SitePopupEditorProps {
   // Brand of the unsaved form, for the preview's stand-in home page
   primaryColor: string;
   displayName: string;
+}
+
+// ---------- site settings navigation ----------
+
+// One page of Configuración › Sitio web; the side menu shows one at a time
+export type SiteSettingsSection = 'identity' | 'contact' | 'cover' | 'sections' | 'about' | 'notices' | 'appearance';
+
+// What the editor shows: one section, or the summary (the site settings' landing page)
+export type SiteSettingsView = SiteSettingsSection | 'summary';
+
+export interface SiteSettingsNavItem {
+  key: SiteSettingsSection;
+  label: string;
+  // Heading the item is listed under in the side menu
+  group: string;
+  icon: IconInput;
+  // Only the platform superadmin edits it; dirección sees it locked
+  platformOnly?: boolean;
+}
+
+export interface SiteSettingsNavProps {
+  active: SiteSettingsView;
+  canDesign: boolean;
+  // Status of every page: red dot for errors, amber dot for unsaved changes, check when filled in
+  statuses: Record<SiteSettingsSection, SiteSectionStatus>;
+  // Every item is a link (its own URL); this runs on click, before the route changes
+  onSelect: (view: SiteSettingsView) => void;
+  footer?: ReactNode;
+}
+
+// ---------- site live preview ----------
+
+export interface SiteLivePreviewProps {
+  // The form as it is now, saved or not
+  values: SiteValues;
+  // Institution being edited: the preview reads its published site for what the form does not carry
+  slug: string;
+  // Part of the home the open settings page edits; the preview scrolls there
+  focus: PreviewFocus;
+  // Pinned as a column beside the form (wide screens) instead of the floating button and panel
+  docked: boolean;
+  // Undefined where the screen is too narrow to pin it
+  onDockChange?: (docked: boolean) => void;
+}
+
+// Where each settings page stands: an error to fix, unsaved changes, filled in, or nothing to say
+export type SiteSectionStatus = 'error' | 'dirty' | 'complete' | 'none';
+
+// One row of the summary: a section, where it stands and what it still lacks
+export interface SiteSummaryRow {
+  section: SiteSettingsSection;
+  status: SiteSectionStatus;
+  // Essentials still empty, in the visitor's words; empty when complete or optional
+  missing: string[];
+  // Optional sections (notices, look) never count toward completion; they show their current state instead
+  optional: boolean;
+  note?: string;
+}
+
+export interface SiteSettingsSummaryProps {
+  rows: SiteSummaryRow[];
+  onSelect: (view: SiteSettingsView) => void;
 }

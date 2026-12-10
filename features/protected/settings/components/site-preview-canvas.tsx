@@ -12,7 +12,7 @@ import { SiteProvider } from '@/components/providers/site';
 import { InstitutionHome } from '@/features/public/landing/components/institution-home';
 import { brandThemeCss } from '@/lib/brand';
 import { institutionSiteConfig, type InstitutionSiteContext } from '@/lib/site-config';
-import { isPreviewMessage, PREVIEW_READY, PREVIEW_VALUES, type PreviewValuesMessage } from '@/lib/site-preview';
+import { isPreviewMessage, PREVIEW_FOCUS, PREVIEW_READY, PREVIEW_VALUES, type PreviewFocus, type PreviewFocusMessage, type PreviewValuesMessage } from '@/lib/site-preview';
 import type { SiteConfig } from '@/lib/types';
 import { siteDraftOf } from '../lib/site-draft';
 import type { SiteValues } from '../types';
@@ -36,6 +36,13 @@ const keepInside = (event: MouseEvent): void => {
   if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
 };
 
+// Brings the part of the home being edited into view: the top, the first block below the cover, or the footer
+const scrollToFocus = (focus: PreviewFocus): void => {
+  if (focus === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+  else if (focus === 'bottom') window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  else document.querySelector('.site-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+
 // Live preview of an institution's home (/site-preview, inside the panel's iframe). It draws the real public page —
 // same layout pieces and InstitutionHome as app/(public) — from the panel's unsaved form, so what dirección sees here is
 // what visitors will see once saved
@@ -47,6 +54,7 @@ export const SitePreviewCanvas = ({ published, context, institution, latestNews 
     const onMessage = (event: MessageEvent): void => {
       if (event.origin !== window.location.origin || event.source !== window.parent) return;
       if (isPreviewMessage(event.data, PREVIEW_VALUES)) setValues((event.data as PreviewValuesMessage<SiteValues>).values);
+      else if (isPreviewMessage(event.data, PREVIEW_FOCUS)) scrollToFocus((event.data as PreviewFocusMessage).focus);
     };
     window.addEventListener('message', onMessage);
     document.addEventListener('click', keepInside, true);

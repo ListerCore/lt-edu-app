@@ -1,24 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState, type JSX, type RefObject } from 'react';
-import { Eye, Maximize2, Minimize2, Monitor, Smartphone, Tablet, X } from 'lucide';
+import { Eye, Maximize2, Minimize2, Monitor, PanelRight, PanelRightClose, Smartphone, Tablet, X } from 'lucide';
 import type { IconInput } from 'morphicons/react';
 import { MorphIcon } from '@/components/ui/morph-icon';
-import { isPreviewMessage, PREVIEW_DEVICES, PREVIEW_READY, PREVIEW_VALUES, SITE_PREVIEW_PATH, type PreviewDevice, type PreviewValuesMessage } from '@/lib/site-preview';
+import { isPreviewMessage, PREVIEW_DEVICES, PREVIEW_FOCUS, PREVIEW_READY, PREVIEW_VALUES, SITE_PREVIEW_PATH, type PreviewDevice, type PreviewFocusMessage, type PreviewValuesMessage } from '@/lib/site-preview';
 import { cn } from '@/lib/utils';
-import type { SiteValues } from '../types';
+import type { SiteLivePreviewProps, SiteValues } from '../types';
 
 const deviceIcons: Record<PreviewDevice['key'], IconInput> = { mobile: Smartphone, tablet: Tablet, desktop: Monitor };
 
 // Waits this long after the last keystroke before redrawing the preview, so typing stays smooth
 const SEND_DELAY_MS = 150;
-
-interface SiteLivePreviewProps {
-  // The form as it is now, saved or not
-  values: SiteValues;
-  // Institution being edited: the preview reads its published site for what the form does not carry
-  slug: string;
-}
 
 // Sizes the iframe at the device's real width and height and scales it down to fit the panel, so the page's own
 // breakpoints apply exactly as on that device. Measured again whenever the panel opens (the box only exists then)
@@ -38,10 +31,13 @@ const useFitScale = (device: PreviewDevice, open: boolean): { box: RefObject<HTM
   return { box, scale };
 };
 
-// Floating "Ver en vivo" button and its panel: the real public home (/site-preview in an iframe) drawn from the
-// unsaved form, as a phone, tablet or desktop. The panel sits beside the form, so every change shows while editing
-export const SiteLivePreview = ({ values, slug }: SiteLivePreviewProps): JSX.Element => {
-  const [open, setOpen] = useState(false);
+// The real public home (/site-preview in an iframe) drawn from the unsaved form, as a phone, tablet or desktop. Either a
+// column pinned beside the form (docked, wide screens) or the floating "Ver en vivo" button and its panel. Either way it
+// scrolls to the part of the home the open settings page edits
+export const SiteLivePreview = ({ values, slug, focus, docked, onDockChange }: SiteLivePreviewProps): JSX.Element => {
+  const [floatingOpen, setFloatingOpen] = useState(false);
+  // A docked preview is always open
+  const open = docked || floatingOpen;
   const [expanded, setExpanded] = useState(false);
   const [deviceKey, setDeviceKey] = useState<PreviewDevice['key']>('desktop');
   // Bumped on every "ready" of the iframe (each load), so the form is sent again to a freshly loaded page
@@ -70,14 +66,29 @@ export const SiteLivePreview = ({ values, slug }: SiteLivePreviewProps): JSX.Ele
     return (): void => window.clearTimeout(timer);
   }, [open, readyTick, values]);
 
+  // Scrolls the preview to the part being edited, on every page change and once the page has loaded
+  useEffect((): void => {
+    if (!open || readyTick === 0) return;
+    const message: PreviewFocusMessage = { type: PREVIEW_FOCUS, focus };
+    frame.current?.contentWindow?.postMessage(message, window.location.origin);
+  }, [open, readyTick, focus]);
+
   const close = (): void => {
-    setOpen(false);
     setReadyTick(0);
+    if (docked) onDockChange?.(false);
+    else setFloatingOpen(false);
+  };
+
+  // Moves the floating panel into the pinned column; the docked iframe loads afresh and says "ready" again
+  const pin = (): void => {
+    setFloatingOpen(false);
+    setReadyTick(0);
+    onDockChange?.(true);
   };
 
   if (!open) {
     return (
-      <button type="button" className="btn-alt shadow-lg" onClick={(): void => setOpen(true)} aria-haspopup="dialog">
+      <button type="button" className="btn-alt shadow-lg" onClick={(): void => setFloatingOpen(true)} aria-haspopup="dialog">
         <MorphIcon icon={Eye} size={16} />
         Ver en vivo
       </button>
@@ -86,16 +97,18 @@ export const SiteLivePreview = ({ values, slug }: SiteLivePreviewProps): JSX.Ele
 
   return (
     <section
-      role="dialog"
+      role={docked && !expanded ? 'region' : 'dialog'}
       aria-label="Vista previa en vivo del sitio web"
       // Escape closes it while the focus is on the panel (in the form, Escape keeps its own meaning)
       onKeyDown={(event): void => {
         if (event.key === 'Escape') close();
       }}
       className={cn(
-        'fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl',
-        // Docked beside the form on wide screens; the whole screen when expanded or on a phone
-        expanded ? 'inset-3' : 'inset-3 md:inset-y-3 md:right-3 md:left-auto md:w-[min(46vw,760px)]',
+        'flex flex-col overflow-hidden rounded-2xl border border-border bg-background',
+        !docked || expanded ? 'shadow-2xl' : undefined,
+        // Expanded: the whole screen. Docked: a sticky column of the page. Floating: over the right half of the screen.
+        // Fixed ones start below the app header (h-14): the dashboard content is isolated under it, so no z-index wins
+        expanded ? 'fixed inset-3 top-[4.25rem] z-50' : docked ? 'sticky top-[4.25rem] h-[calc(100dvh-5.25rem)] shadow-sm' : 'fixed inset-3 top-[4.25rem] z-50 md:right-3 md:left-auto md:w-[min(46vw,760px)]',
       )}
     >
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
@@ -119,11 +132,16 @@ export const SiteLivePreview = ({ values, slug }: SiteLivePreviewProps): JSX.Ele
             </button>
           ))}
         </div>
+        {!docked && onDockChange && (
+          <button type="button" className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" onClick={pin} aria-label="Fijar la vista previa al costado" title="Fijar al costado">
+            <MorphIcon icon={PanelRight} size={16} />
+          </button>
+        )}
         <button type="button" className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground md:inline-flex" onClick={(): void => setExpanded((v) => !v)} aria-label={expanded ? 'Achicar la vista previa' : 'Ampliar la vista previa'}>
           <MorphIcon icon={expanded ? Minimize2 : Maximize2} size={16} />
         </button>
-        <button type="button" className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" onClick={close} aria-label="Cerrar la vista previa">
-          <MorphIcon icon={X} size={16} />
+        <button type="button" className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" onClick={close} aria-label={docked ? 'Ocultar la vista previa' : 'Cerrar la vista previa'} title={docked ? 'Ocultar' : 'Cerrar'}>
+          <MorphIcon icon={docked ? PanelRightClose : X} size={16} />
         </button>
       </header>
       <p className="border-b border-border bg-secondary/50 px-3 py-1 text-center text-[11px] text-muted-foreground">
