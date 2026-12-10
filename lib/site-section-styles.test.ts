@@ -70,7 +70,7 @@ test('sectionContrastWarnings flags custom colors under 4.5:1', () => {
 test('the generated client carries sectionStyles and section images both ways', async () => {
   const { SiteDesign, SiteSection } = await import('./api/grpc/gen/ltedu/institution/v1/institution');
   const style = resolveSectionStyle({ align: 'center', background: 'custom', backgroundColor: '#0f172a', mobile: { columns: '1', align: '', media: 'hide', padding: '' } });
-  const bytes = SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: { benefits: style } }).finish();
+  const bytes = SiteDesign.encode({ style: 'modern', order: [], variants: {}, announcementBar: undefined, sectionRadius: '', sectionStyles: { benefits: style }, customizationLevel: '' }).finish();
   const back = resolveSectionStyles(SiteDesign.decode(bytes).sectionStyles);
   assert.deepEqual(back.benefits, style);
   const sec = SiteSection.decode(SiteSection.encode({ enabled: true, title: 'B', subtitle: '', kicker: '', imageUrl: 'https://cdn.example.com/s.png', items: [{ key: 'star', title: 'T', text: '', imageUrl: 'https://cdn.example.com/a.png' }] }).finish());

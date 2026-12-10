@@ -1,3 +1,4 @@
+import { siteHeaderCss } from './site-about';
 import { siteTokensCss } from './site-design-tokens';
 import type { SiteBrand } from './types';
 
@@ -45,7 +46,8 @@ export const readableTextOn = (bgHex: string): string => (HEX.test(bgHex) ? onCo
 // orange; a brand of its own gets cool neutral surfaces instead, so a blue or green brand does not sit on brown.
 // Appends global public design tokens when configured; returns '' when neither primaryColor nor tokens are set
 export const brandThemeCss = (brand: SiteBrand | undefined): string => {
-  const tokensCss = siteTokensCss(brand?.design?.tokens);
+  // Design tokens plus the button colors of the header (design.header), both scoped to the public site
+  const tokensCss = siteTokensCss(brand?.design?.tokens) + siteHeaderCss(brand?.design?.header, shadeColor, readableTextOn);
   if (!brand || !isHexColor(brand.primaryColor)) return tokensCss;
   const primary = brand.primaryColor.toLowerCase();
   const accent = isHexColor(brand.accentColor) ? brand.accentColor.toLowerCase() : shade(primary, 0.35);

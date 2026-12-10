@@ -156,6 +156,21 @@ const validate = (v: SiteValues): Record<string, string> => {
   const popupError = sitePopupStyleError(v.design.popup);
   if (popupError) errors['design.popup'] = popupError;
   Object.assign(errors, designTokensErrors(v.design.tokens, v.design.customizationLevel));
+  // "Nosotros" page: images and links must be safe (the API checks lengths and kinds again)
+  const about = v.design.about;
+  if (about) {
+    // Every picture and link of the page: cover, round photos, bar buttons, blocks, their cards and featured card
+    const images = [about.imageUrl, ...about.peopleImages, ...about.sections.flatMap((s) => [s.imageUrl, ...s.items.map((it) => it.imageUrl)])].map((u) => u.trim()).filter(Boolean);
+    const hrefs = [about.ctaHref, about.secondaryCtaHref, ...about.subnavActions.map((a) => a.href), ...about.sections.flatMap((s) => [s.ctaHref, s.secondaryCtaHref, s.feature.linkHref, ...s.items.map((it) => it.href)])]
+      .map((h) => h.trim())
+      .filter(Boolean);
+    if (images.some((u) => !isSectionImage(u))) errors['design.about'] = 'Sube cada imagen de la página Nosotros o escribe su dirección completa, con https://.';
+    else if (hrefs.some((h) => !SITE_HREF.test(h))) errors['design.about'] = 'Los enlaces de la página Nosotros deben empezar con https://, / o #.';
+    else if (about.enabled && !about.sections.some((s) => s.enabled)) errors['design.about'] = 'Activa al menos un bloque antes de publicar la página Nosotros.';
+  }
+  // Header button colors: #rrggbb or empty
+  const header = v.design.header;
+  if (header && [header.buttonBg, header.buttonText, header.secondaryBg, header.secondaryText].some((c) => c.trim() && !COLOR.test(c.trim()))) errors['design.header'] = 'Los colores de los botones deben usar el formato #rrggbb.';
   return errors;
 };
 

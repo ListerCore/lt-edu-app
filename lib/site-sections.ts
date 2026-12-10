@@ -2,6 +2,7 @@ import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { parseHighlightedText, stripHighlightMarkers } from './highlight-text';
 import { resolveSectionStyles } from './site-section-styles';
 import { resolveSitePopupStyle } from './site-popup';
+import { resolveSiteAbout, resolveSiteHeader } from './site-about';
 import { resolveCustomizationLevel, resolveDesignTokens } from './site-design-tokens';
 import { createDefaultAnnouncementItem, resolveSiteAnnouncementBar } from './announcement-bar';
 import type {
@@ -229,6 +230,8 @@ export const resolveSiteDesign = (
         popup?: Parameters<typeof resolveSitePopupStyle>[0];
         customizationLevel?: string;
         tokens?: Parameters<typeof resolveDesignTokens>[0];
+        about?: Parameters<typeof resolveSiteAbout>[0];
+        header?: Parameters<typeof resolveSiteHeader>[0];
       }
     | undefined,
 ): SiteDesignChoice => {
@@ -247,6 +250,9 @@ export const resolveSiteDesign = (
   const popup = resolveSitePopupStyle(remote?.popup);
   const customizationLevel = remote?.customizationLevel ? resolveCustomizationLevel(remote.customizationLevel) : undefined;
   const tokens = resolveDesignTokens(remote?.tokens);
+  // Left out while never configured: no /about page, and the header keeps its look
+  const about = resolveSiteAbout(remote?.about as Parameters<typeof resolveSiteAbout>[0]);
+  const header = resolveSiteHeader(remote?.header as Parameters<typeof resolveSiteHeader>[0]);
   return {
     style,
     sectionRadius,
@@ -257,6 +263,8 @@ export const resolveSiteDesign = (
     ...(popup ? { popup } : {}),
     ...(customizationLevel ? { customizationLevel } : {}),
     ...(tokens ? { tokens } : {}),
+    ...(about ? { about } : {}),
+    ...(header ? { header } : {}),
   };
 };
 
