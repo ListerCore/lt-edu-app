@@ -90,6 +90,21 @@ export interface Attendee {
   firstAt: string;
   lastAt: string;
   joins: number;
+  /**
+   * verified_livekit: time in the room confirmed by LiveKit's signed webhooks · link_click: only the click on "Unirse"
+   * (Google Meet, or a platform call with no confirmed connection)
+   */
+  attendanceKind: string;
+  /** Real time in the room in seconds, overlapping connections counted once (an open one up to now); 0 for link_click */
+  verifiedSeconds: number;
+  /** LiveKit connections of the person (reconnections included) */
+  connections: number;
+  verifiedFirstAt: string;
+  verifiedLastAt: string;
+  /** Connected right now */
+  inRoom: boolean;
+  /** A connection never reported its exit: its time counts only up to the planned end plus 30 minutes */
+  exitEstimated: boolean;
 }
 
 export interface GetAttendanceResponse {
@@ -746,7 +761,21 @@ export const GetAttendanceRequest: MessageFns<GetAttendanceRequest> = {
 };
 
 function createBaseAttendee(): Attendee {
-  return { userId: "", studentId: "", displayName: "", firstAt: "", lastAt: "", joins: 0 };
+  return {
+    userId: "",
+    studentId: "",
+    displayName: "",
+    firstAt: "",
+    lastAt: "",
+    joins: 0,
+    attendanceKind: "",
+    verifiedSeconds: 0,
+    connections: 0,
+    verifiedFirstAt: "",
+    verifiedLastAt: "",
+    inRoom: false,
+    exitEstimated: false,
+  };
 }
 
 export const Attendee: MessageFns<Attendee> = {
@@ -768,6 +797,27 @@ export const Attendee: MessageFns<Attendee> = {
     }
     if (message.joins !== 0) {
       writer.uint32(48).int32(message.joins);
+    }
+    if (message.attendanceKind !== "") {
+      writer.uint32(58).string(message.attendanceKind);
+    }
+    if (message.verifiedSeconds !== 0) {
+      writer.uint32(64).int32(message.verifiedSeconds);
+    }
+    if (message.connections !== 0) {
+      writer.uint32(72).int32(message.connections);
+    }
+    if (message.verifiedFirstAt !== "") {
+      writer.uint32(82).string(message.verifiedFirstAt);
+    }
+    if (message.verifiedLastAt !== "") {
+      writer.uint32(90).string(message.verifiedLastAt);
+    }
+    if (message.inRoom !== false) {
+      writer.uint32(96).bool(message.inRoom);
+    }
+    if (message.exitEstimated !== false) {
+      writer.uint32(104).bool(message.exitEstimated);
     }
     return writer;
   },
@@ -831,6 +881,62 @@ export const Attendee: MessageFns<Attendee> = {
             }
 
             message.joins = reader.int32();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.attendanceKind = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.verifiedSeconds = reader.int32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.connections = reader.int32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.verifiedFirstAt = reader.string();
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.verifiedLastAt = reader.string();
+            continue;
+          }
+          case 12: {
+            if (tag !== 96) {
+              break;
+            }
+
+            message.inRoom = reader.bool();
+            continue;
+          }
+          case 13: {
+            if (tag !== 104) {
+              break;
+            }
+
+            message.exitEstimated = reader.bool();
             continue;
           }
         }

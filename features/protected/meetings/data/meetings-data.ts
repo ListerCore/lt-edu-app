@@ -26,6 +26,9 @@ export const providerLabel = (provider: string, link = ''): string => (provider 
 // The same inside a sentence: "en la plataforma", "por Zoom"
 export const providerPhrase = (provider: string, link: string): string => (provider === 'platform' ? 'en la plataforma' : `por ${callServiceName(link) || 'videollamada externa'}`);
 
+// An attendee LiveKit never confirmed in the room: what their record is, by the session's provider
+export const linkClickLabels: Record<LiveProvider, string> = { meet: 'Solo clic en enlace', platform: 'Sin conexión confirmada' };
+
 export const appointmentStatusLabels: Record<string, string> = { scheduled: 'Agendada', held: 'Realizada', missed: 'No asistió', cancelled: 'Cancelada' };
 
 export const newMeetingLinks: { name: string; url: string }[] = [
@@ -87,4 +90,12 @@ export const monthDays = (month: string, sessions: LiveSession[]): CalendarDay[]
       return { date, day: i + 1, sessions: sessions.filter((s) => limaDate(s.startsAt) === date) };
     }),
   ];
+};
+
+// Time in the room: "< 1 min", "42 min", "1 h 05 min"
+export const formatStay = (seconds: number): string => {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  if (minutes < 1) return '< 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 };

@@ -44,8 +44,8 @@ export const institutionRoles: Record<InstitutionType, Role[]> = {
   IEST: ['director', 'coordinator', 'secretary', 'teacher', 'tutor', 'psychologist', 'treasurer', 'student'],
 };
 
-// Modules every institution type shares
-const coreModules: ModuleKey[] = ['home', 'notifications', 'account', 'announcements', 'institution', 'structure', 'periods', 'courses', 'schedules', 'enrollment', 'students', 'staff', 'student-attendance', 'staff-attendance', 'cards', 'tutoring', 'wellbeing', 'payments', 'reports', 'users', 'audit'];
+// Modules every institution type shares (every type has a public site with its contact form and Libro de Reclamaciones)
+const coreModules: ModuleKey[] = ['home', 'notifications', 'account', 'announcements', 'institution', 'structure', 'periods', 'courses', 'schedules', 'enrollment', 'students', 'staff', 'student-attendance', 'staff-attendance', 'cards', 'tutoring', 'wellbeing', 'payments', 'reports', 'users', 'audit', 'contact-requests', 'complaints-book'];
 
 // Each type adds the modules its academic flow needs (README §2 matrix)
 export const institutionModules: Record<InstitutionType, ModuleKey[]> = {
@@ -229,6 +229,9 @@ export const rolePermissions: Record<Role, RolePermissions> = {
     apafa: ALL,
     institution: VIEW,
     classroom: VIEW,
+    // Answers the site's inquiries and the Libro de Reclamaciones (with dirección)
+    'contact-requests': ALL,
+    'complaints-book': ALL,
   },
   teacher: teacherPermissions,
   // The tutor adjusts the permanence of their own distance section (the API checks it)

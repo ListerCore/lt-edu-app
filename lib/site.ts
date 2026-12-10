@@ -27,6 +27,7 @@ export const siteConfig: SiteConfig = {
     { label: 'Docentes y personal', href: '/auth/signin' },
     { label: 'Crear cuenta', href: '/auth/signup' },
     { label: 'Recuperar cuenta', href: '/auth/recovery-account' },
+    { label: 'Verificar documento', href: '/seguimiento' },
   ],
   // Floating chat button; digits only with country code (51 + 9 digits). Empty hides the button
   whatsapp: {
