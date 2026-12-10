@@ -27,6 +27,7 @@ import {
 } from '@/lib/site-about';
 import { cn } from '@/lib/utils';
 import { AboutItemList, LinesField, MultiImageUpload, selectClassName } from './site-about-fields';
+import { GradientMarksHint } from './site-gradient-mark-helper';
 import { IconButton, ImageUrlField, move } from './site-sections-editor';
 
 interface SiteAboutEditorProps {
@@ -38,7 +39,7 @@ interface SiteAboutEditorProps {
   onChange: (next: SiteAboutPage) => void;
 }
 
-const RICH_HINT = 'Encierra palabras entre *asteriscos* para resaltarlas con el color de la marca.';
+const RICH_HINT = 'Encierra palabras entre *asteriscos* para resaltarlas con el color de la marca, o entre $$dólares$$ para pintarlas en oro o degradado.';
 
 // Small titled group inside a block's editor
 const Group = ({ title, hint, children }: { title: string; hint?: string; children: ReactNode }): JSX.Element => (
@@ -266,6 +267,7 @@ const CoverFields = ({ page, displayName, canEdit, set }: { page: SiteAboutPage;
         <Textarea id="about-subtitle" value={page.subtitle} maxLength={400} rows={2} onChange={(e): void => set({ subtitle: e.target.value })} className={cn(controlClassName, 'min-h-0 resize-y')} />
       </FormField>
     </div>
+    <GradientMarksHint className="sm:col-span-2" />
     <div className="sm:col-span-2">
       <AboutItemList id="about-stats" title="Cifras de portada" itemLabel="Cifra" items={page.stats} fields={['value', 'title']} max={SITE_ABOUT_LIMITS.stats} canEdit={canEdit} options={{ labels: { value: 'Cifra', title: 'Texto' } }} onChange={(stats): void => set({ stats })} />
     </div>

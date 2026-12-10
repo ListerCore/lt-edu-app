@@ -69,6 +69,7 @@ import {
 } from '@/lib/site-sections';
 import type { SiteBackgroundStyle, SiteHeroContent, SiteHeroContentBlockKey, SiteHeroPromoIcon, SiteHighlight } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { GradientMarksHint } from './site-gradient-mark-helper';
 import { SiteHeroLivePreview } from './site-hero-live-preview';
 import { SiteHeroSlidesEditor } from './site-hero-slides-editor';
 
@@ -610,7 +611,8 @@ export const SiteHeroShowcaseEditor = ({
         {/* Block 1: Hierarchical Texts & Structured Value Lines */}
         <fieldset disabled={!canEdit} className="space-y-4 border-t border-border pt-6">
           <legend className="text-sm font-semibold text-foreground">Textos jerárquicos y líneas de respaldo</legend>
-          <p className="-mt-2 text-xs text-muted-foreground">Usa *asteriscos* alrededor de las palabras que quieras resaltar con el color de marca (ej.: *2 grados en 1 año*).</p>
+          <p className="-mt-2 text-xs text-muted-foreground">Usa *asteriscos* alrededor de las palabras que quieras resaltar con el color de marca (ej.: *2 grados en 1 año*), o $$dólares$$ para el dorado y otros degradados.</p>
+          <GradientMarksHint />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField id={`${uid}-cover-badge`} label="Etiqueta superior (kicker)" error={errors.heroBadge}>

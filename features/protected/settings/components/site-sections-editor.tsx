@@ -16,6 +16,7 @@ import { ATTENTION_MODES, attentionModeLabel, BENEFIT_ICONS, defaultSiteSections
 import type { SiteConfig, SiteDesignChoice, SiteSectionContent, SiteSectionItem, SiteSectionKey, SiteSectionsContent, SiteSectionStyle, SiteStyle } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { SITE_SECTION_IMAGE_TYPES, useSiteSectionImage } from '../hooks/use-site-section-image';
+import { GradientMarksHint } from './site-gradient-mark-helper';
 import { SiteSectionVisualEditor } from './site-section-visual-editor';
 import { SiteStructureArchitectureEditor } from './site-structure-architecture-editor';
 
@@ -176,6 +177,7 @@ const SectionFields = ({ k, value, type, canEdit, error, structureVariant, onStr
       <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
         Escribe entre <strong className="font-semibold text-foreground">*asteriscos*</strong> las palabras que quieras resaltar con los colores de la marca: funciona en títulos, descripciones, tarjetas, requisitos, pasos, preguntas y respuestas. Ej.: Estudia *100 % virtual* con *acompañamiento docente*.
       </p>
+      <GradientMarksHint />
       <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canEdit}>
         {text(`sec-${k}-kicker`, 'Etiqueta sobre el título', value.kicker, 60, (v) => set({ kicker: v }), 'Ej.: Matrícula abierta 2027', 'Opcional. Vacía no se muestra.')}
         {text(`sec-${k}-title`, 'Título', value.title, 120, (v) => set({ title: v }), k === 'structure' ? structureLabel[type].title : 'Ej.: Termina tu *secundaria*', 'Usa *asteriscos* para resaltar palabras con los colores de la marca.')}

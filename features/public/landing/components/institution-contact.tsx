@@ -88,7 +88,7 @@ export const InstitutionContact = ({ site }: { site: SiteConfig }): JSX.Element 
             </p>
           )}
           <h2 id="landing-contact-title" className="site-title mt-2 text-[clamp(1.9rem,3.6vw,2.9rem)] leading-tight font-semibold tracking-[-0.025em] text-balance">
-            <Highlighted text={title} markClassName="underline decoration-current/50 decoration-4 underline-offset-8" />
+            <Highlighted text={title} surface="dark" markClassName="underline decoration-current/50 decoration-4 underline-offset-8" />
           </h2>
           <p className="site-subtitle mt-4 whitespace-pre-line opacity-85">
             <Highlighted text={text} variant="inverted" />

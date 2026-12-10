@@ -1,4 +1,5 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
+import { resolveGradientMarks } from './gradient-text';
 import { parseHighlightedText, stripHighlightMarkers } from './highlight-text';
 import { resolveSectionStyles } from './site-section-styles';
 import { resolveSitePopupStyle } from './site-popup';
@@ -232,6 +233,7 @@ export const resolveSiteDesign = (
         tokens?: Parameters<typeof resolveDesignTokens>[0];
         about?: Parameters<typeof resolveSiteAbout>[0];
         header?: Parameters<typeof resolveSiteHeader>[0];
+        gradientMarks?: Parameters<typeof resolveGradientMarks>[0];
       }
     | undefined,
 ): SiteDesignChoice => {
@@ -253,6 +255,7 @@ export const resolveSiteDesign = (
   // Left out while never configured: no /about page, and the header keeps its look
   const about = resolveSiteAbout(remote?.about as Parameters<typeof resolveSiteAbout>[0]);
   const header = resolveSiteHeader(remote?.header as Parameters<typeof resolveSiteHeader>[0]);
+  const gradientMarks = resolveGradientMarks(remote?.gradientMarks);
   return {
     style,
     sectionRadius,
@@ -265,6 +268,7 @@ export const resolveSiteDesign = (
     ...(tokens ? { tokens } : {}),
     ...(about ? { about } : {}),
     ...(header ? { header } : {}),
+    ...(gradientMarks ? { gradientMarks } : {}),
   };
 };
 

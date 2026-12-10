@@ -450,7 +450,11 @@ export interface SiteDesign {
     | SiteAboutPage
     | undefined;
   /** Public header: order and visibility of the menu links, and the colors of the site buttons. Missing: as before */
-  header?: SiteHeaderStyle | undefined;
+  header?:
+    | SiteHeaderStyle
+    | undefined;
+  /** Global look of the $$gradient$$ marks of every site text. Missing: gold letters, horizontal gradient */
+  gradientMarks?: SiteGradientMarks | undefined;
 }
 
 export interface SiteDesign_VariantsEntry {
@@ -567,6 +571,20 @@ export interface SiteHeaderStyle {
   buttonText: string;
   secondaryBg: string;
   secondaryText: string;
+}
+
+/** Defaults of the $$gradient$$ marks (a mark may still name its own options: "$$caja aurora: texto$$") */
+export interface SiteGradientMarks {
+  /** oro | plata | bronce | fuego | oceano | aurora | marca | propio, or empty (oro) */
+  palette: string;
+  /** texto | caja | pildora | rombo | marco | subrayado, or empty (texto) */
+  shape: string;
+  /** horizontal | vertical | desc | asc | radial, or empty (horizontal) */
+  direction: string;
+  /** Stops of the "propio" palette: #rrggbb; from and to are required with it, via is optional */
+  customFrom: string;
+  customVia: string;
+  customTo: string;
 }
 
 /**
@@ -4269,6 +4287,7 @@ function createBaseSiteDesign(): SiteDesign {
     tokens: undefined,
     about: undefined,
     header: undefined,
+    gradientMarks: undefined,
   };
 }
 
@@ -4306,6 +4325,9 @@ export const SiteDesign: MessageFns<SiteDesign> = {
     }
     if (message.header !== undefined) {
       SiteHeaderStyle.encode(message.header, writer.uint32(90).fork()).join();
+    }
+    if (message.gradientMarks !== undefined) {
+      SiteGradientMarks.encode(message.gradientMarks, writer.uint32(98).fork()).join();
     }
     return writer;
   },
@@ -4415,6 +4437,14 @@ export const SiteDesign: MessageFns<SiteDesign> = {
             }
 
             message.header = SiteHeaderStyle.decode(reader, reader.uint32());
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.gradientMarks = SiteGradientMarks.decode(reader, reader.uint32());
             continue;
           }
         }
@@ -5449,6 +5479,107 @@ export const SiteHeaderStyle: MessageFns<SiteHeaderStyle> = {
             }
 
             message.secondaryText = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSiteGradientMarks(): SiteGradientMarks {
+  return { palette: "", shape: "", direction: "", customFrom: "", customVia: "", customTo: "" };
+}
+
+export const SiteGradientMarks: MessageFns<SiteGradientMarks> = {
+  encode(message: SiteGradientMarks, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.palette !== "") {
+      writer.uint32(10).string(message.palette);
+    }
+    if (message.shape !== "") {
+      writer.uint32(18).string(message.shape);
+    }
+    if (message.direction !== "") {
+      writer.uint32(26).string(message.direction);
+    }
+    if (message.customFrom !== "") {
+      writer.uint32(34).string(message.customFrom);
+    }
+    if (message.customVia !== "") {
+      writer.uint32(42).string(message.customVia);
+    }
+    if (message.customTo !== "") {
+      writer.uint32(50).string(message.customTo);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteGradientMarks {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteGradientMarks();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.palette = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.shape = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.direction = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.customFrom = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.customVia = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.customTo = reader.string();
             continue;
           }
         }

@@ -1,5 +1,6 @@
 import type { InstitutionType } from '@/features/protected/dashboard/types';
 import type { SitePopupStyleChoice } from './site-popup';
+import type { SiteGradientMarks } from './gradient-text';
 import type { SiteAboutPage, SiteHeaderStyle } from './site-about';
 
 export interface SiteLink {
@@ -447,4 +448,6 @@ export interface SiteDesignChoice {
   about?: SiteAboutPage;
   // Header menu order/visibility and button colors; undefined while never configured: the header looks as before
   header?: SiteHeaderStyle;
+  // Site-wide look of the $$gradient$$ marks; undefined while never configured: gold letters
+  gradientMarks?: SiteGradientMarks;
 }

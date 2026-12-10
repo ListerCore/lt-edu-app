@@ -46,16 +46,16 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
           <p data-reveal className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-[0.14em] uppercase backdrop-blur-md">
             <span aria-hidden="true" className="size-2 rounded-full bg-brand-vivid ring-2 ring-white/40" />
             <span className="min-w-0">
-              <Highlighted text={hero?.badge || site.tagline} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
+              <Highlighted text={hero?.badge || site.tagline} surface="dark" markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
             </span>
           </p>
           <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 text-[clamp(2.4rem,min(6.4vw,10svh),5rem)] leading-[1.02] font-extrabold tracking-[-0.045em] text-balance drop-shadow-lg">
-            <Highlighted text={hero?.title || site.name} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
+            <Highlighted text={hero?.title || site.name} surface="dark" markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
           </h1>
           {(hero?.subtitle || site.description) && (
             <p data-reveal style={revealDelay(120)} className="mt-5 max-w-2xl text-lg leading-8 whitespace-pre-line text-pretty text-white/85">
               {/* *Words* marked in the subtitle go bold white on the dark wash, as the split cover marks them */}
-              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-white" />
+              <Highlighted text={hero?.subtitle || site.description} surface="dark" markClassName="font-bold text-white" />
             </p>
           )}
           <div data-reveal style={revealDelay(180)} className="mt-7 flex flex-wrap gap-3">
@@ -80,11 +80,11 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
             </span>
             <span>
               <span className="block font-bold">
-                <Highlighted text={title} markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
+                <Highlighted text={title} surface="dark" markClassName="text-[color-mix(in_oklab,var(--brand-vivid)_45%,white)]" />
               </span>
               {text && (
                 <span className="block text-sm text-white/75">
-                  <Highlighted text={text} markClassName="font-bold text-white" />
+                  <Highlighted text={text} surface="dark" markClassName="font-bold text-white" />
                 </span>
               )}
             </span>

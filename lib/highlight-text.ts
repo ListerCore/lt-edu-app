@@ -6,33 +6,55 @@
 // - a mark opens with * (or **) right before a non-space character and closes with the same * (or **) right after one;
 // - a mark stays on one line (a line break in between leaves both asterisks as typed);
 // - anything that does not close that way is shown as typed: "5 * 3 = 15", "*Nota:", "**", "* *".
+//
+// $$Double dollars$$ follow the same rules and paint a gradient (gold by default) instead of the brand color; their
+// options ("$$caja oro desc: texto$$") are read by lib/gradient-text.ts. They are found first, so asterisks inside
+// them stay as typed and the asterisk marks only look at the text around them.
+
+import { parseGradientContent, type GradientMarkOptions } from './gradient-text';
 
 export interface HighlightRun {
   text: string;
   marked: boolean;
+  // Only on $$gradient$$ runs: the options the mark names ({} = all the site defaults); *asterisk* runs have none
+  gradient?: GradientMarkOptions;
 }
 
 // (*|**) + a non-space start, then anything but * or a line break, ending on a non-space + the same opener
 const MARK = /(\*{1,2})([^\s*](?:[^*\n]*[^\s*])?)\1/g;
+// $$ + a non-space start, then anything but $ or a line break, ending on a non-space + $$
+const GRADIENT_MARK = /\$\$([^\s$](?:[^$\n]*[^\s$])?)\$\$/g;
 
 export const parseHighlightedText = (text: string): HighlightRun[] => {
   const runs: HighlightRun[] = [];
   if (!text) return runs;
-  const push = (run: string, marked: boolean): void => {
+  const push = (run: string, marked: boolean, gradient?: GradientMarkOptions): void => {
     if (!run) return;
     const last = runs[runs.length - 1];
     // Consecutive plain runs merge, so a stray asterisk does not split the text in pieces
     if (last && !last.marked && !marked) last.text += run;
-    else runs.push({ text: run, marked });
+    else runs.push(gradient ? { text: run, marked, gradient } : { text: run, marked });
+  };
+  // Asterisk marks of a piece of text that holds no $$ mark
+  const pushAsterisks = (piece: string): void => {
+    let at = 0;
+    for (const m of piece.matchAll(MARK)) {
+      const start = m.index ?? 0;
+      push(piece.slice(at, start), false);
+      push(m[2], true);
+      at = start + m[0].length;
+    }
+    push(piece.slice(at), false);
   };
   let at = 0;
-  for (const m of text.matchAll(MARK)) {
+  for (const m of text.matchAll(GRADIENT_MARK)) {
     const start = m.index ?? 0;
-    push(text.slice(at, start), false);
-    push(m[2], true);
+    const { text: inner, options } = parseGradientContent(m[1]);
+    pushAsterisks(text.slice(at, start));
+    push(inner, true, options);
     at = start + m[0].length;
   }
-  push(text.slice(at), false);
+  pushAsterisks(text.slice(at));
   return runs;
 };
 

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { JSX, ReactNode } from 'react';
 import { ArrowRight, Check, MessageCircle, Star } from 'lucide';
+import { Highlighted } from '@/components/ui/highlighted';
 import { MorphIcon } from '@/components/ui/morph-icon';
 import { benefitIcons } from '@/features/public/landing/data/benefit-icons';
 import { SiteImage } from '@/features/public/landing/components/site-image';
@@ -20,20 +21,9 @@ export const whatsappHref = (site: SiteConfig): string => (site.whatsapp.number 
 // External links open in a new tab; site paths and anchors stay in it
 export const linkProps = (href: string): { target?: string; rel?: string } => (href.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
-// Text where *asterisks* mark words in the brand color (the editor explains it); the rest stays plain
-export const Rich = ({ text }: { text: string }): JSX.Element => (
-  <>
-    {text.split(/(\*[^*]+\*)/g).map((part, i) =>
-      /^\*[^*]+\*$/.test(part) ? (
-        <strong key={i} className="about-accent font-bold text-brand">
-          {part.slice(1, -1)}
-        </strong>
-      ) : (
-        part
-      ),
-    )}
-  </>
-);
+// Text where *asterisks* mark words in the brand color and $$dollars$$ a gradient (the editor explains it); the rest
+// stays plain. Same parser as the rest of the site, so the marks behave alike everywhere
+export const Rich = ({ text }: { text: string }): JSX.Element => <Highlighted text={text} markClassName="about-accent font-bold text-brand" />;
 
 // Heading of every block: the big faded number, the eyebrow, the title and the subtitle
 export const Heading = ({ id, index, section, center = false }: { id: string; index: number; section: SiteAboutSection; center?: boolean }): JSX.Element => (

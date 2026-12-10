@@ -6,6 +6,7 @@ import type { InstitutionType } from '@/features/protected/dashboard/types';
 import { ANNOUNCEMENT_HREF_PATTERN, ANNOUNCEMENT_ID_PATTERN, ANNOUNCEMENT_LIMITS } from '@/lib/announcement-bar';
 import { extractYouTubeId, HTTPS_URL, isSectionImage, resolveSiteDesign, resolveSiteHero, resolveSiteSections, SITE_HERO_LIMITS, SITE_HREF, SITE_SECTION_KEYS, SITE_SECTION_LIMITS, validateHeroHeadlinePattern } from '@/lib/site-sections';
 import { sitePopupStyleError } from '@/lib/site-popup';
+import { gradientMarksError } from '@/lib/gradient-text';
 import { designTokensErrors } from '@/lib/site-design-tokens';
 import { isSocialUrl, SOCIAL_NETWORKS } from '@/lib/social-networks';
 import { saveSiteAction } from '../actions/save-site';
@@ -171,6 +172,9 @@ const validate = (v: SiteValues): Record<string, string> => {
   // Header button colors: #rrggbb or empty
   const header = v.design.header;
   if (header && [header.buttonBg, header.buttonText, header.secondaryBg, header.secondaryText].some((c) => c.trim() && !COLOR.test(c.trim()))) errors['design.header'] = 'Los colores de los botones deben usar el formato #rrggbb.';
+  // Gold and gradients (Diseño): own palette colors in #rrggbb, its first and last one required
+  const marksError = gradientMarksError(v.design.gradientMarks);
+  if (marksError) errors['design.gradientMarks'] = marksError;
   return errors;
 };
 
