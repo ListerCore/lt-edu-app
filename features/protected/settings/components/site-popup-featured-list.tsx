@@ -32,7 +32,7 @@ export const SitePopupFeaturedList = ({ state }: SitePopupFeaturedListProps): JS
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Comunicados en el pop-up</h3>
+          <h3 className="text-sm font-semibold text-foreground">Comunicados en la ventana emergente</h3>
           <p className="text-xs text-muted-foreground">El contenido se publica desde Comunicados con «Destacar en la portada» y una vigencia.</p>
         </div>
         {state.canPublish && (
@@ -51,11 +51,11 @@ export const SitePopupFeaturedList = ({ state }: SitePopupFeaturedListProps): JS
         </div>
       ) : state.error ? (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {state.error} El diseño del pop-up se puede editar igual; la vista previa usa ejemplos.
+          {state.error} El diseño de la ventana se puede editar igual; la vista previa usa ejemplos.
         </p>
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
-          No hay comunicados vigentes ni programados: el pop-up no aparece en la portada. Usa los ejemplos de la vista previa para ajustar su diseño.
+          No hay comunicados vigentes ni programados: la ventana no aparece en la portada. Usa los ejemplos de la vista previa para ajustar su diseño.
         </p>
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">

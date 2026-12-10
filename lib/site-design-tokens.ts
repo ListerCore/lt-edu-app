@@ -18,20 +18,20 @@ export interface TokenOption {
 }
 
 export const SITE_CUSTOMIZATION_LEVELS: Array<{ key: SiteCustomizationLevel; label: string; badge: string; hint: string }> = [
-  { key: 'basic', label: 'Básico', badge: 'Nivel 1', hint: 'Logo, colores de marca, portada básica y barra/pop-up de anuncios.' },
+  { key: 'basic', label: 'Básico', badge: 'Nivel 1', hint: 'Colores del tema y opciones esenciales. Ideal para empezar.' },
   { key: 'intermediate', label: 'Intermedio', badge: 'Nivel 2', hint: 'Incluye estilo general, variantes de secciones, tipografía base y espaciado.' },
-  { key: 'advanced', label: 'Avanzado', badge: 'Nivel 3', hint: 'Control total: paleta semántica, tipografía fina, grillas, sombras, motion y estilos por bloque.' },
+  { key: 'advanced', label: 'Avanzado', badge: 'Nivel 3', hint: 'Control total: paleta completa, tipografía fina, grillas, sombras, animaciones y estilo de cada sección.' },
 ];
 
 export const SITE_COLOR_TOKEN_FIELDS: Array<{ key: keyof SiteColorTokens; label: string; hint: string; darkModeNote?: string }> = [
   { key: 'secondary', label: 'Secundario', hint: 'Botones secundarios y etiquetas suaves.', darkModeNote: 'Se aclara en oscuro si es muy oscuro.' },
-  { key: 'background', label: 'Fondo (Background)', hint: 'Fondo principal de la página pública (solo modo claro).' },
-  { key: 'surface', label: 'Superficie (Surface)', hint: 'Fondo de tarjetas y bloques alternos (solo modo claro).' },
+  { key: 'background', label: 'Fondo', hint: 'Fondo principal de la página pública (solo modo claro).' },
+  { key: 'surface', label: 'Superficie', hint: 'Fondo de tarjetas y bloques alternos (solo modo claro).' },
   { key: 'textPrimary', label: 'Texto principal', hint: 'Títulos y párrafos principales (solo modo claro).' },
   { key: 'textSecondary', label: 'Texto secundario', hint: 'Subtítulos y descripciones (solo modo claro).' },
   { key: 'border', label: 'Bordes', hint: 'Líneas divisoras y bordes de tarjetas (solo modo claro).' },
-  { key: 'success', label: 'Éxito (Success)', hint: 'Indicadores y estados positivos.' },
-  { key: 'warning', label: 'Advertencia (Warning)', hint: 'Avisos preventivos y alertas suaves.' },
+  { key: 'success', label: 'Éxito', hint: 'Indicadores y estados positivos.' },
+  { key: 'warning', label: 'Advertencia', hint: 'Avisos preventivos y alertas suaves.' },
   { key: 'error', label: 'Error', hint: 'Estados de error o validación crítica.' },
 ];
 

@@ -21,7 +21,7 @@ interface SiteCustomizationLevelProps {
   onChange: (next: SiteCustomizationLevel) => void;
 }
 
-// Segmented level selector at the top of Configuración › Sitio web › Diseño del sitio.
+// Segmented level selector at the top of Configuración › Sitio web › Apariencia.
 // Switching levels only hides/shows panel controls; saved tokens keep applying on the public site.
 export const SiteCustomizationLevelSelector = ({ value, hiddenCount, canEdit, onChange }: SiteCustomizationLevelProps): JSX.Element => {
   const current = SITE_CUSTOMIZATION_LEVELS.find((l) => l.key === value) ?? SITE_CUSTOMIZATION_LEVELS[2];

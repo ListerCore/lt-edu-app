@@ -211,7 +211,7 @@ export const SiteAnnouncementBarEditor = ({ bar, siteValues, type, canEdit, erro
                   <div className="flex items-center gap-2">
                     {palette && (
                       <span className={cn('pill', palette.meetsWcagAA ? 'bg-success/15 text-success' : 'bg-destructive/15 text-destructive')}>
-                        Contraste {palette.contrast}:1 {palette.meetsWcagAA ? '· WCAG AA' : '· Bajo (< 4.5:1)'}
+                        Contraste {palette.contrast}:1 {palette.meetsWcagAA ? '· Se lee bien' : '· Poco legible'}
                       </span>
                     )}
                     <button type="button" aria-pressed={previewMobile} onClick={(): void => setPreviewMobile((v) => !v)} className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2 text-xs text-foreground">
@@ -419,7 +419,7 @@ export const SiteAnnouncementBarEditor = ({ bar, siteValues, type, canEdit, erro
 
               {/* Block 2: Appearance & Contrast */}
               <fieldset disabled={!canEdit} className="space-y-4 border-t border-border pt-4">
-                <legend className="text-sm font-semibold text-foreground">2. Apariencia, colores y contraste WCAG AA</legend>
+                <legend className="text-sm font-semibold text-foreground">2. Apariencia, colores y legibilidad</legend>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField id={`ann-surface-${safeIndex}`} label="Tipo de fondo">
                     <select id={`ann-surface-${safeIndex}`} value={activeItem.surface} onChange={(e): void => updateItem(safeIndex, { surface: e.target.value as SiteAnnouncementItem['surface'] })} className={selectClass}>

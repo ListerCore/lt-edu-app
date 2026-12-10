@@ -8,7 +8,7 @@ import { SitePopupEditor } from './site-popup-editor';
 import { SitePopupFeaturedList } from './site-popup-featured-list';
 import { SitePopupPreview } from './site-popup-preview';
 
-// Configuración › Sitio web › Anuncios: the look of the home pop-up (controls and live preview side by side) and the
+// Configuración › Sitio web › Avisos: the look of the home pop-up (controls and live preview side by side) and the
 // announcements it shows, which keep being published from Comunicados
 export const SitePopupsTab = ({ popup, canEdit, error, primaryColor, displayName, onChange }: SitePopupsTabProps): JSX.Element => {
   const feed = useGetAnnouncements();
@@ -19,7 +19,7 @@ export const SitePopupsTab = ({ popup, canEdit, error, primaryColor, displayName
     <div className="space-y-6">
       <section aria-labelledby="site-popups-title" className="rounded-2xl border border-border bg-background p-5 md:p-6">
         <h2 id="site-popups-title" className="text-base font-semibold text-foreground">
-          Pop-up de la portada
+          Ventana emergente de la portada
         </h2>
         <p className="mt-0.5 max-w-2xl text-sm leading-6 text-muted-foreground">Ventana que aparece al entrar al sitio con los comunicados destacados. Elige su plantilla, forma y fondo; la vista previa se actualiza al instante.</p>
         <div className="mt-6 grid gap-8 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">

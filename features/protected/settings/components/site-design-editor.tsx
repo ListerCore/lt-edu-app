@@ -186,7 +186,7 @@ export const SiteHeroTypeEditor = ({
   onChange: (next: SiteDesignChoice) => void;
 }): JSX.Element => (
   <fieldset disabled={!canEdit}>
-    <legend className="text-sm font-semibold text-foreground">Tipo de portada (Hero)</legend>
+    <legend className="text-sm font-semibold text-foreground">Tipo de portada</legend>
     <p className="mt-0.5 mb-3 text-xs text-muted-foreground">Elige la composición de la primera pantalla y configura aquí sus textos, destacados, botones y multimedia.</p>
     {/* The vivid style draws its own cover (institution-hero-vivid): the type picked here only applies to the other styles */}
     {design.style === 'vivid' && (

@@ -214,7 +214,7 @@ export const SiteDesignTokensEditor = ({
     <div className="space-y-5 rounded-2xl border border-border bg-surface/40 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Design System extendido (tokens globales)</h3>
+          <h3 className="text-sm font-semibold text-foreground">Ajustes finos del tema</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Ajustes opcionales que solo aplican al sitio público. Vacío o «Seguir estilo activo» mantiene el diseño actual.
           </p>
@@ -258,7 +258,7 @@ export const SiteDesignTokensEditor = ({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-60"
             >
               <MorphIcon icon={RotateCcw} size={13} />
-              Restaurar tokens por defecto
+              Restaurar colores y tipografía por defecto
             </button>
           )}
         </div>
@@ -282,7 +282,7 @@ export const SiteDesignTokensEditor = ({
             <div className="site-heading space-y-1">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">Vista previa ({previewScheme === 'dark' ? 'Oscuro' : 'Claro'})</p>
               <h4 className="site-title text-lg font-bold text-foreground">Título de ejemplo de la institución</h4>
-              <p className="text-xs text-muted-foreground">Texto secundario y descripción de bloque con los tokens activos.</p>
+              <p className="text-xs text-muted-foreground">Texto secundario y descripción de bloque con el tema activo.</p>
             </div>
             <div className="site-card rounded-xl border border-border bg-surface p-3.5" style={{ boxShadow: 'var(--site-shadow)' }}>
               <div className="flex flex-wrap items-center justify-between gap-2">

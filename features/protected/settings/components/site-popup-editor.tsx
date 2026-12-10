@@ -90,15 +90,15 @@ export const SitePopupEditor = ({ popup, canEdit, error, onChange }: SitePopupEd
 
   return (
     <div className="space-y-7">
-      {!popup && <p className="rounded-xl border border-border bg-surface px-4 py-2.5 text-xs text-muted-foreground">El pop-up usa su diseño original. Cualquier cambio aquí lo personaliza; puedes volver al original cuando quieras.</p>}
+      {!popup && <p className="rounded-xl border border-border bg-surface px-4 py-2.5 text-xs text-muted-foreground">La ventana usa su diseño original. Cualquier cambio aquí lo personaliza; puedes volver al original cuando quieras.</p>}
       {error && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
           {error}
         </p>
       )}
 
-      <Group title="Plantilla" hint="Cómo se ordena el contenido de cada comunicado dentro del pop-up.">
-        <div role="radiogroup" aria-label="Plantilla del pop-up" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <Group title="Plantilla" hint="Cómo se ordena el contenido de cada comunicado dentro de la ventana.">
+        <div role="radiogroup" aria-label="Plantilla de la ventana" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {SITE_POPUP_VARIANTS.map(({ key, label, hint }) => {
             const active = popup?.variant === key || (!popup && key === 'auto');
             return (
@@ -120,7 +120,7 @@ export const SitePopupEditor = ({ popup, canEdit, error, onChange }: SitePopupEd
       </Group>
 
       <Group title="Redondeo">
-        <RadiusSliderPreview label="Redondeo del pop-up" description="Independiente del redondeo de las secciones del sitio." valuePx={value.borderRadius} max={SITE_POPUP_LIMITS.radius} previewVariant="section" disabled={disabled} onChangePx={(px): void => set({ borderRadius: px })} />
+        <RadiusSliderPreview label="Redondeo de la ventana" description="Independiente del redondeo de las secciones del sitio." valuePx={value.borderRadius} max={SITE_POPUP_LIMITS.radius} previewVariant="section" disabled={disabled} onChangePx={(px): void => set({ borderRadius: px })} />
       </Group>
 
       <Group title="Borde">
@@ -139,8 +139,8 @@ export const SitePopupEditor = ({ popup, canEdit, error, onChange }: SitePopupEd
         </div>
       </Group>
 
-      <Group title="Fondo detrás del pop-up" hint="Lo que pasa con la página mientras el anuncio está abierto.">
-        <div role="radiogroup" aria-label="Fondo detrás del pop-up" className="grid gap-2 sm:grid-cols-2">
+      <Group title="Fondo detrás de la ventana" hint="Lo que pasa con la página mientras el anuncio está abierto.">
+        <div role="radiogroup" aria-label="Fondo detrás de la ventana" className="grid gap-2 sm:grid-cols-2">
           {SITE_POPUP_BACKDROP_MODES.map(({ key, label, hint }) => {
             const active = value.backdropMode === key;
             return (
