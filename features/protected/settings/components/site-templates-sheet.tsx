@@ -76,8 +76,8 @@ const BeforeAfter = ({ before, after, type, afterName }: { before: SiteTemplateV
             <MorphIcon icon={ArrowRight} size={10} />
           </span>
         </div>
-        <span className="absolute top-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Ahora</span>
-        <span className="absolute top-2 right-2 max-w-[45%] truncate rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white">{afterName}</span>
+        <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Ahora</span>
+        <span className="absolute right-2 bottom-2 max-w-[45%] truncate rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white">{afterName}</span>
         <input
           type="range"
           min={0}
