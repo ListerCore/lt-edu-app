@@ -31,7 +31,7 @@ export const InstitutionHeroVivid = ({ site }: { site: SiteConfig }): JSX.Elemen
   const logo = brand?.logoUrl ? cloudinarySized(brand.logoUrl, 640) : '';
   const highlights = hero?.highlights.length ? hero.highlights : defaultHighlights;
   return (
-    <section aria-labelledby="hero-title" className="relative isolate -mt-16 flex min-h-svh flex-col overflow-hidden bg-[color-mix(in_oklab,var(--brand-solid)_30%,#05060d)] text-white">
+    <section data-hero-vivid="" aria-labelledby="hero-title" className="relative isolate -mt-16 flex min-h-svh flex-col overflow-hidden bg-[color-mix(in_oklab,var(--brand-solid)_30%,#05060d)] text-white">
       {image && <Image src={image} alt="" fill priority sizes="100vw" unoptimized className="-z-30 object-cover object-[62%_35%]" />}
       {brand?.heroVideoUrl && <HeroVideo src={brand.heroVideoUrl} />}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,color-mix(in_oklab,var(--brand-solid)_28%,#05060d)_0%,color-mix(in_oklab,var(--brand-solid)_24%,rgb(5_6_13/0.72))_45%,rgb(5_6_13/0.2)_100%)] opacity-90" />

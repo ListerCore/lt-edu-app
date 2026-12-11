@@ -20,7 +20,7 @@ export const InstitutionHeroCover = ({ site }: { site: SiteConfig }): JSX.Elemen
   // A site keeps up to four highlights; this layout was drawn for three (the split cover shows all of them)
   const highlights = (hero?.highlights ?? []).slice(0, 3);
   return (
-    <section aria-labelledby="hero-title" className="relative isolate -mt-16 flex min-h-svh flex-col overflow-hidden">
+    <section data-hero-cover="" aria-labelledby="hero-title" className="relative isolate -mt-16 flex min-h-svh flex-col overflow-hidden">
       <div aria-hidden="true" className="absolute inset-0 -z-1">
         {image ? (
           <Image src={image} alt="" fill priority sizes="100vw" unoptimized className="object-cover object-[62%_35%]" />
