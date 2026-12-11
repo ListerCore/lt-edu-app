@@ -45,13 +45,13 @@ export const InstitutionHeroCover = ({ site }: { site: SiteConfig }): JSX.Elemen
               <Highlighted text={hero?.badge || site.tagline} variant="brand" />
             </span>
           </p>
-          <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 max-w-xl text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-brand">
+          <h1 id="hero-title" data-reveal style={revealDelay(60)} className="mt-5 max-w-xl text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.05] font-semibold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-(--site-hero-text,var(--brand))">
             <Highlighted text={hero?.title || site.name} />
           </h1>
           {(hero?.subtitle || site.description) && (
-            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium whitespace-pre-line [overflow-wrap:anywhere] text-foreground/85 md:text-lg">
+            <p data-reveal style={revealDelay(120)} className="mt-5 max-w-xl text-base leading-7 font-medium whitespace-pre-line [overflow-wrap:anywhere] text-(--site-hero-text,var(--foreground)) md:text-lg">
               {/* *Words* marked in the subtitle take the brand color, as in the split cover */}
-              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-brand" />
+              <Highlighted text={hero?.subtitle || site.description} markClassName="font-bold text-(--site-hero-text,var(--brand))" />
             </p>
           )}
           <div data-reveal style={revealDelay(180)} className="mt-8 flex flex-wrap gap-3">

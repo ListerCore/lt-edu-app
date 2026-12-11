@@ -612,6 +612,8 @@ export interface SiteColorTokens {
   success: string;
   warning: string;
   error: string;
+  /** Hero title and subtitle color in both schemes (e.g. #ffffff); empty: chosen automatically for contrast */
+  heroText: string;
 }
 
 /** Type system; closed choices, empty (or "inherit") follows the style */
@@ -5726,6 +5728,7 @@ function createBaseSiteColorTokens(): SiteColorTokens {
     success: "",
     warning: "",
     error: "",
+    heroText: "",
   };
 }
 
@@ -5757,6 +5760,9 @@ export const SiteColorTokens: MessageFns<SiteColorTokens> = {
     }
     if (message.error !== "") {
       writer.uint32(74).string(message.error);
+    }
+    if (message.heroText !== "") {
+      writer.uint32(82).string(message.heroText);
     }
     return writer;
   },
@@ -5844,6 +5850,14 @@ export const SiteColorTokens: MessageFns<SiteColorTokens> = {
             }
 
             message.error = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.heroText = reader.string();
             continue;
           }
         }

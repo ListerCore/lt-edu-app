@@ -266,7 +266,7 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
         id="hero-title"
         data-reveal
         style={{ ...revealDelay(60), ...(fonts.headingFont ? { fontFamily: fonts.headingFont } : {}) }}
-        className={cn('max-w-full leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-foreground', titleSizeClass, layout?.titleGradient === 'full' && 'text-gradient')}
+        className={cn('max-w-full leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-(--site-hero-text,var(--foreground))', titleSizeClass, layout?.titleGradient === 'full' && 'text-gradient')}
       >
         {/* Full gradient: the *asterisk* runs blend into the title's own gradient (empty class), but the $$marks$$ keep
             their look, since the editor promises them in every site text */}
@@ -274,7 +274,7 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
       </h1>
     ),
     subtitle: showSubtitle ? (
-      <p key="subtitle" data-reveal style={revealDelay(110)} className={cn('max-w-xl font-medium whitespace-pre-line text-pretty [overflow-wrap:anywhere] text-foreground/85', subtitleSizeClass, centered && 'mx-auto')}>
+      <p key="subtitle" data-reveal style={revealDelay(110)} className={cn('max-w-xl font-medium whitespace-pre-line text-pretty [overflow-wrap:anywhere] text-(--site-hero-text,var(--foreground))', subtitleSizeClass, centered && 'mx-auto')}>
         <Highlighted text={subtitleText} markClassName="font-bold text-brand" />
       </p>
     ) : null,

@@ -1,4 +1,4 @@
-import { contrastRatio, isHexColor, luminanceOf, readableTextOn, shadeColor } from './brand';
+import { contrastRatio, ensureContrast, isHexColor, luminanceOf, readableTextOn, shadeColor } from './brand';
 import type {
   SiteColorTokens,
   SiteCustomizationLevel,
@@ -33,6 +33,7 @@ export const SITE_COLOR_TOKEN_FIELDS: Array<{ key: keyof SiteColorTokens; label:
   { key: 'success', label: 'Éxito', hint: 'Indicadores y estados positivos.' },
   { key: 'warning', label: 'Advertencia', hint: 'Avisos preventivos y alertas suaves.' },
   { key: 'error', label: 'Error', hint: 'Estados de error o validación crítica.' },
+  { key: 'heroText', label: 'Texto de portada', hint: 'Título y subtítulo de la portada en ambos modos (p. ej. #ffffff para blanco). Vacío: se elige solo para que contraste.' },
 ];
 
 export const TOKEN_TYPOGRAPHY_OPTIONS = {
@@ -217,6 +218,7 @@ export const resolveDesignTokens = (raw?: Partial<SiteDesignTokens> | null): Sit
         success: pickHex(raw.colors.success),
         warning: pickHex(raw.colors.warning),
         error: pickHex(raw.colors.error),
+        heroText: pickHex(raw.colors.heroText),
       })
     : undefined;
 
@@ -291,7 +293,58 @@ const formatVars = (vars: Record<string, string>): string =>
     .map(([k, v]) => `${k}:${v}`)
     .join(';');
 
-export const siteTokensCss = (tokens?: SiteDesignTokens): string => {
+// Light-scheme blocks drawn on the surface color (cards, alternate bands, the panels of the hero), where the texts
+// must read on the surface and not on the page background
+const SURFACE_ISLANDS = 'html:not(.dark) [data-site-public] :is(.bg-surface,.bg-card,.bg-muted,.site-card)';
+
+// Platform defaults of the light scheme when a brand palette is active (brandThemeCss)
+const LIGHT_DEFAULTS = { background: '#ffffff', surface: '#f5f6f9', foreground: '#1c1f27', muted: '#5f6677' };
+
+// Text variables tuned for contrast (WCAG AA 4.5:1), for the page background and for the surface islands. Only what
+// the tokens touch is emitted: a site with no colors keeps the plain theme. The chosen colors are kept when they
+// already read; otherwise ensureContrast moves them the least it can (same hue, lighter or darker)
+export const smartContrastVars = (c: SiteColorTokens, brandColor?: string): { page: Record<string, string>; surface: Record<string, string> } => {
+  const page: Record<string, string> = {};
+  const surface: Record<string, string> = {};
+  const pageBg = c.background ?? LIGHT_DEFAULTS.background;
+  const surfaceBg = c.surface ?? LIGHT_DEFAULTS.surface;
+  const fg = c.textPrimary ?? LIGHT_DEFAULTS.foreground;
+  const muted = c.textSecondary ?? LIGHT_DEFAULTS.muted;
+  const brand = brandColor && isHexColor(brandColor) ? brandColor : undefined;
+
+  // The chosen color when it reads; else the platform's own text (dark on light, white on dark) when that reads;
+  // else the chosen hue nudged just enough. Main texts snap to a clean tone, secondary ones keep their tint
+  const mainText = (bg: string): string =>
+    contrastRatio(fg, bg) >= 4.5 ? fg : contrastRatio(LIGHT_DEFAULTS.foreground, bg) >= 4.5 ? LIGHT_DEFAULTS.foreground : readableTextOn(bg);
+  const secondaryText = (bg: string): string =>
+    contrastRatio(muted, bg) >= 4.5 ? muted : contrastRatio(LIGHT_DEFAULTS.muted, bg) >= 4.5 ? LIGHT_DEFAULTS.muted : ensureContrast(muted, bg);
+
+  if (c.textPrimary || c.background) {
+    const onPage = mainText(pageBg);
+    page['--foreground'] = onPage;
+    page['--popover-foreground'] = onPage;
+  }
+  if (c.textSecondary || c.background) page['--muted-foreground'] = secondaryText(pageBg);
+  if (c.textPrimary || c.surface) page['--card-foreground'] = mainText(surfaceBg);
+  // Brand titles, active links and *marked* words on the page background
+  if (brand && c.background) {
+    const brandOnPage = ensureContrast(brand, pageBg);
+    if (brandOnPage !== brand) page['--brand'] = brandOnPage;
+  }
+
+  // Islands only when the page and its surfaces ask for different texts (e.g. white text on a navy page, white cards)
+  const pageFg = page['--foreground'] ?? fg;
+  if (contrastRatio(pageFg, surfaceBg) < 4.5) {
+    const surfaceFg = mainText(surfaceBg);
+    surface['--foreground'] = surfaceFg;
+    surface['--card-foreground'] = surfaceFg;
+    surface['--muted-foreground'] = secondaryText(surfaceBg);
+    if (brand) surface['--brand'] = ensureContrast(brand, surfaceBg);
+  }
+  return { page, surface };
+};
+
+export const siteTokensCss = (tokens?: SiteDesignTokens, brandColor?: string): string => {
   const clean = resolveDesignTokens(tokens);
   if (!clean) return '';
 
@@ -309,12 +362,13 @@ export const siteTokensCss = (tokens?: SiteDesignTokens): string => {
       lightVars['--card'] = c.surface;
       lightVars['--muted'] = c.surface;
     }
-    if (c.textPrimary) {
-      lightVars['--foreground'] = c.textPrimary;
-      lightVars['--card-foreground'] = c.textPrimary;
-      lightVars['--popover-foreground'] = c.textPrimary;
-    }
-    if (c.textSecondary) lightVars['--muted-foreground'] = c.textSecondary;
+    // Smart contrast: each text color is tuned against what it actually sits on, so a site can pick any background
+    // (a navy page, white cards) without its texts, brand titles or controls vanishing into it
+    const tuned = smartContrastVars(c, brandColor);
+    Object.assign(lightVars, tuned.page);
+    if (Object.keys(tuned.surface).length > 0) chunks.push(`${SURFACE_ISLANDS}{${formatVars(tuned.surface)}}`);
+    // Hero title and subtitle color, in both schemes (e.g. full white over the cover photo)
+    if (c.heroText) sharedVars['--site-hero-text'] = c.heroText;
     if (c.border) {
       lightVars['--border'] = c.border;
       lightVars['--site-card-border'] = c.border;

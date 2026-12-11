@@ -1572,3 +1572,36 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Custom scrollbar for the whole app (public site and panel): a slim rounded thumb tinted with the brand over a
+   mid-gray, so it reads on white, dark and brand-colored pages alike, that thickens and takes the full brand on hover.
+   Chromium/Safari draw the ::-webkit-scrollbar parts; Firefox (no such selector) gets the standard properties, since
+   setting scrollbar-color in Chromium would switch the custom parts off */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--brand) 45%, #8a90a0);
+  background-clip: padding-box;
+  transition: background-color 0.2s;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background-color: color-mix(in oklab, var(--brand) 80%, #8a90a0);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--brand);
+}
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--brand) 45%, #8a90a0) transparent;
+  }
+}

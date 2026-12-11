@@ -393,6 +393,8 @@ export interface SiteColorTokens {
   success?: string;
   warning?: string;
   error?: string;
+  // Hero title and subtitle in both schemes; undefined: the brand color, tuned for contrast
+  heroText?: string;
 }
 
 export interface SiteTypographyTokens {

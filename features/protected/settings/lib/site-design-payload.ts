@@ -3,7 +3,7 @@ import type { SiteDesignChoice } from '@/lib/types';
 
 // Every field of each token group as an empty string: the generated client writes every string it is given, so an
 // undefined one would break the encoder. Typed as the gRPC messages, so a new proto field fails the build here
-const COLORS: SiteColorTokens = { secondary: '', background: '', surface: '', textPrimary: '', textSecondary: '', border: '', success: '', warning: '', error: '' };
+const COLORS: SiteColorTokens = { secondary: '', background: '', surface: '', textPrimary: '', textSecondary: '', border: '', success: '', warning: '', error: '', heroText: '' };
 const TYPOGRAPHY: SiteTypographyTokens = { fontFamily: '', headingScale: '', bodyScale: '', headingWeight: '', lineHeight: '', letterSpacing: '', textAlign: '' };
 const SPACING: SiteSpacingTokens = { paddingScale: '', marginScale: '', gapScale: '', sectionSpacing: '', containerWidth: '', containerPadding: '' };
 const SURFACE: SiteSurfaceTokens = { shadow: '', gridDensity: '', zIndexStrategy: '', transitionStyle: '', animationDuration: '' };

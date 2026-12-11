@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { contrastRatio, ensureContrast } from './brand';
 import {
   countHiddenActiveTokens,
   designTokensErrors,
   resolveCustomizationLevel,
   resolveDesignTokens,
   siteTokensCss,
+  smartContrastVars,
   tokenContrastWarnings,
 } from './site-design-tokens';
 
@@ -76,4 +78,33 @@ test('designTokensErrors flags malformed hex colors', () => {
   assert.deepEqual(designTokensErrors({ colors: { background: '#fffaf5' } }, 'intermediate'), {});
   const errs = designTokensErrors({ colors: { background: 'red' } }, 'basic');
   assert.ok(errs['design.tokens.colors']);
+});
+
+test('smart contrast re-tunes texts, brand and surface islands against what they sit on', () => {
+  // The joseph site: navy page, white text, white cards, navy brand
+  const { page, surface } = smartContrastVars({ background: '#03045e', surface: '#ffffff', textPrimary: '#ffffff', textSecondary: '#ffffff' }, '#08254d');
+  assert.equal(page['--foreground'], '#ffffff');
+  // The navy brand would vanish on the navy page: it is lifted toward white until it reads
+  assert.ok(page['--brand'] && contrastRatio(page['--brand'], '#03045e') >= 4.5);
+  // White text cannot stay on the white cards
+  assert.ok(contrastRatio(page['--card-foreground'], '#ffffff') >= 4.5);
+  assert.ok(contrastRatio(surface['--foreground'], '#ffffff') >= 4.5);
+  assert.equal(surface['--brand'], '#08254d');
+  // Already readable choices stay untouched
+  const plain = smartContrastVars({ textPrimary: '#222222' }, '#08254d');
+  assert.equal(plain.page['--foreground'], '#222222');
+  assert.equal(plain.page['--brand'], undefined);
+  assert.deepEqual(plain.surface, {});
+});
+
+test('ensureContrast keeps readable colors and moves the rest the least it can', () => {
+  assert.equal(ensureContrast('#111111', '#ffffff'), '#111111');
+  const lifted = ensureContrast('#08254d', '#03045e');
+  assert.notEqual(lifted, '#ffffff');
+  assert.ok(contrastRatio(lifted, '#03045e') >= 4.5);
+});
+
+test('heroText is kept and emitted for both schemes', () => {
+  const css = siteTokensCss({ colors: { heroText: '#FFFFFF' } });
+  assert.match(css, /--site-hero-text:#ffffff/);
 });

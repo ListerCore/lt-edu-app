@@ -43,13 +43,29 @@ export const contrastRatio = (fgHex: string, bgHex: string): number => {
 // Best readable #111318 or #ffffff foreground on a #rrggbb background
 export const readableTextOn = (bgHex: string): string => (HEX.test(bgHex) ? onColor(bgHex) : '#ffffff');
 
+// The closest tone of fgHex that reaches `min` contrast on bgHex: it keeps the hue and walks it toward white (on dark
+// backgrounds) or black (on light ones) only as far as needed, so a navy brand on a navy page becomes a light blue and
+// not plain white. Already readable colors come back unchanged; invalid input comes back as it is
+export const ensureContrast = (fgHex: string, bgHex: string, min = 4.5): string => {
+  if (!HEX.test(fgHex) || !HEX.test(bgHex)) return fgHex;
+  if (contrastRatio(fgHex, bgHex) >= min) return fgHex.toLowerCase();
+  const direction = luminance(bgHex) > 0.18 ? -1 : 1;
+  for (let step = 1; step <= 20; step++) {
+    const candidate = shade(fgHex, direction * step * 0.05);
+    if (contrastRatio(candidate, bgHex) >= min) return candidate;
+  }
+  return onColor(bgHex);
+};
+
 // Theme variables of a brand, for both color schemes. The platform palette (globals.css) is warm to go with its
 // orange; a brand of its own gets cool neutral surfaces instead, so a blue or green brand does not sit on brown.
 // Appends global public design tokens when configured; returns '' when neither primaryColor nor tokens are set
 export const brandThemeCss = (brand: SiteBrand | undefined): string => {
   // Design tokens plus the button colors of the header (design.header), both scoped to the public site
   // The $$gradient$$ marks always get their stylesheet (closed catalogs + validated colors), with the site's defaults
-  const tokensCss = siteTokensCss(brand?.design?.tokens) + siteHeaderCss(brand?.design?.header, shadeColor, readableTextOn) + gradientMarksCss(brand?.design?.gradientMarks);
+  // The brand color goes along so the tokens can re-tune it when the page background they set would swallow it
+  const brandColor = brand && isHexColor(brand.primaryColor) ? brand.primaryColor.toLowerCase() : undefined;
+  const tokensCss = siteTokensCss(brand?.design?.tokens, brandColor) + siteHeaderCss(brand?.design?.header, shadeColor, readableTextOn) + gradientMarksCss(brand?.design?.gradientMarks);
   if (!brand || !isHexColor(brand.primaryColor)) return tokensCss;
   const primary = brand.primaryColor.toLowerCase();
   const accent = isHexColor(brand.accentColor) ? brand.accentColor.toLowerCase() : shade(primary, 0.35);
