@@ -382,7 +382,7 @@ export interface UseSiteTemplatesResult {
   error: string | null;
   reload: () => void;
   // id empty: a new template; otherwise rewrites that one with the current design
-  save: (draft: SiteTemplateDraft, id?: string) => Promise<boolean>;
+  save: (draft: SiteTemplateDraft, id?: string) => Promise<SiteTemplate | null>;
   remove: (id: string) => Promise<boolean>;
   // The id being saved ('' for a new one) or deleted, to disable its buttons
   busyId: string | null;

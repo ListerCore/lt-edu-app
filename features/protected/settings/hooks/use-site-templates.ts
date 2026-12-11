@@ -49,14 +49,14 @@ export const useSiteTemplates = (enabled: boolean, values: SiteValues): UseSiteT
 
   const reload = useCallback((): void => setVersion((n) => n + 1), []);
 
-  // Saves the current design (new, or over an existing one) and puts the result first in the list
-  const save = async (draft: SiteTemplateDraft, id = ''): Promise<boolean> => {
+  // Saves the current design (new, or over an existing one), puts it first in the list and returns it (null on failure)
+  const save = async (draft: SiteTemplateDraft, id = ''): Promise<SiteTemplate | null> => {
     setBusyId(id);
     const result = await runAcademicAction(saveSiteTemplateAction(slug, draft, values, id));
     setBusyId(null);
-    if (!result.ok) return false;
+    if (!result.ok) return null;
     setTemplates((list) => [result.data, ...list.filter((t) => t.id !== result.data.id)]);
-    return true;
+    return result.data;
   };
 
   // Deletes one template and drops it from the list

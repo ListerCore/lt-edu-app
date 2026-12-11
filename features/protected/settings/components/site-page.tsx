@@ -213,15 +213,28 @@ const SiteForm = ({ site, type, canEdit, canDesign, active, onSaved, onDiscard }
     window.localStorage.setItem(DOCK_STORAGE_KEY, next ? '1' : '0');
   };
   const [demoLoadedNotice, setDemoLoadedNotice] = useState(false);
-  // Name of the template just applied, for the notice that it is not published yet
-  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
+  // The template just applied (for the notice that it is not published yet) and the design it replaced, for Deshacer
+  const [appliedTemplate, setAppliedTemplate] = useState<{ name: string; previous: SiteTemplateValues } | null>(null);
 
-  // Puts a saved template's design into the form (identity and contact stay); Guardar sitio web publishes it
-  const applyTemplate = (next: SiteTemplateValues, name: string): void => {
+  const setDesign = (next: SiteTemplateValues): void => {
     (Object.keys(next) as Array<keyof SiteTemplateValues>).forEach((k) => {
       setField(k, next[k] as never);
     });
-    setAppliedTemplate(name);
+  };
+
+  // Puts a saved template's design into the form (identity and contact stay); Guardar sitio web publishes it
+  const applyTemplate = (next: SiteTemplateValues, name: string): void => {
+    const previous: SiteTemplateValues = { primaryColor: values.primaryColor, accentColor: values.accentColor, heroBadge: values.heroBadge, heroTitle: values.heroTitle, heroSubtitle: values.heroSubtitle, highlights: values.highlights, hero: values.hero, sections: values.sections, design: values.design };
+    setDesign(next);
+    // A second template in a row still undoes to the design from before the first one
+    setAppliedTemplate((cur) => ({ name, previous: cur?.previous ?? previous }));
+  };
+
+  // Puts back the design the template replaced; other edits made since are kept
+  const undoTemplate = (): void => {
+    if (!appliedTemplate) return;
+    setDesign(appliedTemplate.previous);
+    setAppliedTemplate(null);
   };
 
   // Fills the whole form with sample data (dev only), so every block of the public site can be seen at once
@@ -409,9 +422,14 @@ const SiteForm = ({ site, type, canEdit, canDesign, active, onSaved, onDiscard }
         )}
 
         {appliedTemplate && (
-          <p className="rounded-xl border border-brand/30 bg-brand-soft px-4 py-2.5 text-xs font-medium text-foreground">
-            Plantilla «{appliedTemplate}» aplicada al formulario. Revisa la vista previa y haz clic en <strong>Guardar sitio web</strong> para publicarla, o en <strong>Descartar</strong> para volver atrás.
-          </p>
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-brand/30 bg-brand-soft px-4 py-2.5 text-xs font-medium text-foreground">
+            <p className="min-w-0 flex-1">
+              Plantilla «{appliedTemplate.name}» aplicada al formulario. Revisa la vista previa y haz clic en <strong>Guardar sitio web</strong> para publicarla.
+            </p>
+            <button type="button" onClick={undoTemplate} className="btn-alt h-8 shrink-0 bg-background px-3 text-xs">
+              Deshacer
+            </button>
+          </div>
         )}
 
         <Panel section="summary" active={active}>
