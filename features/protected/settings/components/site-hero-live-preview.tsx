@@ -49,7 +49,6 @@ import {
   DEFAULT_HERO_CONTENT_ORDER,
   extractYouTubeId,
   heroCtaLabel,
-  plainTitle,
   resolveHeroMediaRadiusCss,
   resolveHeroMediaVerticalProps,
   splitHeroFontStyle,
@@ -250,7 +249,8 @@ export const SiteHeroLivePreview = ({
         )}
         style={fonts.headingFont ? { fontFamily: fonts.headingFont } : undefined}
       >
-        {layout.titleGradient === 'full' ? plainTitle(rawTitle) : <Highlighted text={rawTitle} />}
+        {/* Same as the public cover: full gradient keeps the $$marks$$ and blends the *asterisk* runs */}
+        {layout.titleGradient === 'full' ? <Highlighted text={rawTitle} markClassName="" /> : <Highlighted text={rawTitle} />}
       </h3>
     ),
     subtitle:
