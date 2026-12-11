@@ -28,7 +28,6 @@ import {
   clampHeroTitleSize,
   DEFAULT_HERO_CONTENT_ORDER,
   heroCtaLabel,
-  plainTitle,
   resolveHeroMediaRadiusCss,
   resolveHeroMediaVerticalProps,
   SITE_HREF,
@@ -269,7 +268,9 @@ export const InstitutionHeroSplit = ({ site }: { site: SiteConfig }): JSX.Elemen
         style={{ ...revealDelay(60), ...(fonts.headingFont ? { fontFamily: fonts.headingFont } : {}) }}
         className={cn('max-w-full leading-[1.04] font-bold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-foreground', titleSizeClass, layout?.titleGradient === 'full' && 'text-gradient')}
       >
-        {layout?.titleGradient === 'full' ? plainTitle(rawTitle) : <Highlighted text={rawTitle} />}
+        {/* Full gradient: the *asterisk* runs blend into the title's own gradient (empty class), but the $$marks$$ keep
+            their look, since the editor promises them in every site text */}
+        {layout?.titleGradient === 'full' ? <Highlighted text={rawTitle} markClassName="" /> : <Highlighted text={rawTitle} />}
       </h1>
     ),
     subtitle: showSubtitle ? (
