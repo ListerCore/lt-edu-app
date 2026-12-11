@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import type { IconInput } from 'morphicons/react';
-import type { AuditEvent, Authorization, Member, PlatformSheet, Site } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
+import type { AuditEvent, Authorization, Member, PlatformSheet, Site, SiteTemplate } from '@/lib/api/grpc/gen/ltedu/institution/v1/institution';
 import type { AcademicResult, FormState, Level, RemoteState } from '@/features/protected/academic/types';
 import type { SiteDesignChoice, SiteHeroContent, SiteHighlight, SiteSectionsContent } from '@/lib/types';
 import type { SitePopupStyleChoice } from '@/lib/site-popup';
 import type { PreviewFocus } from '@/lib/site-preview';
 import type { Announcement, UseGetAnnouncementsResult } from '@/features/protected/announcements/types';
 
-export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site };
+export type { AcademicResult, AuditEvent, Authorization, FormState, Member, PlatformSheet, RemoteState, Site, SiteTemplate };
 
 // ---------- institution file ----------
 
@@ -362,4 +362,28 @@ export interface SiteSummaryRow {
 export interface SiteSettingsSummaryProps {
   rows: SiteSummaryRow[];
   onSelect: (view: SiteSettingsView) => void;
+}
+
+// ---------- own site templates ----------
+
+// Name and note typed when saving the current design as a template
+export interface SiteTemplateDraft {
+  name: string;
+  description: string;
+}
+
+// The parts of the form a template carries (the design); identity, contact and social profiles stay the institution's
+export type SiteTemplateValues = Pick<SiteValues, 'primaryColor' | 'accentColor' | 'heroBadge' | 'heroTitle' | 'heroSubtitle' | 'highlights' | 'hero' | 'sections' | 'design'>;
+
+// What the templates panel needs: the list (loaded when the panel opens) and the save and delete calls
+export interface UseSiteTemplatesResult {
+  templates: SiteTemplate[];
+  isLoading: boolean;
+  error: string | null;
+  reload: () => void;
+  // id empty: a new template; otherwise rewrites that one with the current design
+  save: (draft: SiteTemplateDraft, id?: string) => Promise<boolean>;
+  remove: (id: string) => Promise<boolean>;
+  // The id being saved ('' for a new one) or deleted, to disable its buttons
+  busyId: string | null;
 }

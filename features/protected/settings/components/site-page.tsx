@@ -41,7 +41,8 @@ import { SiteGradientMarksEditor } from './site-gradient-marks-editor';
 import { SiteHeaderEditor } from './site-header-editor';
 import { SITE_SETTINGS_SECTIONS, SiteSettingsNav, siteSectionLabel, siteSettingsHref } from './site-settings-nav';
 import { SiteSettingsSummary } from './site-settings-summary';
-import type { Site, SiteSectionStatus, SiteSettingsSection, SiteSettingsView, SiteSummaryRow, SiteValues } from '../types';
+import { SiteTemplatesSheet } from './site-templates-sheet';
+import type { Site, SiteSectionStatus, SiteSettingsSection, SiteSettingsView, SiteSummaryRow, SiteTemplateValues, SiteValues } from '../types';
 
 type TextKey = Exclude<keyof SiteValues, 'highlights' | 'hero' | 'sections' | 'design'>;
 interface TextField {
@@ -212,6 +213,16 @@ const SiteForm = ({ site, type, canEdit, canDesign, active, onSaved, onDiscard }
     window.localStorage.setItem(DOCK_STORAGE_KEY, next ? '1' : '0');
   };
   const [demoLoadedNotice, setDemoLoadedNotice] = useState(false);
+  // Name of the template just applied, for the notice that it is not published yet
+  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
+
+  // Puts a saved template's design into the form (identity and contact stay); Guardar sitio web publishes it
+  const applyTemplate = (next: SiteTemplateValues, name: string): void => {
+    (Object.keys(next) as Array<keyof SiteTemplateValues>).forEach((k) => {
+      setField(k, next[k] as never);
+    });
+    setAppliedTemplate(name);
+  };
 
   // Fills the whole form with sample data (dev only), so every block of the public site can be seen at once
   const loadDemoData = (): void => {
@@ -394,6 +405,12 @@ const SiteForm = ({ site, type, canEdit, canDesign, active, onSaved, onDiscard }
         {demoLoadedNotice && (
           <p className="rounded-xl border border-brand/30 bg-brand-soft px-4 py-2.5 text-xs font-medium text-foreground">
             Datos de prueba cargados en el formulario (incluye WhatsApp, ubicación de Google Maps, textos, íconos, videos y secciones). Haz clic en <strong>Guardar sitio web</strong> para aplicarlos en <code>/</code>.
+          </p>
+        )}
+
+        {appliedTemplate && (
+          <p className="rounded-xl border border-brand/30 bg-brand-soft px-4 py-2.5 text-xs font-medium text-foreground">
+            Plantilla «{appliedTemplate}» aplicada al formulario. Revisa la vista previa y haz clic en <strong>Guardar sitio web</strong> para publicarla, o en <strong>Descartar</strong> para volver atrás.
           </p>
         )}
 
@@ -638,6 +655,7 @@ const SiteForm = ({ site, type, canEdit, canDesign, active, onSaved, onDiscard }
             </div>
           )}
           {!docked && <SiteLivePreview values={values} slug={slug} focus={SECTION_FOCUS[active]} docked={false} onDockChange={isWide ? setDocked : undefined} />}
+          {canEdit && canDesign && <SiteTemplatesSheet values={values} type={type} onApply={applyTemplate} />}
           {canEdit && (
             <>
               {otherErrorSection && (
