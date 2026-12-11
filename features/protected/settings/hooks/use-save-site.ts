@@ -17,7 +17,8 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SLOTS = SITE_HERO_LIMITS.highlights;
 
-const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
+// The form values of a stored site; also turns a saved template into values the form can take
+export const initialOf = (s: Site, type: InstitutionType): SiteValues => ({
   displayName: s.displayName,
   tagline: s.tagline,
   description: s.description,

@@ -925,6 +925,47 @@ export interface SaveSiteResponse {
   site?: Site | undefined;
 }
 
+/**
+ * A saved design. site holds no data of an institution: name, tagline, description, logo, contact, social profiles and
+ * the uploaded cover travel empty, and uploaded block images are dropped (they live in one institution's folder)
+ */
+export interface SiteTemplate {
+  /** Empty on save: a new template */
+  id: string;
+  name: string;
+  description: string;
+  site?: Site | undefined;
+  updatedByName: string;
+  /** RFC 3339 */
+  updatedAt: string;
+}
+
+export interface ListSiteTemplatesRequest {
+  institutionSlug: string;
+}
+
+export interface ListSiteTemplatesResponse {
+  /** Most recently changed first */
+  templates: SiteTemplate[];
+}
+
+export interface SaveSiteTemplateRequest {
+  institutionSlug: string;
+  template?: SiteTemplate | undefined;
+}
+
+export interface SaveSiteTemplateResponse {
+  template?: SiteTemplate | undefined;
+}
+
+export interface DeleteSiteTemplateRequest {
+  institutionSlug: string;
+  id: string;
+}
+
+export interface DeleteSiteTemplateResponse {
+}
+
 export interface GetPublicSiteRequest {
   institutionSlug: string;
 }
@@ -8146,6 +8187,394 @@ export const SaveSiteResponse: MessageFns<SaveSiteResponse> = {
   },
 };
 
+function createBaseSiteTemplate(): SiteTemplate {
+  return { id: "", name: "", description: "", site: undefined, updatedByName: "", updatedAt: "" };
+}
+
+export const SiteTemplate: MessageFns<SiteTemplate> = {
+  encode(message: SiteTemplate, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.description !== "") {
+      writer.uint32(26).string(message.description);
+    }
+    if (message.site !== undefined) {
+      Site.encode(message.site, writer.uint32(34).fork()).join();
+    }
+    if (message.updatedByName !== "") {
+      writer.uint32(42).string(message.updatedByName);
+    }
+    if (message.updatedAt !== "") {
+      writer.uint32(50).string(message.updatedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SiteTemplate {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSiteTemplate();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.description = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.site = Site.decode(reader, reader.uint32());
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.updatedByName = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.updatedAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseListSiteTemplatesRequest(): ListSiteTemplatesRequest {
+  return { institutionSlug: "" };
+}
+
+export const ListSiteTemplatesRequest: MessageFns<ListSiteTemplatesRequest> = {
+  encode(message: ListSiteTemplatesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSiteTemplatesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSiteTemplatesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseListSiteTemplatesResponse(): ListSiteTemplatesResponse {
+  return { templates: [] };
+}
+
+export const ListSiteTemplatesResponse: MessageFns<ListSiteTemplatesResponse> = {
+  encode(message: ListSiteTemplatesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.templates) {
+      SiteTemplate.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSiteTemplatesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSiteTemplatesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.templates.push(SiteTemplate.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteTemplateRequest(): SaveSiteTemplateRequest {
+  return { institutionSlug: "", template: undefined };
+}
+
+export const SaveSiteTemplateRequest: MessageFns<SaveSiteTemplateRequest> = {
+  encode(message: SaveSiteTemplateRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    if (message.template !== undefined) {
+      SiteTemplate.encode(message.template, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteTemplateRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteTemplateRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.template = SiteTemplate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseSaveSiteTemplateResponse(): SaveSiteTemplateResponse {
+  return { template: undefined };
+}
+
+export const SaveSiteTemplateResponse: MessageFns<SaveSiteTemplateResponse> = {
+  encode(message: SaveSiteTemplateResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.template !== undefined) {
+      SiteTemplate.encode(message.template, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SaveSiteTemplateResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSaveSiteTemplateResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.template = SiteTemplate.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseDeleteSiteTemplateRequest(): DeleteSiteTemplateRequest {
+  return { institutionSlug: "", id: "" };
+}
+
+export const DeleteSiteTemplateRequest: MessageFns<DeleteSiteTemplateRequest> = {
+  encode(message: DeleteSiteTemplateRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.institutionSlug !== "") {
+      writer.uint32(10).string(message.institutionSlug);
+    }
+    if (message.id !== "") {
+      writer.uint32(18).string(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteSiteTemplateRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteSiteTemplateRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.institutionSlug = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
+function createBaseDeleteSiteTemplateResponse(): DeleteSiteTemplateResponse {
+  return {};
+}
+
+export const DeleteSiteTemplateResponse: MessageFns<DeleteSiteTemplateResponse> = {
+  encode(_: DeleteSiteTemplateResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteSiteTemplateResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteSiteTemplateResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+};
+
 function createBaseGetPublicSiteRequest(): GetPublicSiteRequest {
   return { institutionSlug: "" };
 }
@@ -8431,6 +8860,45 @@ export const InstitutionServiceService = {
       Buffer.from(GetPublicSiteResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): GetPublicSiteResponse => GetPublicSiteResponse.decode(value),
   },
+  /**
+   * Own site templates (Configuración › Sitio web › Plantillas): the design of a site (colors, cover, sections, the
+   * "Nosotros" page, notices and look) kept by the platform to reuse in any institution. They belong to the platform,
+   * not to an institution: only the platform superadmin lists, saves and deletes them (institution_slug only scopes
+   * the session)
+   */
+  listSiteTemplates: {
+    path: "/ltedu.institution.v1.InstitutionService/ListSiteTemplates" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListSiteTemplatesRequest): Buffer =>
+      Buffer.from(ListSiteTemplatesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListSiteTemplatesRequest => ListSiteTemplatesRequest.decode(value),
+    responseSerialize: (value: ListSiteTemplatesResponse): Buffer =>
+      Buffer.from(ListSiteTemplatesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListSiteTemplatesResponse => ListSiteTemplatesResponse.decode(value),
+  },
+  saveSiteTemplate: {
+    path: "/ltedu.institution.v1.InstitutionService/SaveSiteTemplate" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SaveSiteTemplateRequest): Buffer =>
+      Buffer.from(SaveSiteTemplateRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SaveSiteTemplateRequest => SaveSiteTemplateRequest.decode(value),
+    responseSerialize: (value: SaveSiteTemplateResponse): Buffer =>
+      Buffer.from(SaveSiteTemplateResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SaveSiteTemplateResponse => SaveSiteTemplateResponse.decode(value),
+  },
+  deleteSiteTemplate: {
+    path: "/ltedu.institution.v1.InstitutionService/DeleteSiteTemplate" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteSiteTemplateRequest): Buffer =>
+      Buffer.from(DeleteSiteTemplateRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteSiteTemplateRequest => DeleteSiteTemplateRequest.decode(value),
+    responseSerialize: (value: DeleteSiteTemplateResponse): Buffer =>
+      Buffer.from(DeleteSiteTemplateResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteSiteTemplateResponse => DeleteSiteTemplateResponse.decode(value),
+  },
 } as const;
 
 export interface InstitutionServiceServer extends UntypedServiceImplementation {
@@ -8460,6 +8928,15 @@ export interface InstitutionServiceServer extends UntypedServiceImplementation {
   getSite: handleUnaryCall<GetSiteRequest, GetSiteResponse>;
   saveSite: handleUnaryCall<SaveSiteRequest, SaveSiteResponse>;
   getPublicSite: handleUnaryCall<GetPublicSiteRequest, GetPublicSiteResponse>;
+  /**
+   * Own site templates (Configuración › Sitio web › Plantillas): the design of a site (colors, cover, sections, the
+   * "Nosotros" page, notices and look) kept by the platform to reuse in any institution. They belong to the platform,
+   * not to an institution: only the platform superadmin lists, saves and deletes them (institution_slug only scopes
+   * the session)
+   */
+  listSiteTemplates: handleUnaryCall<ListSiteTemplatesRequest, ListSiteTemplatesResponse>;
+  saveSiteTemplate: handleUnaryCall<SaveSiteTemplateRequest, SaveSiteTemplateResponse>;
+  deleteSiteTemplate: handleUnaryCall<DeleteSiteTemplateRequest, DeleteSiteTemplateResponse>;
 }
 
 export interface InstitutionServiceClient extends Client {
@@ -8670,6 +9147,57 @@ export interface InstitutionServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetPublicSiteResponse) => void,
+  ): ClientUnaryCall;
+  /**
+   * Own site templates (Configuración › Sitio web › Plantillas): the design of a site (colors, cover, sections, the
+   * "Nosotros" page, notices and look) kept by the platform to reuse in any institution. They belong to the platform,
+   * not to an institution: only the platform superadmin lists, saves and deletes them (institution_slug only scopes
+   * the session)
+   */
+  listSiteTemplates(
+    request: ListSiteTemplatesRequest,
+    callback: (error: ServiceError | null, response: ListSiteTemplatesResponse) => void,
+  ): ClientUnaryCall;
+  listSiteTemplates(
+    request: ListSiteTemplatesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListSiteTemplatesResponse) => void,
+  ): ClientUnaryCall;
+  listSiteTemplates(
+    request: ListSiteTemplatesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListSiteTemplatesResponse) => void,
+  ): ClientUnaryCall;
+  saveSiteTemplate(
+    request: SaveSiteTemplateRequest,
+    callback: (error: ServiceError | null, response: SaveSiteTemplateResponse) => void,
+  ): ClientUnaryCall;
+  saveSiteTemplate(
+    request: SaveSiteTemplateRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SaveSiteTemplateResponse) => void,
+  ): ClientUnaryCall;
+  saveSiteTemplate(
+    request: SaveSiteTemplateRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SaveSiteTemplateResponse) => void,
+  ): ClientUnaryCall;
+  deleteSiteTemplate(
+    request: DeleteSiteTemplateRequest,
+    callback: (error: ServiceError | null, response: DeleteSiteTemplateResponse) => void,
+  ): ClientUnaryCall;
+  deleteSiteTemplate(
+    request: DeleteSiteTemplateRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteSiteTemplateResponse) => void,
+  ): ClientUnaryCall;
+  deleteSiteTemplate(
+    request: DeleteSiteTemplateRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteSiteTemplateResponse) => void,
   ): ClientUnaryCall;
 }
 

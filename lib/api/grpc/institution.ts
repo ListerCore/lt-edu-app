@@ -25,6 +25,10 @@ export const institutionRpc = {
   setModule: institution((c) => c.setModule),
   site: institution((c) => c.getSite),
   saveSite: institution((c) => c.saveSite),
+  // Own site templates of the platform (superadmin only)
+  siteTemplates: institution((c) => c.listSiteTemplates),
+  saveSiteTemplate: institution((c) => c.saveSiteTemplate),
+  deleteSiteTemplate: institution((c) => c.deleteSiteTemplate),
 };
 
 // Public site and brand of an institution: no session, nothing about the visitor is sent (read inside 'use cache')
